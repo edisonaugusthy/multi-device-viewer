@@ -16,7 +16,7 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
     }, tabId);
     assert(reply?.ok && reply.active);
   }
-  const bounds = (selector, pointerTarget = false) => worker.evaluate(async ({ tabId, selector, pointerTarget }) => {
+  const bounds = (selector, pointerTarget = false, targetTab = tabId) => worker.evaluate(async ({ tabId, selector, pointerTarget }) => {
     const [frame] = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
       func: (selector, pointerTarget) => {
@@ -31,7 +31,7 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
       args: [selector, pointerTarget],
     });
     return frame.result;
-  }, { tabId, selector, pointerTarget });
+  }, { tabId: targetTab, selector, pointerTarget });
   async function center(selector, pointerTarget = false) {
     let r;
     await expect.poll(async () => {
@@ -57,7 +57,7 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
   const pixel = '[data-floating-device="google-pixel-8"]';
   const iphone = '[data-floating-device="apple-iphone-18-pro-2026"]';
   const grip = pixel + " [data-floating-resize]";
-  const controlState = (device = pixel) => worker.evaluate(async ({ tabId, device }) => {
+  const controlState = (device = pixel, targetTab = tabId) => worker.evaluate(async ({ tabId, device }) => {
     const [frame] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, args: [device], func: device => {
       const root = chrome.dom.openOrClosedShadowRoot(document.querySelector("#multi-device-viewer-overlay"));
       return Array.from(root.querySelector(device).querySelectorAll(":scope > .mdv-floating-control"), control => {
@@ -66,7 +66,7 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
       });
     } });
     return frame.result;
-  }, { tabId, device });
+  }, { tabId: targetTab, device });
   // Controls linger briefly after the pointer leaves the device, so these are polled.
   const shown = [[1, "auto"], [1, "auto"]];
   const hidden = [[0, "none"], [0, "none"]];
@@ -171,24 +171,6 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
   await page.reload();
   await expect.poll(() => bounds(pixel)).toEqual(saved);
   await expect.poll(() => frames().filter(f => f.url().startsWith(pageUrl)).length).toBe(1);
-  const touch = await page.context().newCDPSession(page);
-  try {
-    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
-    assert(await page.evaluate(() => matchMedia("(hover: none)").matches));
-    await expect.poll(controlState).toEqual(hidden);
-    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: saved.x + saved.width / 2, y: saved.y + 4 }] });
-    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    await expect.poll(controlState).toEqual(shown);
-    const [gx, gy] = await center(pixel + " [data-floating-resize]");
-    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: gx, y: gy }] });
-    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: gx + 16, y: gy - 32 }] });
-    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-    const afterGrip = await bounds(pixel);
-    assert(afterGrip.width < saved.width && afterGrip.height < saved.height, "the corner bracket resizes by touch");
-  } finally {
-    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: false });
-    await touch.detach();
-  }
   const originalSize = page.viewportSize();
   await page.setViewportSize({ width: 500, height: 410 });
   await expect.poll(async () => {
@@ -296,5 +278,44 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
   await hoverDevice(tv);
   await click(tv + " [data-floating-close]");
   await page.locator("#multi-device-viewer-overlay").waitFor({ state: "detached" });
+
+  // Give touch input its own tab. Switching an existing Linux Chromium target
+  // back to a mouse can leave it reporting no hover for later desktop checks.
+  const touchPage = await page.context().newPage();
+  try {
+    const url = new URL(pageUrl);
+    url.searchParams.set("input", "touch");
+    const touch = await page.context().newCDPSession(touchPage);
+    await touch.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+    await touchPage.goto(url.href);
+    assert(await touchPage.evaluate(() => matchMedia("(hover: none)").matches));
+    const touchTabId = await worker.evaluate(async url => {
+      const [tab] = await chrome.tabs.query({ url });
+      await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ["content-scripts/content.js"] });
+      const reply = await chrome.tabs.sendMessage(tab.id, { type: "OPEN_SIMULATOR", mode: "floating", deviceId: "google-pixel-8", url, sourceTabId: tab.id }, { frameId: 0 });
+      if (!reply?.active) throw new Error("The touch fixture did not open.");
+      return tab.id;
+    }, url.href);
+    const touchBounds = selector => bounds(selector, false, touchTabId);
+    await expect.poll(() => touchBounds(pixel)).toBeTruthy();
+    const before = await touchBounds(pixel);
+    const controls = () => controlState(pixel, touchTabId);
+    await expect.poll(controls).toEqual(hidden);
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: before.x + before.width / 2, y: before.y + 4 }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(controls).toEqual(shown);
+    const gripBox = await touchBounds(grip);
+    const x = gripBox.x + gripBox.width / 2, y = gripBox.y + gripBox.height / 2;
+    await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x + 16, y: y - 32 }] });
+    await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await expect.poll(async () => {
+      const after = await touchBounds(pixel);
+      return after.width < before.width && after.height < before.height;
+    }, { message: "the corner bracket resizes by touch" }).toBe(true);
+  } finally {
+    await touchPage.close();
+    await page.bringToFront();
+  }
   console.log("Floating devices passed: picker, move-and-close tab and corner bracket, frame movement, corner-only resizing, touch and keyboard resizing, TV alignment at multiple scales, fixed viewport, independent navigation, desktop input and scroll, multiple devices, reload placement and cleanup.");
 }

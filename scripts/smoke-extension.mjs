@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium, expect } from "@playwright/test";
 import { checkFloatingDevices } from "./check-floating-devices.mjs";
+import { checkReviewPrompt } from "./check-review-prompt.mjs";
 
 const extension = fileURLToPath(new URL("../.output/chrome-mv3", import.meta.url));
 const manifest = JSON.parse(await readFile(join(extension, "manifest.json"), "utf8"));
@@ -433,11 +434,9 @@ try {
   await simulator.goto(`${extensionOrigin}/simulator.html?url=${encodeURIComponent(pageUrl)}`);
   await simulator.locator("[data-preview-slot-id]").first().waitFor();
   assert.equal(await simulator.locator("[data-header-coverage]").count(), 0);
-  const notes = simulator.getByRole("dialog").filter({ has: simulator.getByRole("heading", { name: "Bug fix: F5 now refreshes device previews on localhost." }) });
-  await expect(notes.getByRole("heading", { level: 3 })).toHaveCount(1);
-  await notes.getByRole("button", { name: "Start testing" }).click();
   const popOutTour = simulator.getByRole("dialog", { name: "Pop Out", exact: true });
   await expect(popOutTour.getByTestId("tour-highlight")).toBeVisible();
+  await expect(simulator.getByRole("button", { name: "Close release notes" })).toHaveCount(0);
   await expect(popOutTour.getByRole("button", { name: /Go to step .*Picture-in-Picture/ })).toHaveCount(0);
   await popOutTour.getByRole("button", { name: "Show me" }).click();
   const tour = simulator.getByRole("dialog", { name: "Open floating preview" });
@@ -481,6 +480,7 @@ try {
   const chosenFrame = floated.frames().find(frame => frame.parentFrame() && frame.url().startsWith(pageUrl));
   assert.equal(await chosenFrame.evaluate(() => innerWidth), 412, "standalone opens the chosen Pixel 8");
   await floated.close();
+  await checkReviewPrompt({ simulator, worker, context, page });
   assert.deepEqual(errors.filter(message => message !== "smoke boom"), [], "no page errors besides the one thrown on purpose");
   console.log("Extension smoke passed: release badge, 3 direct devices, shared Strict/Lax/partitioned login + storage, distinct document/fetch/XHR/cross-origin API headers with full client hints, the device in page scripts (kept through links, forms, history, script navigation and redirects), Request bodies/clones/multipart/credentials, SPA/cancellation, uncovered foreign Requests/assets/workers, cross-site previews, problems, per-device language, identity table, layout cause, camera menu, Track changes paused without a click, no coverage labels, cleanup, standalone fallback; no debugger permission.");
 } finally {

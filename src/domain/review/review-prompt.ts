@@ -26,6 +26,8 @@ export interface ReviewPromptState {
   postponedCount: number;
   lastPostponedAt: number | null;
   outcome: ReviewPromptOutcome;
+  featureRequestShown: boolean;
+  lastPromptVisitId: string | null;
 }
 
 export function createReviewPromptState(now = Date.now()): ReviewPromptState {
@@ -43,6 +45,8 @@ export function createReviewPromptState(now = Date.now()): ReviewPromptState {
     postponedCount: 0,
     lastPostponedAt: null,
     outcome: "pending",
+    featureRequestShown: false,
+    lastPromptVisitId: null,
   };
 }
 
@@ -85,6 +89,8 @@ export function normalizeReviewPromptState(
     postponedCount: nonNegativeInteger(candidate.postponedCount),
     lastPostponedAt: timestamp(candidate.lastPostponedAt, null),
     outcome: storedOutcome === "never" || storedOutcome === "feedback" ? "never" : "pending",
+    featureRequestShown: candidate.featureRequestShown === true,
+    lastPromptVisitId: typeof candidate.lastPromptVisitId === "string" ? candidate.lastPromptVisitId : null,
   };
 }
 
@@ -107,6 +113,14 @@ export function isReviewPromptEligible(
   now = Date.now(),
 ): boolean {
   return reviewEligibilityReason(state, now) === "eligible";
+}
+
+export type WorkspacePrompt = "review" | "feature";
+
+export function nextWorkspacePrompt(state: ReviewPromptState, visitId: string, now = Date.now()): WorkspacePrompt | null {
+  if (state.lastPromptVisitId === visitId) return null;
+  if (isReviewPromptEligible(state, now)) return "review";
+  return state.featureRequestShown ? null : "feature";
 }
 
 export function recordPromptShown(

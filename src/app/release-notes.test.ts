@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { CURRENT_RELEASE_NOTES, decideStartupNotice, FEATURE_TOUR_REVISION } from "./release-notes";
 
 describe("decideStartupNotice", () => {
-  const current = CURRENT_RELEASE_NOTES.version;
+  const current = "0.5.3";
+  const announced = { version: current };
   const base = { useCount: 4, firstRunComplete: true, pendingVersion: null, lastSeenVersion: current, lastSeenTour: FEATURE_TOUR_REVISION };
 
   it("waits for startup storage to load", () => {
@@ -18,11 +19,11 @@ describe("decideStartupNotice", () => {
   });
 
   it.each(["0.1.5", "0.2.10", current])("shows the notes, then the new tour, after an update from pending version %s", pendingVersion => {
-    expect(decideStartupNotice({ ...base, pendingVersion, lastSeenVersion: "0.2.11", lastSeenTour: null })).toEqual({ kind: "release", version: current, tourAfter: true });
+    expect(decideStartupNotice({ ...base, pendingVersion, lastSeenVersion: "0.2.11", lastSeenTour: null }, announced)).toEqual({ kind: "release", version: current, tourAfter: true });
   });
 
   it("shows only the notes when this tour was already seen", () => {
-    expect(decideStartupNotice({ ...base, pendingVersion: current, lastSeenVersion: "0.2.11" })).toEqual({ kind: "release", version: current, tourAfter: false });
+    expect(decideStartupNotice({ ...base, pendingVersion: current, lastSeenVersion: "0.2.11" }, announced)).toEqual({ kind: "release", version: current, tourAfter: false });
   });
 
   it("shows a missed tour on the next visit", () => {
@@ -31,7 +32,7 @@ describe("decideStartupNotice", () => {
   });
 
   it.each([null, "0.2.10", current])("does not repeat the notes or tour with pending version %s", pendingVersion => {
-    expect(decideStartupNotice({ ...base, pendingVersion })).toEqual({ kind: "none" });
+    expect(decideStartupNotice({ ...base, pendingVersion }, announced)).toEqual({ kind: "none" });
   });
 
   it("does not open anything on an ordinary visit", () => {
@@ -42,8 +43,10 @@ describe("decideStartupNotice", () => {
     expect(decideStartupNotice({ ...base, lastSeenTour: "0.5.2" })).toEqual({ kind: "tour" });
   });
 
-  it("shows one line about refreshing localhost previews in What's new", () => {
-    expect(CURRENT_RELEASE_NOTES.featured).toEqual({ title: "releaseLocalhostRefresh", icon: "reload" });
-    expect(CURRENT_RELEASE_NOTES.sections).toEqual([]);
+  it("ships 0.5.4 silently even with unread notes from an earlier update", () => {
+    expect(CURRENT_RELEASE_NOTES).toBeNull();
+    for (const pendingVersion of ["0.5.3", "0.5.4"]) {
+      expect(decideStartupNotice({ ...base, pendingVersion, lastSeenVersion: "0.5.2" })).toEqual({ kind: "none" });
+    }
   });
 });

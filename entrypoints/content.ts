@@ -16,6 +16,7 @@ let activeMode: ViewerMode = "workspace";
 // Set while the page is going away, so the background can tell a reload
 // (bring the viewer back afterwards) from the user closing the viewer.
 let unloading = false;
+let switchingMode = false;
 
 export default defineContentScript({
   matches: ["https://*/*", "http://*/*"],
@@ -29,7 +30,7 @@ export default defineContentScript({
 
     if (window.top === window) {
       window.addEventListener("pagehide", () => { unloading = true; });
-      notifyOverlayState(false);
+      notifyOverlayState(false, true);
       const onMessage: Parameters<typeof chrome.runtime.onMessage.addListener>[0] = (message, _sender, sendResponse) => {
         if (message !== null && typeof message === "object") {
           if (message.type === "MDV_GET_OVERLAY_STATE") {
@@ -66,7 +67,11 @@ async function openViewer(launch: ViewerLaunch, deviceId?: string): Promise<void
       (await loadViewer()).openFloatingPicker(deviceId, launch.placement);
       return;
     }
-    if (launch.mode && activeMode !== mode) await overlayLifecycle.close();
+    if (launch.mode && activeMode !== mode) {
+      switchingMode = true;
+      try { await overlayLifecycle.close(); }
+      finally { switchingMode = false; }
+    }
   }
   const restore = mode === "floating" && deviceId ? { floatingDevices: [{ deviceId }] } : launch.restore;
   await overlayLifecycle.toggle({ ...launch, mode, restore });
@@ -90,6 +95,7 @@ const overlayLifecycle = createOverlayLifecycle<ViewerLaunch & { mode: ViewerMod
   onState: notifyOverlayState,
 });
 
-function notifyOverlayState(active: boolean) {
-  void chrome.runtime.sendMessage({ type: "MDV_OVERLAY_STATE", active, mode: activeMode, unloading }).catch(() => undefined);
+function notifyOverlayState(active: boolean, initializing = false) {
+  const visitEnded = !active && !initializing && !switchingMode && !unloading;
+  void chrome.runtime.sendMessage({ type: "MDV_OVERLAY_STATE", active, mode: activeMode, unloading, visitEnded }).catch(() => undefined);
 }

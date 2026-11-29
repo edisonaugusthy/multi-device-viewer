@@ -6,7 +6,7 @@ import { cx, IconButton } from "./ui";
 // The one modal shell used across the viewer: a titled card over a dimmed
 // backdrop. It traps focus, closes on Escape (and on the backdrop when asked),
 // and returns focus to whatever opened it.
-export function Dialog({ title, titleAddon, icon, hero, description, size = "md", busy = false, dismissOnBackdrop = true, closeLabel, onClose, children, footer }: {
+export function Dialog({ title, titleAddon, icon, hero, description, size = "md", className, busy = false, dismissOnBackdrop = true, closeLabel, onClose, children, footer }: {
   title: string;
   titleAddon?: ReactNode;
   icon?: ReactNode;
@@ -14,6 +14,7 @@ export function Dialog({ title, titleAddon, icon, hero, description, size = "md"
   hero?: ReactNode;
   description?: ReactNode;
   size?: "md" | "lg";
+  className?: string;
   busy?: boolean;
   dismissOnBackdrop?: boolean;
   closeLabel?: string;
@@ -71,7 +72,7 @@ export function Dialog({ title, titleAddon, icon, hero, description, size = "md"
             else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus(); }
           }}
           className={cx("flex max-h-[calc(100dvh-24px)] w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-surface text-start text-ink shadow-popover outline-none sm:max-h-[calc(100dvh-48px)]",
-            hero !== undefined && "animate-pop-in motion-reduce:animate-none")}
+            hero !== undefined && "animate-pop-in motion-reduce:animate-none", className)}
         >
           {hero ? (
             <header className="relative flex shrink-0 flex-col items-center bg-gradient-to-b from-accent-soft to-surface px-6 pb-4 pt-7 text-center">

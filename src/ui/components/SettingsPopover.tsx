@@ -22,7 +22,7 @@ export function SettingsPopover({
   onAutoReloadChange: (enabled: boolean) => void;
   onHelp: () => void;
   onTour: () => void;
-  onWhatsNew: () => void;
+  onWhatsNew?: () => void;
   onPermissions: () => void;
 }) {
   const { locale, setLocale, t } = useI18n();
@@ -95,7 +95,7 @@ export function SettingsPopover({
       <div className="grid shrink-0 grid-cols-2 gap-0.5 border-t border-line-soft bg-surface-2 p-1.5">
         <FooterAction icon={<HelpIcon size={15} />} label={t("helpAndFeedback")} onClick={run(onHelp)} />
         <FooterAction icon={<TourIcon size={15} />} label={t("featureTour")} onClick={run(onTour)} />
-        <FooterAction icon={<WhatsNewIcon size={15} />} label={t("whatsNew")} onClick={run(onWhatsNew)} />
+        {onWhatsNew && <FooterAction icon={<WhatsNewIcon size={15} />} label={t("whatsNew")} onClick={run(onWhatsNew)} />}
         <FooterAction icon={<LockIcon size={15} strokeWidth={2} />} label={t("permissions")} onClick={run(onPermissions)} />
       </div>
     </div>

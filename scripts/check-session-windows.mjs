@@ -118,9 +118,9 @@ try {
   const goToStep = title => click(`[aria-label^="Go to step "][aria-label$=": ${title}"]`);
   const dismissTour = () => click('[aria-label="Skip feature tour"]');
 
-  // On update, the notes hand over to the new callouts on a supported website.
-  await click('[aria-label="Close release notes"]');
+  // An older, unfinished tour resumes on the website even in a silent update.
   await popOutStep();
+  assert.equal(await bounds('[aria-label="Close release notes"]'), null);
   await goToStep("Picture-in-Picture");
   await pictureInPictureStep();
   await dismissTour();

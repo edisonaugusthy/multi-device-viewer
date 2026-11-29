@@ -1,12 +1,13 @@
 import { createPreviewSessions } from "../src/app/preview-sessions";
+import { createPromptVisits, type PromptVisit } from "../src/app/prompt-visits";
 import { readBrowserBrands } from "../src/domain/simulator/preview-emulation";
 import { previewIdentitiesFrom } from "../src/domain/simulator/preview-identity";
 import { VisualRegressionError } from "../src/domain/visual-regression/visual-regression.types";
 import { defineBackground } from "wxt/utils/define-background";
 import { isPreviewableUrl, openSimulator } from "../src/app/extension-routes";
 import type { ViewerMode, ViewerRestoreState } from "../src/app/viewer-context";
-import { LAST_SEEN_RELEASE_VERSION_KEY, PENDING_RELEASE_VERSION_KEY } from "../src/app/release-notes";
-import { CHROME_STORE_URL, createReviewCoordinator, isReviewCommand, LEGACY_REVIEW_DISMISSED_KEY, REVIEW_PROMPT_STORAGE_KEY, SUPPORT_URL } from "../src/domain/review/review-coordinator";
+import { CURRENT_RELEASE_NOTES, LAST_SEEN_RELEASE_VERSION_KEY, PENDING_RELEASE_VERSION_KEY } from "../src/app/release-notes";
+import { CHROME_STORE_REVIEWS_URL, createReviewCoordinator, isReviewCommand, LEGACY_REVIEW_DISMISSED_KEY, REVIEW_PROMPT_STORAGE_KEY, SUPPORT_URL } from "../src/domain/review/review-coordinator";
 
 const OPEN_SIMULATOR_MENU_ID = "open-tab-in-device-simulator";
 const FLOAT_DEVICE_MENU_ID = "add-device-to-page";
@@ -25,12 +26,23 @@ const message = (key: string, fallback: string) =>
 // Tabs showing the in-page viewer, kept across service-worker restarts so the
 // viewer comes back after the page reloads (a dev server's reload or F5).
 const OPEN_VIEWERS_KEY = "mdvOpenViewers";
+const PROMPT_VISIT_KEY = "mdvPromptVisit";
 interface OpenViewer { origin: string; mode?: ViewerMode; restore?: ViewerRestoreState; unloaded?: boolean }
 const originOf = (url?: string) => { try { return url ? new URL(url).origin : undefined; } catch { return undefined; } };
+// In-page viewers restore across same-site navigation. A standalone viewer
+// belongs to simulator.html, not every page served by the extension.
+const promptScope = (url: string) => url.startsWith("chrome-extension:") ? url.split(/[?#]/, 1)[0] : originOf(url);
 
 export default defineBackground(() => {
   const launches = new Map<number, Promise<void>>();
   const previews = createPreviewSessions();
+  const promptVisits = createPromptVisits({
+    read: async () => {
+      const stored = await chrome.storage.session.get(PROMPT_VISIT_KEY);
+      return (stored[PROMPT_VISIT_KEY] as PromptVisit | undefined) ?? null;
+    },
+    write: visit => visit ? chrome.storage.session.set({ [PROMPT_VISIT_KEY]: visit }) : chrome.storage.session.remove(PROMPT_VISIT_KEY),
+  });
   void previews.prune().catch(console.error);
   // The viewer's own Chrome, whose brands a Chrome device identity keeps in its client hints.
   const browserBrands = readBrowserBrands(navigator as Parameters<typeof readBrowserBrands>[0]);
@@ -49,7 +61,7 @@ export default defineBackground(() => {
       return { state: stored[REVIEW_PROMPT_STORAGE_KEY], legacyDismissed: stored[LEGACY_REVIEW_DISMISSED_KEY] === true };
     },
     write: state => chrome.storage.local.set({ [REVIEW_PROMPT_STORAGE_KEY]: state }),
-    openReviewPage: async () => { await chrome.tabs.create({ url: CHROME_STORE_URL }); },
+    openReviewPage: async () => { await chrome.tabs.create({ url: CHROME_STORE_REVIEWS_URL }); },
   });
   createContextMenu();
   syncAllActionStates();
@@ -68,7 +80,10 @@ export default defineBackground(() => {
     }).catch(console.error);
     return viewerUpdates;
   }
-  chrome.tabs.onRemoved.addListener(tabId => { void updateOpenViewer(tabId, () => undefined); });
+  chrome.tabs.onRemoved.addListener(tabId => {
+    void updateOpenViewer(tabId, () => undefined);
+    void promptVisits.leave(tabId).catch(console.error);
+  });
 
   chrome.runtime.onMessage.addListener((message, sender) => {
     if (!message || typeof sender.tab?.id !== "number" || sender.frameId !== 0) return;
@@ -84,7 +99,10 @@ export default defineBackground(() => {
     // A page that is unloading keeps its entry: the viewer returns when the
     // same site has loaded again. Closing the viewer forgets it.
     else if (message.unloading) void updateOpenViewer(tabId, entry => entry && { ...entry, unloaded: true });
-    else void updateOpenViewer(tabId, () => undefined);
+    else {
+      void updateOpenViewer(tabId, () => undefined);
+      if (message.visitEnded) void promptVisits.leave(tabId).catch(console.error);
+    }
   });
 
   chrome.action.onClicked.addListener((tab) => {
@@ -103,8 +121,10 @@ export default defineBackground(() => {
       return;
     }
     if (details.reason === "update") {
-      void chrome.storage.local.set({ [PENDING_RELEASE_VERSION_KEY]: version, [UPDATE_BADGE_KEY]: true });
-      syncUpdateIndicator();
+      const announce = Boolean(CURRENT_RELEASE_NOTES);
+      void chrome.storage.local.set({ [PENDING_RELEASE_VERSION_KEY]: announce ? version : null, [UPDATE_BADGE_KEY]: announce });
+      if (announce) syncUpdateIndicator();
+      else void chrome.action.setBadgeText({ text: "" });
     }
   });
 
@@ -112,11 +132,12 @@ export default defineBackground(() => {
     createContextMenu();
     syncAllActionStates();
     void chrome.storage.local.get(UPDATE_BADGE_KEY).then(stored => {
-      if (stored[UPDATE_BADGE_KEY] === true) syncUpdateIndicator();
+      if (CURRENT_RELEASE_NOTES && stored[UPDATE_BADGE_KEY] === true) syncUpdateIndicator();
     });
   });
 
   chrome.tabs.onUpdated.addListener((_tabId, changeInfo, tab) => {
+    if (changeInfo.url) void promptVisits.leave(_tabId, promptScope(changeInfo.url)).catch(console.error);
     if (changeInfo.status === "loading") setActiveIndicator(_tabId, false);
     if (changeInfo.url || changeInfo.status === "complete") syncActionState(tab);
     // A tab also reports loading when a preview inside the viewer navigates,
@@ -369,7 +390,13 @@ export default defineBackground(() => {
       return true;
     }
     if (message?.type === "MDV_REVIEW" && isReviewCommand(message.command)) {
-      void review(message.command).then(result => sendResponse({ ok: true, result }))
+      if (sender.id !== chrome.runtime.id || (sender.frameId ?? 0) !== 0) return;
+      const command = message.command;
+      const tabId = sender.tab?.id;
+      const scope = promptScope(sender.url ?? sender.tab?.url ?? "");
+      const visit = typeof tabId === "number" && scope && (command === "load" || command === "present" || command === "present-feature")
+        ? promptVisits.enter(tabId, scope) : Promise.resolve(null);
+      void visit.then(id => review(command, id)).then(result => sendResponse({ ok: true, result }))
         .catch(error => sendResponse({ ok: false, error: String(error) }));
       return true;
     }

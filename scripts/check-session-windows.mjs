@@ -83,13 +83,18 @@ try {
     const box = await bounds(selector);
     return [box.x + box.width / 2, box.y + box.height / 2];
   };
-  // Reads an element inside the viewer's closed shadow root: its text, or whether it shows and takes the pointer.
+  // Inspect controls inside the viewer's closed shadow root, or focus one for keyboard input.
   const inViewer = (selector, what) => worker.evaluate(async ({ tabId, selector, what }) => (await chrome.scripting.executeScript({
     target: { tabId, frameIds: [0] }, args: [selector, what],
     func: (selector, what) => {
-      const element = chrome.dom.openOrClosedShadowRoot(document.getElementById("multi-device-viewer-overlay"))?.querySelector(selector);
+      const root = chrome.dom.openOrClosedShadowRoot(document.getElementById("multi-device-viewer-overlay"));
+      const element = root?.querySelector(selector);
       if (!element) return null;
       if (what === "text") return element.textContent;
+      if (what === "focus") {
+        element.focus({ preventScroll: true });
+        return root.activeElement === element;
+      }
       const { opacity, pointerEvents } = getComputedStyle(element);
       return [Number(opacity), pointerEvents];
     },
@@ -115,12 +120,18 @@ try {
   };
   const popOutStep = () => showTourStep("Pop Out", '[data-testid="float-button"]');
   const pictureInPictureStep = () => showTourStep("Picture-in-Picture", '[data-testid="pop-out-button"]');
-  const goToStep = title => click(`[aria-label^="Go to step "][aria-label$=": ${title}"]`);
-  const dismissTour = () => click('[aria-label="Skip feature tour"]');
+  // The tour card moves to its highlighted control. Activate its tiny step
+  // buttons by keyboard so a coordinate sampled mid-transition cannot miss.
+  const pressTourButton = async selector => {
+    await expect.poll(() => inViewer(selector, "focus"), { message: selector }).toBe(true);
+    await page.keyboard.press("Enter");
+  };
+  const goToStep = title => pressTourButton(`[aria-label^="Go to step "][aria-label$=": ${title}"]`);
+  const dismissTour = () => pressTourButton('[aria-label="Skip feature tour"]');
 
-  // On update, the notes hand over to the new callouts on a supported website.
-  await click('[aria-label="Close release notes"]');
+  // An older, unfinished tour resumes on the website even in a silent update.
   await popOutStep();
+  assert.equal(await bounds('[aria-label="Close release notes"]'), null);
   await goToStep("Picture-in-Picture");
   await pictureInPictureStep();
   await dismissTour();

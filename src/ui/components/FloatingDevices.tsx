@@ -3,6 +3,7 @@ import { useDeviceCatalog } from "../../app/DeviceCatalogProvider";
 import { useSimulator } from "../../app/SimulatorProvider";
 import { useI18n } from "../../app/i18n";
 import { useDeviceSets } from "../../app/useDeviceSets";
+import { useReviewPrompt } from "../../app/useReviewPrompt";
 import { getViewerContext } from "../../app/viewer-context";
 import { usePopOut } from "../../app/popout";
 import { useAutoReload, useAutoReloadSetting } from "../../app/useAutoReload";
@@ -46,6 +47,8 @@ export function FloatingDevices() {
   const nothingToRestore = viewer.restore?.floatingDevices?.length === 0;
   useEffect(() => { if (nothingToRestore) viewer.close(); }, [nothingToRestore, viewer]);
   const [pickerOpen, setPickerOpen] = useState(slots.length === 0 && !nothingToRestore);
+  // Floating previews count toward eligibility. Review dialogs belong in the workspace.
+  useReviewPrompt({ enabled: true, hasDeviceView: slots.length > 0, canPresent: false });
   const [bounds, setBounds] = useState(windowSize);
   const anchor = useRef<HTMLSpanElement>(null);
   const dismiss = useCallback(() => {

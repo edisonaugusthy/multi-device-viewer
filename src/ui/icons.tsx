@@ -57,6 +57,7 @@ export const CollapseIcon = icon(<path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-
 export const PopOutIcon = icon(<><path d="M11 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v4" /><rect x="13" y="13" width="8" height="6" rx="1.2" fill="currentColor" stroke="none" /></>);
 export const GuestIcon = icon(<><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.6-3.6 3.7-6 7.5-6s6.9 2.4 7.5 6" strokeDasharray="2.6 2.6" /></>);
 export const OpenInTabIcon = icon(<path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" />);
+export const LightbulbIcon = icon(<path d="M9 14.5c0-2-3-2.8-3-6.5a6 6 0 1 1 12 0c0 3.7-3 4.5-3 6.5M9 18h6M10 21h4" />, { strokeWidth: 1.75 });
 export const ChevronDownIcon = icon(<path d="m6 9 6 6 6-6" />, { strokeWidth: 2.2 });
 export const ChevronLeftIcon = icon(<path d="m15 18-6-6 6-6" />, { strokeWidth: 2.2 });
 export const ChevronRightIcon = icon(<path d="m9 18 6-6-6-6" />, { strokeWidth: 2.2 });

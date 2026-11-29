@@ -119,8 +119,9 @@ Phones and tablets rotate where the real device does, and you can add custom vie
 
 ### Reviews and feedback
 
-- **Help and feedback** provides direct links to the Chrome Web Store and GitHub issues.
-- Regular multi-device testing qualifies for a review request after seven days and five sessions with at least one minute of visible use. No capture or saved layout is required. Requests wait for a quiet pause and stay out of other dialogs and ongoing captures or recordings.
+- Both the review prompt and **Help and feedback** open the Chrome Web Store reviews page directly. Help also links to GitHub issues.
+- After a minute of foreground previewing and five quiet seconds, the workspace can ask once per installation what feature you’d like. If a review is due, it goes first. Overlapping viewers and reloads share one visit, so the other invitation waits until a later visit. The GitHub button opens the feature-request form in a new tab.
+- After seven days, five sessions with at least one continuous minute of foreground testing qualify for a review request. One device is enough. Multi-device workspaces, All devices and floating previews also count. Requests appear in the workspace during a quiet pause, outside other dialogs and ongoing captures or recordings.
 - At most two requests appear. A reminder requires 14 days and three more qualified sessions; **Don't ask again** permanently stops requests.
 - Request, postponement, and Store-opening counts are visible in Help and stay on the device. Opening the Store starts a cooldown and does not confirm a submitted review.
 
@@ -176,7 +177,7 @@ npm run build
 npm run zip
 npm run test:e2e
 npm run test:extension   # the extension smoke test, then scripts/check-session-windows.mjs (guest session, always-on-top window) and scripts/check-auto-reload.mjs (a rebuilt local site)
-npm run validate:chrome-zip -- .output/multi-device-viewer-0.5.3-chrome.zip
+npm run validate:chrome-zip -- .output/multi-device-viewer-0.5.4-chrome.zip
 ```
 
 The production Chrome extension and zip are written to `.output/`.
@@ -204,12 +205,12 @@ npm run deploy:site        # refresh store data, build, validate and publish to 
 Chrome Web Store packages are uploaded manually. Before release:
 
 1. Update the version in `package.json` and `wxt.config.ts`.
-2. Replace the current entries in `src/app/release-notes.ts` and their translations with accurate user-facing changes. Only the latest release ships in the extension; past notes remain in Git history. Update the first-run tour when adding a feature.
+2. For an announced release, set `CURRENT_RELEASE_NOTES` in `src/app/release-notes.ts` and translate the entries. Set it to `null` for a silent update. Update the first-run tour when adding a feature.
 3. Run every quality check and validate the generated zip.
 4. Review the store listing copy and the privacy policy.
 5. Upload the validated package to the Chrome Web Store.
 
-Fresh installations see the welcome guide. Existing installations see release notes once after an extension update.
+Fresh installations see the welcome guide. An update with release notes shows them once to existing installations.
 
 ## Open source
 

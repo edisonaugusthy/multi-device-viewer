@@ -1,0 +1,11 @@
+name: Feature request
+description: Suggest a feature for Mobile View.
+title: "Feature request: "
+body:
+  - type: textarea
+    id: feature
+    attributes:
+      label: What would you like to add to Mobile View?
+      description: Tell us what you’d like to do and how this feature would help.
+    validations:
+      required: true

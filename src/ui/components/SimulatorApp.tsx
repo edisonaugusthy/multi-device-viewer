@@ -58,6 +58,7 @@ import type { Device } from "../../domain/device/device.types";
 import type { PreviewSlot } from "../../domain/simulator/simulator.types";
 import { ReleaseNotesModal } from "./ReleaseNotesModal";
 import { ReviewPromptModal } from "./ReviewPromptModal";
+import { FeatureRequestModal } from "./FeatureRequestModal";
 import { SettingsPopover, type BrowserBarPosition } from "./SettingsPopover";
 import { cx, HoverZone } from "./ui";
 import { useStableCallback } from "../hooks/useStableCallback";
@@ -213,8 +214,9 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     new URLSearchParams(window.location.search).has("reviewPromptPreview");
   const reviewPrompt = useReviewPrompt({
     enabled: !standalonePreview,
-    hasMultipleViewports: (slots.length >= 2 || allDevicesUrl !== null) && !showFirstRun && !releaseNotes,
+    hasDeviceView: ready && (slots.length > 0 || galleryOpen) && !showFirstRun && !releaseNotes,
     canPresent:
+      !reviewPromptPreview &&
       !viewMode &&
       !annotationOpen &&
       popover === null &&
@@ -1223,7 +1225,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
         onFreeViewChange={(free) => updateDisplay((current) => ({ ...current, previewStyle: free ? "free" : "device" }))}
         onHelp={() => setShowHelp(true)}
         onTour={() => { if (galleryOpen) closeAllDevices(); setTourSince(null); setShowFirstRun(true); }}
-        onWhatsNew={() => setReleaseNotes(CURRENT_RELEASE_NOTES)}
+        onWhatsNew={CURRENT_RELEASE_NOTES ? () => setReleaseNotes(CURRENT_RELEASE_NOTES) : undefined}
         onPermissions={() => setShowPermissions(true)}
       />
       {identitiesOpen && (
@@ -1304,6 +1306,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       {showFirstRun && <FirstRunGuide onClose={finishFirstRun} seenTour={tourSince}
         floating={canFloat} pictureInPicture={canFloat && popOut.supported} />}
       {releaseNotes && <ReleaseNotesModal release={releaseNotes} onClose={closeReleaseNotes} />}
+      {reviewPrompt.featureVisible && <FeatureRequestModal onClose={reviewPrompt.closeFeature} />}
       {(reviewPrompt.visible || reviewPromptPreview) && (
         <ReviewPromptModal
           storageError={reviewPrompt.error}

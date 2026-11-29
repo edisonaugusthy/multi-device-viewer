@@ -1,4 +1,3 @@
-import { version } from "../../package.json";
 import type { TranslationKey } from "./i18n";
 
 // Icon names map to UI icons in ReleaseNotesModal, keeping this module UI-free.
@@ -34,12 +33,8 @@ export const LAST_SEEN_TOUR_KEY = "mdvLastSeenTour";
 // the release notes; a fresh install sees every step.
 export const FEATURE_TOUR_REVISION = "0.5.2.1";
 
-// Only the current release ships with the extension. Git retains past notes.
-export const CURRENT_RELEASE_NOTES: VersionReleaseNotes = {
-  version,
-  featured: { title: "releaseLocalhostRefresh", icon: "reload" },
-  sections: [],
-};
+// A release with no announcement has no update badge or What's new dialog.
+export const CURRENT_RELEASE_NOTES: VersionReleaseNotes | null = null;
 
 export type StartupNotice =
   | { kind: "none" }
@@ -53,13 +48,13 @@ export function decideStartupNotice(input: {
   pendingVersion: string | null;
   lastSeenVersion: string | null;
   lastSeenTour: string | null;
-}): StartupNotice {
+}, notes: Pick<VersionReleaseNotes, "version"> | null = CURRENT_RELEASE_NOTES): StartupNotice {
   if (input.useCount < 1) return { kind: "none" };
   // A fresh install gets only the tour.
   if (input.useCount === 1 && !input.firstRunComplete) return { kind: "welcome" };
   const tourDue = input.lastSeenTour !== FEATURE_TOUR_REVISION;
-  if (input.pendingVersion && input.lastSeenVersion !== CURRENT_RELEASE_NOTES.version) {
-    return { kind: "release", version: CURRENT_RELEASE_NOTES.version, tourAfter: tourDue };
+  if (notes && input.pendingVersion && input.lastSeenVersion !== notes.version) {
+    return { kind: "release", version: notes.version, tourAfter: tourDue };
   }
   // Someone who closed the viewer before reaching the new tour sees it next time.
   if (tourDue) return { kind: "tour" };

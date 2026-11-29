@@ -11,11 +11,12 @@ const localCoordinator = import.meta.env.DEV ? createReviewCoordinator({
   write: state => writeStore(REVIEW_PROMPT_STORAGE_KEY, state),
   openReviewPage: async () => { throw new Error("Open the installed extension to leave a review."); },
 }) : undefined;
+const previewVisitId = import.meta.env.DEV ? (crypto.randomUUID?.() ?? String(Date.now())) : null;
 
 export async function dispatchReview(command: ReviewCommand): Promise<ReviewResponse> {
   if (typeof chrome === "undefined" || !chrome.runtime?.id) {
     if (!localCoordinator) throw new Error("Review preferences are unavailable.");
-    return localCoordinator(command);
+    return localCoordinator(command, previewVisitId);
   }
   const result = await chrome.runtime.sendMessage({ type: "MDV_REVIEW", command });
   if (!result?.ok) throw new Error(result?.error ?? "Review preferences are unavailable. Please try again.");

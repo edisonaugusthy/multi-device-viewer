@@ -16,26 +16,31 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
     }, tabId);
     assert(reply?.ok && reply.active);
   }
-  const bounds = selector => worker.evaluate(async ({ tabId, selector }) => {
+  const bounds = (selector, pointerTarget = false) => worker.evaluate(async ({ tabId, selector, pointerTarget }) => {
     const [frame] = await chrome.scripting.executeScript({
       target: { tabId, frameIds: [0] },
-      func: selector => {
+      func: (selector, pointerTarget) => {
         const host = document.getElementById("multi-device-viewer-overlay");
-        const element = host && chrome.dom.openOrClosedShadowRoot(host)?.querySelector(selector);
+        const root = host && chrome.dom.openOrClosedShadowRoot(host);
+        const element = root?.querySelector(selector);
         if (!element) return null;
         const { x, y, width, height } = element.getBoundingClientRect();
+        if (pointerTarget && !element.contains(root.elementFromPoint(x + width / 2, y + height / 2))) return null;
         return width && height ? { x, y, width, height } : null;
       },
-      args: [selector],
+      args: [selector, pointerTarget],
     });
     return frame.result;
-  }, { tabId, selector });
-  async function center(selector) {
-    await expect.poll(() => bounds(selector)).toBeTruthy();
-    const r = await bounds(selector);
+  }, { tabId, selector, pointerTarget });
+  async function center(selector, pointerTarget = false) {
+    let r;
+    await expect.poll(async () => {
+      r = await bounds(selector, pointerTarget);
+      return Boolean(r);
+    }, { message: selector }).toBe(true);
     return [r.x + r.width / 2, r.y + r.height / 2];
   }
-  const click = async selector => page.mouse.click(...await center(selector));
+  const click = async selector => page.mouse.click(...await center(selector, true));
   async function dragBy(selector, dx, dy) {
     const [x, y] = await center(selector);
     await page.mouse.move(x, y);
@@ -52,22 +57,24 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
   const pixel = '[data-floating-device="google-pixel-8"]';
   const iphone = '[data-floating-device="apple-iphone-18-pro-2026"]';
   const grip = pixel + " [data-floating-resize]";
-  const controlState = () => worker.evaluate(async ({ tabId, pixel }) => {
-    const [frame] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, args: [pixel], func: pixel => {
+  const controlState = (device = pixel) => worker.evaluate(async ({ tabId, device }) => {
+    const [frame] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, args: [device], func: device => {
       const root = chrome.dom.openOrClosedShadowRoot(document.querySelector("#multi-device-viewer-overlay"));
-      return Array.from(root.querySelector(pixel).querySelectorAll(":scope > .mdv-floating-control"), control => {
+      return Array.from(root.querySelector(device).querySelectorAll(":scope > .mdv-floating-control"), control => {
         const { opacity, pointerEvents } = getComputedStyle(control);
         return [Number(opacity), pointerEvents];
       });
     } });
     return frame.result;
-  }, { tabId, pixel });
+  }, { tabId, device });
   // Controls linger briefly after the pointer leaves the device, so these are polled.
   const shown = [[1, "auto"], [1, "auto"]];
   const hidden = [[0, "none"], [0, "none"]];
   async function hoverDevice(selector) {
-    const r = await bounds(selector);
-    await page.mouse.move(r.x + r.width / 2, r.y + 4);
+    // The edge of a frame can be transparent. Hover its screen and wait until
+    // the controls accept a pointer before moving out to the close button.
+    await page.mouse.move(...await center(selector + " [data-device-screen]"));
+    await expect.poll(() => controlState(selector)).toEqual(shown);
   }
   const frames = () => page.frames().filter(f => /mdv-(?:mobile-)?preview-/.test(f.name()));
   const workspace = () => worker.evaluate(async () => (await chrome.storage.local.get("mdvSimulatorSession")).mdvSimulatorSession);
@@ -241,8 +248,9 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
   assert.equal(await bounds("[data-main-toolbar]"), null);
   assert.deepEqual(await workspace(), workspaceBeforePick);
   assert.equal(await page.evaluate(() => document.documentElement.style.overflow), originalOverflow);
-  await hoverDevice(`[data-floating-device="${selected}"]`);
-  await click("[data-floating-close]");
+  const selectedDevice = `[data-floating-device="${selected}"]`;
+  await hoverDevice(selectedDevice);
+  await click(selectedDevice + " [data-floating-close]");
   await page.locator("#multi-device-viewer-overlay").waitFor({ state: "detached" });
   await openPicker();
   const tv = '[data-floating-device="samsung-neo-qled-4k-55"]';

@@ -21,7 +21,6 @@ export function ProblemsPanel({ view, kinds, onClose, onFix, onFixAll }: {
     devices: Array<{ slotId: string; name: string; count: number }>;
     setDevice: (slotId: string | null) => void; toggleKind: (kind: ProblemKind) => void;
   };
-  /** The switch between errors and the layout check. */
   kinds: ProblemsSwitchProps;
   onClose: () => void;
   onFix: (group: ProblemGroup) => void;

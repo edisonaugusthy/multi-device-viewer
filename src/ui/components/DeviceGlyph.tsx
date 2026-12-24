@@ -50,7 +50,6 @@ export function DeviceGlyph({ kind, small = false, className }: { kind: GlyphKin
   );
 }
 
-/** A device's outline for the controls: the same drawing on every system. */
 export function DeviceSilhouette({ kind }: { kind: GlyphKind }) {
   const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
   if (kind === "laptop") return <svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true" {...line}><rect x="3" y="1" width="20" height="13" rx="2" /><path d="M1 16.5h24" /></svg>;

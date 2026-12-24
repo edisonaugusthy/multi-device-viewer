@@ -159,9 +159,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const galleryOpen = allDevicesUrl !== null;
   const rootRef = useRef<HTMLDivElement>(null);
   const size = useSize(rootRef);
-  // In a narrow window the spare room is above the devices, so the controls lie along the top.
   const narrowLayout = size.width <= 760;
-  // An enlarged phone can run off the bottom; this shows its lower end.
   const [peekEnd, setPeekEnd] = useState(false);
   const [popover, setPopover] = useState<Popover>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>({ kind: "add" });
@@ -670,7 +668,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const activeIndex = Math.max(0, slots.findIndex((slot) => slot.id === activeSlotId));
   const comparing = compare && !viewMode;
   const singleSlotId = comparing ? compareSlotId : viewOneMode ? slots[activeIndex]?.id : null;
-  // Devices can be moved and resized anywhere except while one is compared with its design.
   const canvas = !comparing;
 
   function stepActive(direction: 1 | -1) {
@@ -834,7 +831,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const updateScale = useCallback((scale: number, slotId: string) => setScales((current) => current[slotId] === scale ? current : { ...current, [slotId]: scale }), []);
   const layoutProblems = FEATURES.layoutCheck ? layoutCheck.view.totals.problems : 0;
   const problemsOpen = problemsShown || layoutPanelShown;
-  // The one list that has something to say; with no errors, that is the layout check.
   function toggleProblems() {
     setPopover(null);
     if (problemsOpen) closeProblems();
@@ -853,7 +849,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     setCompare(!compare);
   }
 
-  // ─── Where everything goes ───
   const area = useMemo<LayoutArea>(() => ({
     ...size,
     start: viewMode ? 4 : narrowLayout ? 2 : RAIL_WIDTH,
@@ -897,7 +892,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     };
   }
 
-  // One key per tool, while nothing else has the keyboard.
   const runShortcut = useStableCallback((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.repeat) return;
     if (galleryOpen || annotationOpen || showHelp || showPermissions || showFirstRun || releaseNotes || identitiesOpen) return;
@@ -914,7 +908,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       ",": () => togglePopover("settings"),
       escape: closeViewer,
     };
-    // Escape first closes whatever is open, which listens for it itself.
     if (event.key === "Escape" && (popover !== null || compare || focusedSlotId || problemsOpen || getViewerRoot().querySelector('[aria-expanded="true"], [role="dialog"]'))) return;
     const run = keys[event.key.length === 1 && event.shiftKey ? event.key.toUpperCase() : event.key.toLowerCase()];
     if (!run || viewMode) return;
@@ -926,7 +919,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     target.addEventListener("keydown", runShortcut);
     return () => target.removeEventListener("keydown", runShortcut);
   }, [runShortcut]);
-  // Over a page, the keyboard starts out on that page: take it, so the keys work at once.
   useEffect(() => {
     const root = rootRef.current;
     if (root && !(root.getRootNode() as Document | ShadowRoot).activeElement?.closest("[data-interface-layout], [role='dialog']")) root.focus({ preventScroll: true });
@@ -942,7 +934,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       tabIndex={-1}
       className={cx("mdv-stage relative h-screen overflow-hidden font-sans text-ink outline-none", dark && "dark")}
     >
-        {/* The controls: one chip per device and the tools, down the side or along the top. All devices brings its own. */}
         {!viewMode && !galleryOpen && (
           <WorkspaceRail
             narrow={narrowLayout}

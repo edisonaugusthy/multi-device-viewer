@@ -19,7 +19,6 @@ export function readDesignFile(file: File | undefined, onLoad: (image: string, n
   reader.readAsDataURL(file);
 }
 
-/** The design, in the same device beside the live page; empty, it takes one by click, drop or paste. */
 export function DesignPane({ image, device, viewport, orientation, framed, dark, rect, scrollTop, onImage, onAdd }: {
   image?: string;
   device: Device;
@@ -28,7 +27,6 @@ export function DesignPane({ image, device, viewport, orientation, framed, dark,
   framed: boolean;
   dark: boolean;
   rect: LayoutRect;
-  /** Where the live page is scrolled to, in its own CSS pixels. */
   scrollTop?: number;
   onImage: (image: string, name: string) => void;
   onAdd: () => void;
@@ -92,12 +90,9 @@ export function DesignPane({ image, device, viewport, orientation, framed, dark,
   );
 }
 
-/** Everything the comparison needs, in one panel that never covers the page or the design. */
 export function ComparePanel({ rect, bottom, mode, opacity, blend, adjusting, scrollLinked, image, fileName,
   onModeChange, onOpacityChange, onBlendChange, onAdjustingChange, onScrollLinkedChange, onAddDesign, onMarkUp, onRemove, onClose, children }: {
-  /** The room it may use; it stands on the floor beside the devices, or hangs below them. */
   rect: LayoutRect;
-  /** Distance from the window's lower edge, where it stands on the floor. */
   bottom?: number;
   mode: CompareMode;
   opacity: number;
@@ -115,7 +110,6 @@ export function ComparePanel({ rect, bottom, mode, opacity, blend, adjusting, sc
   onMarkUp: (image: string) => void;
   onRemove: () => void;
   onClose: () => void;
-  /** The exact position and size, while the design is being adjusted. */
   children?: ReactNode;
 }) {
   const { t } = useI18n();

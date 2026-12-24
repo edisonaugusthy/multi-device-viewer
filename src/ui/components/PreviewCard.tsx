@@ -50,7 +50,6 @@ import {
 } from "./DeviceFrame";
 
 const CARD_PAD = 16;
-// The name stands this far before the device, and its tools a little further.
 const TAB_OFFSET = 25;
 const TOOLS_OFFSET = 34;
 
@@ -97,7 +96,6 @@ interface PreviewCardProps {
   slot: PreviewSlot;
   device: Device;
   display: DisplaySettings;
-  /** Puts the device exactly here, with its name and tools in the gap beside it. Without it, the device fits its container and shows neither. */
   place?: DevicePlace;
   /** Floating frames get their exact on-page scale and gestures from the parent. */
   floatingScale?: number;
@@ -122,7 +120,6 @@ interface PreviewCardProps {
   align?: "bottom" | "center";
   /** Keeps the tools visible, e.g. while the feature tour points at them. */
   revealToolbar?: boolean;
-  /** The controls are hidden: only the name stays. */
   toolsHidden?: boolean;
   // Slot-aware handlers let a parent pass one stable function to every card.
   onChangeDevice?: (slotId: string) => void;
@@ -147,9 +144,7 @@ interface PreviewCardProps {
    */
   toolbarHovered?: boolean;
   onToolbarHover?: (slotId: string, hovered: boolean, immediate?: boolean) => void;
-  /** Enlarges the device, or puts it back. */
   onExpand?: (slotId: string) => void;
-  /** Shows the other end of a device that runs off the bottom. */
   onPeek?: () => void;
   onFixPrompt?: (slotId: string) => void;
   onPageScroll?: (scrollTop: number) => void;
@@ -158,7 +153,6 @@ interface PreviewCardProps {
   layoutStatus?: LayoutSlotStatus;
   onLayoutCheck?: (slotId: string) => void;
   onLayoutProblems?: (slotId: string) => void;
-  /** Extra data attributes for the device's name. */
   tabAttributes?: Record<string, string>;
   /** Opens "What each device sends" for the whole workspace. */
   onCompareIdentities?: () => void;
@@ -455,7 +449,6 @@ export const PreviewCard = memo(function PreviewCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveOrientation, freeView, positionKey]);
 
-  // A device can be moved up to the top edge, so its name stays in reach.
   const minOffsetY = (atScale: number) => {
     if (!place || containerSize.height <= 0) return -Infinity;
     const free = containerSize.height - frameSize.height * atScale;
@@ -467,7 +460,6 @@ export const PreviewCard = memo(function PreviewCard({
     if (offset.y < min) setOffset(current => ({ ...current, y: min }));
   });
 
-  // A name is both a button and a handle: letting go after a drag is not a tap.
   const dragged = useRef(false);
   function startMove(event: React.PointerEvent) {
     dragged.current = false;
@@ -616,7 +608,6 @@ export const PreviewCard = memo(function PreviewCard({
     setBrowserCollapsed(0);
     setBrowserSettingsOpen(false);
   }, [device.id, effectiveOrientation, slot.reloadToken, slot.url]);
-  // Stepping to the next device from the menu keeps the menu open for the next step.
   useEffect(() => { setControlsOpen(false); }, [effectiveOrientation, slot.reloadToken, slot.url]);
 
   useEffect(() => {
@@ -967,7 +958,6 @@ export const PreviewCard = memo(function PreviewCard({
     : 0;
   const rtl = place !== undefined && containerRef.current !== null && getComputedStyle(containerRef.current).direction === "rtl";
   const sides = deviceSides(device, frameSize, viewportSize, effectiveOrientation, !freeView && slot.showFrame);
-  // Everything beside the device follows it, from its reading-start edge.
   const deviceStart = (containerSize.width - frameSize.width * scale) / 2 + (rtl ? -offset.x : offset.x) + sides.inset * scale;
   const visualTop = deviceTop + offset.y;
   const toolsRef = useRef<HTMLDivElement | null>(null);
@@ -1011,7 +1001,6 @@ export const PreviewCard = memo(function PreviewCard({
     simulator.current.setActiveSlot(slot.id);
     onExpand?.(slot.id);
   };
-  // The menu opens over the device, or before the tools where the window ends.
   const menuSide = place && toolsAt && place.rect.x + toolsAt.insetInlineStart + 48 + 320 > place.area.width ? "end-full me-2" : "start-full ms-2";
   const menuRoom = place && toolsAt ? Math.max(220, toolsHeight + place.rect.y + toolsAt.top - place.area.top) : 400;
   const openInTab = () => window.open(currentPageUrlRef.current || slot.url, "_blank", "noopener,noreferrer");
@@ -1097,7 +1086,6 @@ export const PreviewCard = memo(function PreviewCard({
       </div>
 
       {place && beside && containerSize.width > 0 && !capturePending && (
-        // The name gives way to the tools, which start with it.
         <div onPointerEnter={holdToolbar} onPointerLeave={releaseToolbar} className={cx("pointer-events-none absolute flex flex-col items-start gap-1.5 transition-opacity duration-150", toolbarVisible && "opacity-0 [&>*]:pointer-events-none")} style={{ ...layerStyle, ...beside.tab }}>
           <DeviceTab
             name={label}

@@ -13,9 +13,7 @@ import { useFormatters } from "./VisualChecks";
 /** The docked list of elements that make the page scroll sideways, one culprit per row with the devices it fails on. */
 export function LayoutCheckPanel({ view, kinds, marks, onClose, onCheckAgain, onSelect, onFixPrompt, onFixAll, onAfterReloadChange }: {
   view: LayoutCheckView;
-  /** The switch between errors and the layout check. */
   kinds: ProblemsSwitchProps;
-  /** Each device's own colour and width, as on its name. */
   marks: Map<string, { tape: string; width: number }>;
   onClose: () => void;
   onCheckAgain: () => void;
@@ -54,7 +52,6 @@ export function LayoutCheckPanel({ view, kinds, marks, onClose, onCheckAgain, on
         )}
       </PanelHeader>
       <ProblemsSwitch {...kinds} />
-      {/* With problems listed, the title, the marks beside the devices and the list already say this. */}
       <p role="status" className={groups.length > 0 && !checking ? "sr-only" : "shrink-0 px-[18px] pb-2 text-[13.5px] text-muted"}>{subtitle}</p>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">

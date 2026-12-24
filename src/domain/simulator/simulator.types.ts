@@ -27,9 +27,7 @@ export interface DisplaySettings {
   scrollSync: boolean;
   navigationSync: boolean;
   darkMode: boolean;
-  /** Light or dark chosen in Settings; without one, darkMode follows the system. */
   theme?: "light" | "dark" | "system";
-  /** The controls without their glass look. */
   solidControls?: boolean;
   previewStyle?: "device" | "free";
 }

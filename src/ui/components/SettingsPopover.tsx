@@ -17,7 +17,6 @@ export function SettingsPopover({
   freeView?: boolean;
   /** Reload the devices when a local site's files change. */
   autoReload: boolean;
-  /** The controls without their glass look. */
   solidControls: boolean;
   onClose: () => void;
   onThemeChange: (theme: Theme) => void;

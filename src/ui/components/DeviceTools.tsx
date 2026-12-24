@@ -16,33 +16,25 @@ import {
 } from "../icons";
 import { cx, focusRing, Tooltip } from "./ui";
 
-/** A device's own colour, or plain ink or paper where devices are not told apart by colour. */
 export type Tape = number | "ink" | "paper";
 
 export const tapeStyle = (tape: Tape): CSSProperties =>
   tape === "ink" ? { background: "#12181a", color: "#ffffff" }
     : { background: tape === "paper" ? "#ffffff" : `var(--mdv-tape-${tape % 4})`, color: "var(--mdv-on-tape)" };
 
-/** Where the workspace put a device, and how its name looks there. */
 export interface DevicePlace {
   rect: LayoutRect;
-  /** The space devices have, in the same coordinates. */
   area: { width: number; height: number; start: number; top: number };
   tape: Tape;
-  /** Shown instead of the device's name, such as "Your page". */
   label?: string;
   enlarged?: boolean;
-  /** Stands in a column beside an enlarged device. */
   stacked?: boolean;
-  /** Runs off the bottom at 100%: whether its lower end is the part showing. */
   peek?: "top" | "end";
-  /** Script errors, failed requests and layout problems on this device. */
   problems?: number;
 }
 
 const vertical = "[writing-mode:vertical-rl]";
 
-/** The device's name, written down the gap beside it. A tap enlarges the device; dragging moves it. */
 export function DeviceTab({ name, width, tape, problems, maxHeight, attributes, ...props }: {
   name: string;
   width?: number;
@@ -70,7 +62,6 @@ export function DeviceTab({ name, width, tape, problems, maxHeight, attributes, 
   );
 }
 
-/** A status under the name, such as the device's own language or a guest session. */
 export function DeviceMark({ children, className, title, label, onClick, ...data }: {
   children: ReactNode; className?: string; title?: string; label?: string; onClick?: () => void; [key: `data-${string}`]: string | number | undefined;
 }) {
@@ -90,7 +81,6 @@ export interface DeviceToolsProps {
   tape: Tape;
   enlarged?: boolean;
   enlargeLabel: string;
-  /** Height the strip may use. */
   room: number;
   visible: boolean;
   tourTarget?: string;
@@ -109,9 +99,7 @@ export interface DeviceToolsProps {
   onReload: () => void;
   onScreenshot?: () => void;
   onPopOut?: () => void;
-  /** Shown once this page has a "before" picture. */
   onCompareBefore?: () => void;
-  /** Shown once a layout check found problems on this device. */
   onLayoutProblems?: () => void;
   layoutProblemCount?: number;
   onMenu: () => void;
@@ -120,10 +108,6 @@ export interface DeviceToolsProps {
 
 const TOOL = 36;
 
-/**
- * A device's tools, in a glass strip in the gap beside it, so they never cover
- * its page. The strip starts with the device's name, which enlarges it.
- */
 export function DeviceTools(props: DeviceToolsProps) {
   const { t } = useI18n();
   const tools: ReactNode[] = [
@@ -144,7 +128,6 @@ export function DeviceTools(props: DeviceToolsProps) {
     <Tool key="more" label={t("viewportOptions")} expanded={props.menuOpen} menuToggle onClick={props.onMenu}><MoreIcon size={19} /></Tool>,
     props.removable && <Tool key="remove" label={t("removeDevice")} remove onClick={props.onRemove}><CloseIcon size={19} /></Tool>,
   ].filter(Boolean);
-  // A window too short for one column of tools gets two.
   const columns = tools.length * TOOL + 84 > props.room ? 2 : 1;
   const nameRoom = Math.max(56, props.room - Math.ceil(tools.length / columns) * TOOL - 6);
   return (
@@ -175,7 +158,6 @@ export function DeviceTools(props: DeviceToolsProps) {
 
 function Tool({ label, hint, onClick, children, disabled, expanded, testId, remove, menuToggle }: {
   label: string;
-  /** The key that does the same. */
   hint?: string;
   onClick: () => void;
   children: ReactNode;

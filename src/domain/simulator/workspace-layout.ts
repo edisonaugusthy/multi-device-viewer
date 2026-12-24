@@ -1,13 +1,7 @@
-// Where each device goes in the workspace. Height is what runs out on a small
-// laptop, so nothing is laid out above or below a device: names and tools use
-// the gap beside it, and devices share one floor. Everything here is in CSS
-// pixels; x runs from the reading start, so a right-to-left viewer mirrors it.
 
 export interface LayoutDevice {
-  /** The framed device at 100%. */
   width: number;
   height: number;
-  /** How far the base of a laptop or monitor reaches past its lid, at 100%: the name uses that space. */
   inset?: number;
   phone?: boolean;
 }
@@ -15,7 +9,6 @@ export interface LayoutDevice {
 export interface LayoutArea {
   width: number;
   height: number;
-  /** Where devices may start: after the controls down the side, or below the ones along the top. */
   start: number;
   top: number;
 }
@@ -23,31 +16,24 @@ export interface LayoutArea {
 export interface LayoutRect { x: number; y: number; width: number; height: number }
 
 export interface DeviceRect extends LayoutRect {
-  /** One device is enlarged and there is no room worth having for this one. */
   hidden?: boolean;
-  /** The device runs off the bottom edge at 100%. */
   overflows?: boolean;
-  /** Stacked beside an enlarged one: its name starts higher. */
   stacked?: boolean;
 }
 
 export const EDGE = 10;
 const GAP = 10;
-/** Room beside a device for its name, and later its tools. */
 const GUTTER = 26;
 const LID_GUTTER = 7;
-/** Below this a device beside an enlarged one says nothing. */
 const MIN_BESIDE = 90;
 const PANEL_MIN_WIDTH = 300;
 const PANEL_MIN_HEIGHT = 250;
 
 const aspect = (device: LayoutDevice) => device.width / device.height;
 const gutter = (device: LayoutDevice) => (device.inset ?? 0) >= 40 ? LID_GUTTER : GUTTER;
-// A wide screen has to be shrunk further than the others to fit, so it gets a little more.
 const weight = (device: LayoutDevice) => aspect(device) > 1 ? 1.16 : 1;
 const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 
-/** Side by side on one floor: a device that reaches its full height takes only that width, and the rest share what is left. */
 export function shareWidth(devices: LayoutDevice[], area: LayoutArea): DeviceRect[] {
   if (!devices.length) return [];
   const maxHeight = Math.max(80, area.height - area.top - EDGE);
@@ -68,7 +54,6 @@ export function shareWidth(devices: LayoutDevice[], area: LayoutArea): DeviceRec
     free -= sum(settled.map(index => widths[index]));
     sharing = sharing.filter(index => !settled.includes(index));
   }
-  // Every device at its full height: the spare width goes evenly around them.
   const spare = Math.max(0, free) / (devices.length + 1);
   let x = area.start + spare;
   return devices.map((device, index) => {
@@ -81,7 +66,6 @@ export function shareWidth(devices: LayoutDevice[], area: LayoutArea): DeviceRec
   });
 }
 
-/** One device enlarged, the others live beside it. */
 export function enlargeDevice(devices: LayoutDevice[], lead: number, area: LayoutArea): DeviceRect[] {
   const device = devices[lead];
   if (!device) return shareWidth(devices, area);
@@ -105,7 +89,6 @@ export function enlargeDevice(devices: LayoutDevice[], lead: number, area: Layou
   if (!others.length) return hideOthers();
 
   if (aspect(device) > 1) {
-    // A wide screen takes the width; the others stand in a column after it.
     const fullColumn = (maxHeight - GAP * (others.length - 1)) / sum(others.map(index => 1 / aspect(devices[index])));
     const column = Math.min(fullColumn, (area.width - area.start) * 0.26, ...others.map(index => devices[index].width));
     const x = area.start + gutter(device);
@@ -125,7 +108,6 @@ export function enlargeDevice(devices: LayoutDevice[], lead: number, area: Layou
 
   const lone = alone();
   const x = area.start + gutter(device);
-  // A phone is shown at 100%, even where that runs off the bottom.
   const next = shareWidth(others.map(index => devices[index]), { ...area, start: x + lone.width + GAP });
   if (next.some(rect => rect.width < MIN_BESIDE) || area.width - x - lone.width < MIN_BESIDE) return hideOthers();
   result[lead] = place(lone.width, x);
@@ -133,10 +115,6 @@ export function enlargeDevice(devices: LayoutDevice[], lead: number, area: Layou
   return result;
 }
 
-/**
- * A panel never covers a page: it opens above the shortest device, or, where
- * there is no such space, the devices move over to make room for it.
- */
 export function layoutWorkspace(devices: LayoutDevice[], area: LayoutArea, { lead = -1, panel = false }: { lead?: number; panel?: boolean } = {}): { devices: DeviceRect[]; panel: LayoutRect | null } {
   const arrange = (within: LayoutArea) => lead >= 0 ? enlargeDevice(devices, lead, within) : shareWidth(devices, within);
   const rects = arrange(area);
@@ -148,11 +126,9 @@ export function layoutWorkspace(devices: LayoutDevice[], area: LayoutArea, { lea
   const width = Math.min(area.width - area.start - EDGE, Math.max(PANEL_MIN_WIDTH, Math.min(380, area.width * 0.3)));
   const beside = area.width - area.start - EDGE - width;
   const box = { x: area.width - EDGE - width, y: area.top, width, height: area.height - area.top - EDGE };
-  // In a window too small for both, the panel comes first and closes again with one tap.
   return beside < 140 ? { devices: rects, panel: box } : { devices: arrange({ ...area, width: area.width - width - GAP }), panel: box };
 }
 
-/** The live page, its design beside it (`pair`), and the comparison's own panel. */
 export function layoutCompare(device: LayoutDevice, area: LayoutArea, pair: boolean): { page: LayoutRect; design: LayoutRect | null; panel: LayoutRect; beside: boolean } {
   const between = 60;
   const beforePanel = 44;

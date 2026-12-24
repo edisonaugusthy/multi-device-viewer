@@ -1,11 +1,3 @@
-// The workspace should look the same in Chrome on Windows, macOS and Linux.
-//
-//   node scripts/check-same-look.mjs                     record this system
-//   node scripts/check-same-look.mjs --compare <folder>  compare the recordings
-//
-// Recording opens the built extension on a local page and writes screenshots
-// and the place, size and font of every control to output/same-look/. The
-// comparison fails if a control differs by more than a pixel between systems.
 import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
@@ -87,7 +79,6 @@ async function record() {
       const tabId = await worker.evaluate(async ({ url, devices, dark }) => {
         const { version } = chrome.runtime.getManifest();
         await chrome.storage.local.set({
-          // A revision newer than any release's tour keeps the tour away.
           mdvUseCount: 4, responsiveTesterFirstRunComplete: true, mdvLastSeenTour: "999.0.0", mdvLastSeenReleaseVersion: version,
           mdvSimulatorSession: {
             slots: devices.map((deviceId, index) => ({ id: `device-${index}`, deviceId, url, orientation: "portrait", zoom: 0.58, zoomMode: "fit", reloadToken: 0, showFrame: true })),
@@ -117,7 +108,6 @@ async function record() {
         } });
         return frame.result;
       }, tabId);
-      // Pages load and fonts arrive at their own pace: wait until nothing moves any more.
       const settled = async () => {
         let last = "";
         for (let attempt = 0; attempt < 30; attempt++) {

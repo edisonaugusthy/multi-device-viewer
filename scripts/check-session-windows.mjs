@@ -35,8 +35,6 @@ const pageUrl = `${origin}/app`;
 const profile = await mkdtemp(join(tmpdir(), "mdv-session-"));
 let context;
 try {
-  // A real window (Xvfb will do): without one Chrome never says that the
-  // pop-out is on top, and that is how the extension finds it.
   context = await chromium.launchPersistentContext(profile, {
     channel: "chromium", headless: false, viewport: { width: 1440, height: 1000 },
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
@@ -189,7 +187,6 @@ try {
   assert(!(await page.evaluate(() => document.cookie)).includes("guestOnly"), "the tab does not get the guest's cookies");
   assert.equal(await page.evaluate(() => localStorage.getItem("mdv-probe")), "logged-in", "the tab keeps its own storage");
 
-  // The device's menu holds the guest switch and floats the device on the page; the window has its own button.
   await showToolbar("phone");
   await click(`${card("phone")} [data-device-menu-toggle]`);
   const menuText = await inViewer(`${card("phone")} [data-viewport-actions]`, "text");

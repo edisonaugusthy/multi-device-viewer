@@ -66,7 +66,6 @@ jobs:
       - name: Build extension
         run: npm run build
 
-      # The pop-out check needs a real window, so give it a virtual display.
       - name: Smoke test the built extension
         run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1200x24" npm run test:extension
 
@@ -80,8 +79,6 @@ jobs:
           version="$(node -p "require('./package.json').version")"
           npm run validate:chrome-zip -- ".output/multi-device-viewer-${version}-chrome.zip"
 
-  # The workspace must look the same on every system: record where each control
-  # sits on Windows, macOS and Linux, then compare the three.
   look:
     name: Record the look on ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

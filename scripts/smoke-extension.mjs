@@ -337,7 +337,6 @@ try {
     const nodes = await viewerNodes(node => node.nodeName === "BUTTON" && attr(node, "role") === "radio");
     for (const node of nodes) if ((await textOf(node)).includes(text)) return node;
   };
-  // Language is in the device's menu.
   const openLanguage = async () => {
     await clickNode(await inSlot("phone", "data-device-menu-toggle"));
     let item;

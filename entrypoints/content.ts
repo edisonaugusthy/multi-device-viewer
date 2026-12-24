@@ -91,7 +91,7 @@ const overlayLifecycle = createOverlayLifecycle<ViewerLaunch & { mode: ViewerMod
       close: () => { void overlayLifecycle.close().catch(console.error); },
     });
   },
-  release: async () => { await chrome.runtime.sendMessage({ type: "MDV_PREVIEW_CLOSE" }); },
+  release: async () => { if (!unloading) await chrome.runtime.sendMessage({ type: "MDV_PREVIEW_CLOSE" }); },
   onState: notifyOverlayState,
 });
 

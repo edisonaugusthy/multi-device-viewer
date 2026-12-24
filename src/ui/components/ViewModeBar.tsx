@@ -2,11 +2,6 @@ import { useI18n } from "../../app/i18n";
 import { ChevronLeftIcon, ChevronRightIcon, EyeIcon, GridIcon, MinusIcon, PlusIcon } from "../icons";
 import { barButton, barDivider, barIcon, cx } from "./ui";
 
-/**
- * Hiding the controls leaves the devices, their names and one small button in
- * the corner. It brings the controls back; resting on it, or reaching it with
- * the keyboard, also offers one device or all, stepping and zoom.
- */
 export function ViewModeBar({ single, position, canStep, onShowAll, onShowOne, onPrevious, onNext, onExit, showModes = true, zoomLabel, onZoomOut, onZoomIn, onZoomReset }: {
   showModes?: boolean;
   zoomLabel?: string;

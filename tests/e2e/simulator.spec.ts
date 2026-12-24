@@ -13,8 +13,6 @@ async function dismissFirstRunGuide(page: Page) {
   if (await skipTour.isVisible().catch(() => false)) await skipTour.click();
 }
 
-// A device's tools fade in over its name after a short pause on it, so tests
-// hover the name and wait for them. They may already be there, on top of it.
 async function revealControls(page: Page, index = 0) {
   const slot = page.locator("[data-preview-slot-id]").nth(index);
   await slot.locator("[data-device-caption]").hover({ force: true });
@@ -52,9 +50,7 @@ async function openRecordMenu(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  // Devices glide to a new place; tests measure them where they end up.
   await page.emulateMedia({ reducedMotion: "reduce" });
-  // The sample page is served here, so no test depends on the network.
   await page.route(/^https:\/\/example\.(com|org)\//, route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Example</title><h1>Example</h1>" }));
   await page.goto("/");
   const start = page.getByRole("button", { name: "Start developing" });
@@ -141,7 +137,6 @@ test("passes night mode to the preview without applying a color filter", async (
 
 test("shows the simplified navigation controls", async ({ page }) => {
   const toolbar = page.locator("[data-main-toolbar]");
-  // Sync turns on or off in one click, and shows what it follows.
   await toolbar.getByRole("button", { name: "Sync scrolling and pages" }).click();
   await expect(toolbar.getByRole("switch", { name: "Scroll and type together", exact: true })).toBeVisible();
   await expect(toolbar.getByRole("switch", { name: "Open pages on every device", exact: true })).toBeVisible();
@@ -415,7 +410,6 @@ test("discovers expanded current and rugged device families", async ({ page }) =
   expect(new Set(tabBoxes.map(top => Math.round(top))).size).toBe(1);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
 
-  // One device to a row.
   await chooseType("Android");
   const rowLefts = await page.locator("[data-device-pick]").evaluateAll(elements => elements.slice(0, 4).map(element => Math.round(element.getBoundingClientRect().left)));
   expect(new Set(rowLefts).size).toBe(1);
@@ -1013,12 +1007,10 @@ test("uses focus mode as a clean canvas without reloading previews", async ({ pa
 
   await expect(page.locator("[data-main-toolbar]")).toHaveCount(0);
   await expect(page.locator("[data-device-toolbar]")).toHaveCount(0);
-  // Only the devices, their names and one small button stay.
   await expect(page.locator("[data-device-caption]")).toHaveCount(deviceCount);
   await expect(page.getByRole("separator", { name: "Resize adjacent viewports" })).toHaveCount(0);
   await expect(page.getByRole("toolbar", { name: "Focus mode controls" })).toBeAttached();
 
-  // Resting on the button offers one device or all.
   const exit = page.locator("[data-exit-view-only]");
   await expect(page.getByRole("button", { name: "One", exact: true })).toBeHidden();
   await exit.hover();
@@ -1171,7 +1163,6 @@ test("keeps the controls and each device's tools beside the devices, never above
   const height = page.viewportSize()!.height;
   const devices = page.locator("[data-preview-slot-id] [data-device-capture]");
   const boxes = await Promise.all([0, 1, 2].map(async index => (await devices.nth(index).boundingBox())!));
-  // Every device stands on one floor, and the tallest uses the height of the window.
   for (const box of boxes) {
     expect(box.x).toBeGreaterThan(rail.x + rail.width);
     expect(Math.abs(box.y + box.height - (height - 10))).toBeLessThan(2);
@@ -1181,7 +1172,6 @@ test("keeps the controls and each device's tools beside the devices, never above
     await revealControls(page, index);
     const tools = (await page.locator("[data-preview-slot-id]").nth(index).locator("[role=toolbar]").boundingBox())!;
     const screen = (await page.locator("[data-preview-slot-id]").nth(index).locator("[data-device-logical-screen]").boundingBox())!;
-    // The tools may lie over the frame's edge, but never over a page.
     expect(tools.x + tools.width).toBeLessThanOrEqual(screen.x + 1);
     expect(tools.y).toBeGreaterThanOrEqual(0);
     expect(tools.y + tools.height).toBeLessThanOrEqual(height);
@@ -1207,7 +1197,6 @@ test("makes one device bigger from its chip while the others stay live beside it
   expect(await originalFrame!.evaluate(() => (window as Window & { continuity?: string }).continuity)).toBe("kept");
   expect(await nav.boundingBox()).toEqual(railBox);
 
-  // Choosing it again, or Escape, shows them all side by side.
   await chips.nth(2).click();
   await expect(chips.nth(2)).toHaveAttribute("aria-pressed", "false");
   await expect.poll(async () => Math.abs((await laptop.boundingBox())!.width - before.width)).toBeLessThan(1);
@@ -1224,7 +1213,6 @@ test("shows one device's tools at a time, always inside the window", async ({ pa
   // Moving onto the next device hands the toolbar over instead of showing two.
   await revealControls(page, 1);
   await expect(toolbar(0)).toHaveCSS("opacity", "0");
-  // Dragged against the top edge, a device keeps its tools in the window.
   await revealControls(page, 0);
   const grip = (await slots.nth(0).locator("[data-device-enlarge]").boundingBox())!;
   const device = (await slots.nth(0).locator("[data-device-capture]").boundingBox())!;
@@ -1316,7 +1304,6 @@ test("names the controls while the pointer rests on them, without moving a devic
   await expect(rail.getByText("iPhone 18 Pro", { exact: true })).toBeVisible();
   expect(await device.boundingBox()).toEqual(before);
 
-  // Opening a panel folds the names away, and they stay away while it is open.
   await rail.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
   await expect(rail.getByText("Hide controls", { exact: true })).toHaveCount(0);
@@ -1325,7 +1312,6 @@ test("names the controls while the pointer rests on them, without moving a devic
   await expect(rail.getByText("Hide controls", { exact: true })).toHaveCount(0);
   await page.keyboard.press("Escape");
 
-  // A device's tools are named in a tooltip.
   await revealControls(page, 0);
   await page.locator("[data-preview-slot-id]").first().getByRole("button", { name: "Reload preview", exact: true }).hover();
   await expect(page.getByRole("tooltip").filter({ hasText: "Reload preview" })).toBeVisible();
@@ -1359,7 +1345,6 @@ test("shows All devices in one row, each whole on screen and as high as the wind
   }
   expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width);
 
-  // A wide screen is whole in view too.
   const nav = page.locator("[data-all-devices-view] nav");
   await nav.getByRole("button", { name: /^Laptops/ }).click();
   await expect(devices.first()).toBeVisible();
@@ -1436,7 +1421,6 @@ test("moves and resizes All devices previews like workspace devices, each named 
 
 test("moves a short All devices preview up into the free space above it, and no further than the window", async ({ page }) => {
   await page.locator("[data-all-devices-toggle]").click();
-  // Watches are shown at their real size, so they stand well below the top.
   await page.locator("[data-all-devices-view] nav").getByRole("button", { name: /^Watches/ }).click();
   const card = page.locator("[data-gallery-device-id]").first();
   const device = card.locator("[data-device-capture]");
@@ -1540,7 +1524,6 @@ test("opens the Add device picker beside the devices and keeps every page in vie
   await expect(devices).toHaveCount(before + 1);
   await expect.poll(overlaps).toBe(0);
 
-  // A second click closes it.
   await add.click();
   await expect(panel).toHaveCount(0);
   await expect(add).toHaveAttribute("aria-expanded", "false");
@@ -1720,7 +1703,6 @@ test("shows a tidy Problems panel beside the devices: long addresses wrap in the
   await page.locator("[data-main-toolbar]").getByRole("button", { name: /^Problems/ }).click();
   const panel = page.locator("[data-problems-panel]");
   await expect(panel).toBeVisible();
-  // The devices stay where they were; the panel uses the space above the laptop.
   expect(await devices.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().x))).toEqual(before);
   const laptop = (await devices.last().boundingBox())!;
   const panelBox = (await panel.boundingBox())!;
@@ -1732,7 +1714,6 @@ test("shows a tidy Problems panel beside the devices: long addresses wrap in the
   expect((await fixAll.boundingBox())!.height).toBeLessThanOrEqual(40);
   expect((await fixAll.boundingBox())!.y).toBeLessThan((await panel.getByRole("listitem").first().boundingBox())!.y);
 
-  // One device's problems.
   await panel.getByRole("button", { name: /^Devices/ }).click();
   await page.getByRole("option", { name: "MacBook Pro 14-inch (M5) · 2" }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(2);
@@ -1749,12 +1730,10 @@ test("compares beside its own panel and gives All devices the whole window, each
   await expect(slots).toHaveCount(1);
   await expect(page.getByText("Your page", { exact: true }).first()).toBeVisible();
   await expect(page.getByText("The design", { exact: true })).toBeVisible();
-  // The page and its design are the same size, and the panel covers neither.
   await expect.poll(async () => {
     const [live, design, box] = await Promise.all([slots.locator("[data-device-capture]").boundingBox(), page.locator("[data-design-pane]").boundingBox(), panel.boundingBox()]);
     return [Math.abs(live!.width - design!.width) < 1, Math.abs(live!.height - design!.height) < 1, box!.x >= design!.x + design!.width, design!.x > live!.x + live!.width];
   }).toEqual([true, true, true, true]);
-  // Another device's chip compares that one.
   await rail.locator("[data-device-chip]").nth(1).click();
   await expect(rail.locator("[data-device-chip]").nth(1)).toHaveAttribute("aria-pressed", "true");
   await expect(panel).toBeVisible();
@@ -1965,7 +1944,6 @@ test("walks the feature tour down the controls, then a device's tools, never cov
     const box = (await card.boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(railBox.x + railBox.width);
     if (index < 8) {
-      // The controls, from top to bottom.
       expect(spot.x).toBeLessThan(railBox.x + railBox.width);
       expect(spot.y).toBeGreaterThan(lastTop);
       lastTop = spot.y;

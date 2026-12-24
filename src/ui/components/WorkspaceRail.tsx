@@ -20,10 +20,8 @@ import {
 import { DeviceSilhouette, type GlyphKind } from "./DeviceGlyph";
 import { cx, focusRing, Switch, Tooltip, useDismiss } from "./ui";
 
-/** Sent when a menu from the controls opens, so a menu open on a device closes. */
 export const BAR_MENU_EVENT = "mdv-bar-menu";
 
-/** The controls stand down the side, or lie along the top where the window is narrow. */
 export const RAIL_WIDTH = 58;
 export const BAR_HEIGHT = 62;
 
@@ -36,11 +34,9 @@ export interface RailDevice {
 
 export interface WorkspaceRailProps {
   narrow: boolean;
-  /** The window, to know how many controls fit. */
   width: number;
   height: number;
   devices: RailDevice[];
-  /** The enlarged device, or the one being compared. */
   leadSlotId: string | null;
   onDevice: (slotId: string) => void;
   catalogCount: number;
@@ -48,18 +44,14 @@ export interface WorkspaceRailProps {
   navigationSync: boolean;
   compare: boolean;
   capturing: boolean;
-  /** A tab video or a user flow is recording: a red dot on Capture, whose menu holds the controls. */
   recordingActive: boolean;
-  /** Track changes is on: a dot on Capture, whose menu holds the switch. */
   tracking: boolean;
   problemsCount: number;
   problemsOpen: boolean;
-  /** A layout check is running. */
   checking: boolean;
   addOpen: boolean;
   captureOpen: boolean;
   settingsOpen: boolean;
-  /** A panel or menu is open, so the names stay folded away. */
   menuOpen: boolean;
   addRef: Ref<HTMLButtonElement>;
   captureRef: Ref<HTMLButtonElement>;
@@ -76,7 +68,6 @@ export interface WorkspaceRailProps {
   onHide: () => void;
   onSettings: () => void;
   onClose: () => void;
-  /** Sync or More is about to open here, so any other panel closes. */
   onInnerMenuOpen: () => void;
 }
 
@@ -85,7 +76,6 @@ type DataAttributes = { [key: `data-${string}`]: string | undefined };
 interface RailTool {
   id: string;
   label: string;
-  /** Said by a screen reader instead of the label, when the state matters. */
   ariaLabel?: string;
   icon: ReactNode;
   hint?: ReactNode;
@@ -93,7 +83,6 @@ interface RailTool {
   onClick: () => void;
   ref?: Ref<HTMLButtonElement>;
   data?: DataAttributes;
-  /** Filled: on, or its panel is open. */
   on?: boolean;
   pressed?: boolean;
   expanded?: boolean;
@@ -107,11 +96,6 @@ const TOOL_HEIGHT = 35;
 const group = "flex rounded-[18px] p-1 gap-0.5";
 const fold = (tool: RailTool) => ["hide", "settings", "all", "compare", "sync", "capture", "reload", "problems"].indexOf(tool.id);
 
-/**
- * The workspace's controls: one chip per device, then the tools. They are a
- * slim strip of icons, because the space belongs to the devices; resting on it
- * shows every name and its key. Tools that do not fit go into More.
- */
 export function WorkspaceRail(props: WorkspaceRailProps) {
   const { t } = useI18n();
   const { narrow, devices } = props;
@@ -119,7 +103,6 @@ export function WorkspaceRail(props: WorkspaceRailProps) {
   const [resting, setResting] = useState(false);
   const [inner, setInner] = useState<"sync" | "more" | null>(null);
   const timer = useRef<number | undefined>(undefined);
-  // Using a control folds the names away until the pointer comes back.
   const used = useRef(false);
   useEffect(() => () => window.clearTimeout(timer.current), []);
   const quiet = props.menuOpen || inner !== null;
@@ -155,7 +138,6 @@ export function WorkspaceRail(props: WorkspaceRailProps) {
   ];
   const close: RailTool = { id: "close", label: t("closeViewer"), icon: <CloseIcon size={19} />, hint: "Esc", data: { "data-close-viewer": "" }, onClick: props.onClose };
 
-  // How many tools fit beside the device chips, before the rest move to More.
   const chipLength = (small: boolean) => narrow
     ? devices.reduce((total, device) => total + 38 + String(device.width).length * 7.5, 0) + 46
     : devices.length * (small ? 38 : 52) + 44;
@@ -164,7 +146,6 @@ export function WorkspaceRail(props: WorkspaceRailProps) {
   const fits = (small: boolean) => Math.floor((room(small) + 2) / step);
   const small = !narrow && fits(false) < all.length + 1;
   const count = fits(small);
-  // Along the top, hiding the controls and the settings always sit in More.
   const kept = narrow ? all.length - 2 : all.length;
   const overflow = count >= all.length + 1 && !narrow ? 0 : Math.max(all.length - kept, all.length + 2 - Math.max(2, count));
   const folded = new Set([...all].sort((left, right) => fold(left) - fold(right)).slice(0, overflow).map(tool => tool.id));
@@ -279,7 +260,6 @@ function ToolButton({ tool, narrow, names, quiet, height, align = "center" }: { 
   return <Tooltip title={tool.ariaLabel ?? tool.label} hint={typeof tool.hint === "string" ? tool.hint : undefined} align={align} quiet={quiet}>{button}</Tooltip>;
 }
 
-/** One kind of sync, named for what it does, with a switch. */
 export function SyncRow({ icon, label, checked, onChange }: { icon: ReactNode; label: string; checked: boolean; onChange: (checked: boolean) => void }) {
   return (
     <div className="flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 py-1 hover:bg-press">
@@ -290,7 +270,6 @@ export function SyncRow({ icon, label, checked, onChange }: { icon: ReactNode; l
   );
 }
 
-/** The size of the viewer, which decides how the workspace is laid out. */
 export function useSize(ref: React.RefObject<HTMLElement | null>) {
   const [size, setSize] = useState(() => ({ width: window.innerWidth, height: window.innerHeight }));
   useLayoutEffect(() => {

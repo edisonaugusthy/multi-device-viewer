@@ -67,7 +67,6 @@ export function mountViewer({ url: pageUrl, sourceTabId, restore, mode = "worksp
     }
     window.removeEventListener("pagehide", close);
     root.unmount();
-    // The workspace took the keyboard; hand it back to where it was on the page.
     if (!floating && pageFocus instanceof HTMLElement && document.activeElement === document.body) pageFocus.focus({ preventScroll: true });
   };
   setViewerContext({ root: container, url: pageUrl, sourceTabId, restore, mode, placement, styles, close });

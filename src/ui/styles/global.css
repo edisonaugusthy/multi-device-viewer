@@ -2,12 +2,9 @@
 
 :root, :host {
   color-scheme: light dark;
-  /* Packaged fonts first, so Windows and Mac show the same letters. System
-     fonts only stand in for scripts the packaged ones do not cover. */
   --mdv-font: "Sofia Sans", system-ui, sans-serif;
   --mdv-font-condensed: "Sofia Sans Semi Condensed", "Sofia Sans", system-ui, sans-serif;
   font-family: var(--mdv-font);
-  /* Without this, Mac draws the same letters heavier than Windows. */
   -webkit-font-smoothing: antialiased;
 
   /* Viewer surface tokens (light). Components use the Tailwind colors below. */
@@ -23,7 +20,6 @@
   --mdv-ink-2: #2b3538;
   --mdv-muted: #465357;
   --mdv-faint: #5c696d;
-  /* Every "on" state, tick and focus ring is ink. */
   --mdv-accent: #12181a;
   --mdv-on-accent: #ffffff;
   --mdv-accent-soft: rgb(18 24 26 / 0.08);
@@ -44,7 +40,6 @@
   --mdv-star: #d97706;
   --mdv-grip: #9aa6aa;
 
-  /* Glass is for controls only: names and pages stay solid. */
   --mdv-glass: rgb(255 255 255 / 0.42);
   --mdv-glass-dense: rgb(255 255 255 / 0.62);
   --mdv-panel: rgb(250 252 252 / 0.84);
@@ -52,7 +47,6 @@
   --mdv-rim: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 0 0 1px rgb(255 255 255 / 0.45), 0 1px 2px rgb(18 36 42 / 0.12), 0 12px 30px rgb(18 36 42 / 0.18);
   --mdv-press: rgb(18 24 26 / 0.1);
   --mdv-thumb: #ffffff;
-  /* One tape colour per device: on its name, its control and its problems. */
   --mdv-tape-0: #ffcb2e;
   --mdv-tape-1: #ffa0bf;
   --mdv-tape-2: #7dc6f7;
@@ -188,7 +182,6 @@
   .mdv-glass, .mdv-glass-dense, .mdv-panel { background: var(--mdv-solid); backdrop-filter: none; }
 }
 
-/* Devices, their names and the panels move together when one is enlarged. */
 .mdv-place {
   transition: inset-inline-start 0.5s cubic-bezier(0.16, 1, 0.3, 1), top 0.5s cubic-bezier(0.16, 1, 0.3, 1), width 0.5s cubic-bezier(0.16, 1, 0.3, 1), height 0.5s cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -276,13 +269,11 @@ button:disabled {
   }
 }
 
-/* A slider drawn here, so Windows and Mac show the same one. */
 .mdv-range { appearance: none; height: 26px; background: transparent; cursor: pointer; }
 .mdv-range::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--mdv-press); }
 .mdv-range::-webkit-slider-thumb { appearance: none; width: 20px; height: 20px; margin-top: -7px; border-radius: 50%; background: var(--mdv-primary); }
 .mdv-range:focus-visible { outline: 2px solid var(--mdv-accent); outline-offset: 2px; border-radius: 6px; }
 
-/* The same slim scrollbar on Windows and Mac. */
 ::-webkit-scrollbar {
   width: 10px;
   height: 10px;

@@ -39,7 +39,6 @@ export function DevicePicker({
 }: {
   /** For a floating preview: whether the chosen device opens over this page or in its own window above every app. */
   placement?: { value: FloatingPlacement; onChange: (value: FloatingPlacement) => void };
-  /** Chooses a device to float over the page instead of adding one here. */
   onOpenFloating?: () => void;
   open: boolean;
   anchorRef: RefObject<HTMLElement | null>;

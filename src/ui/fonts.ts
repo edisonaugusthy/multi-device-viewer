@@ -14,7 +14,6 @@ const SUBSETS = [
   ["vietnamese", VIETNAMESE],
 ] as const;
 
-// Sofia Sans has no Vietnamese letters, so Vietnamese is set in Geist (see global.css).
 const FAMILIES: Array<{ family: string; file: string; weight: string; subsets: ReadonlyArray<(typeof SUBSETS)[number][0]> }> = [
   { family: "Sofia Sans", file: "sofia-sans", weight: "1 1000", subsets: ["latin", "latin-ext", "cyrillic"] },
   { family: "Sofia Sans Semi Condensed", file: "sofia-sans-semi-condensed", weight: "1 1000", subsets: ["latin", "latin-ext", "cyrillic"] },

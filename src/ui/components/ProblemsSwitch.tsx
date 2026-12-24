@@ -12,7 +12,6 @@ export interface ProblemsSwitchProps {
   onFixPrompt: () => void;
 }
 
-/** Problems has two lists, errors and sideways scrolling, and a fix prompt that starts empty. */
 export function ProblemsSwitch({ shown, errors, layout, onErrors, onLayout, onFixPrompt }: ProblemsSwitchProps) {
   const { t } = useI18n();
   const option = (on: boolean) => cx("flex h-[30px] min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[11px] px-2 text-[13.5px] font-[650]", on ? "bg-thumb text-on-tape shadow-[0_1px_3px_rgb(18_36_42/0.2)]" : "text-ink", focusRing);

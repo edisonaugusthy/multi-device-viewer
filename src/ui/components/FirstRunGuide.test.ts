@@ -37,7 +37,6 @@ describe("first-run feature tour", () => {
       "Picture-in-Picture",
       "Before & after",
     ]);
-    // One step for each control; only a device's menu, which holds two of these tools, comes up twice.
     expect(new Set(FIRST_RUN_TOUR_STEPS.map((step) => step.target)).size).toBe(FIRST_RUN_TOUR_STEPS.length - 1);
     expect(FIRST_RUN_TOUR_STEPS.every((step) => englishCatalog[step.text].length <= 132)).toBe(true);
   });

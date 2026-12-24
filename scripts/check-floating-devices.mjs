@@ -225,7 +225,6 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
   assert.equal(frames().length, 4);
   const workspaceBeforePick = await workspace();
   await page.keyboard.press("Enter");
-  // The panel slides in; click once it is still.
   await expect.poll(() => bounds("[data-open-floating]")).toBeTruthy();
   await page.waitForTimeout(400);
   await click("[data-open-floating]");

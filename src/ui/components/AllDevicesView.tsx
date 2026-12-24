@@ -44,7 +44,6 @@ import { readStore, writeStore } from "../../infrastructure/storage/local-store"
 
 type GalleryLoadingMode = "fast" | "gentle";
 const POPUP_SLOT_ID = "gallery-popup";
-// Devices stand on one floor at full height, and the row scrolls sideways.
 const GALLERY_GAP = 36;
 const GALLERY_RAIL = 78;
 const TAB_ROOM = 26;
@@ -70,7 +69,6 @@ const tabLabels: Record<DeviceGalleryGroupId, TranslationKey | "Android" | "iOS"
   ...groupLabels, ios: "iOS", android: "Android", custom: "custom",
 };
 
-/** What the workspace needs to act on the gallery. */
 export interface GalleryBarState { onReload: () => void }
 
 interface AllDevicesViewProps {
@@ -80,9 +78,7 @@ interface AllDevicesViewProps {
   onAddDevice: (deviceId: string, url: string) => void;
   /** Screenshot of one device, cut out of the page; resolves when the capture is done. */
   onCaptureDevice: (target: HTMLElement, device: Device, url: string, slot: PreviewSlot, size: { width: number; height: number }) => Promise<void>;
-  /** The gallery's own reload, for a change on a local site; `null` once it closes. */
   onBarChange?: (bar: GalleryBarState | null) => void;
-  /** Settings is open: Escape closes that, not the gallery. */
   menuOpen?: boolean;
   narrow: boolean;
   size: { width: number; height: number };
@@ -91,7 +87,6 @@ interface AllDevicesViewProps {
   settingsRef: RefObject<HTMLButtonElement | null>;
   onSettings: () => void;
   onCloseViewer: () => void;
-  /** After the page reloaded with the gallery open: which category, and how far along its row. */
   restore?: { category: string; scrollTop: number };
   onStateChange?: (state: { category: DeviceGalleryGroupId; scrollTop: number }) => void;
 }
@@ -164,9 +159,7 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLElement>(null);
-  // The first device in view, counted along the category.
   const [position, setPosition] = useState(1);
-  // The scrollbar stands in the gap under the devices; where it takes no room, padding does.
   const [barHeight, setBarHeight] = useState(0);
   useLayoutEffect(() => { const scroller = scrollRef.current; if (scroller) setBarHeight(scroller.offsetHeight - scroller.clientHeight); }, [expandedDeviceId]);
   const [menu, setMenu] = useState<"loading" | "sync" | null>(null);
@@ -293,7 +286,6 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
       if (index >= 0) setPosition(index + 1);
     };
     const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(locate); };
-    // An ordinary wheel moves along the row wherever a page is not under the pointer.
     const onWheel = (event: WheelEvent) => {
       if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
       event.preventDefault();
@@ -463,7 +455,6 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
     <button type="button" data-back-to-workspace aria-label={t("backToWorkspace")} title={t("tipBackToWorkspace")} onClick={onClose} className={barIcon}><BackIcon size={19} className="rtl:rotate-180" /></button>
     <button type="button" aria-label={t("closeViewer")} title={t("closeViewer")} onClick={onCloseViewer} className={barIcon}><CloseIcon size={19} /></button>
   </>;
-  // How far along the row; its menu holds how the previews load, and the viewer's own settings.
   const counter = (
     <button ref={settingsRef} type="button" data-gallery-load-progress aria-expanded={menu === "loading"} onClick={() => setMenu(current => current === "loading" ? null : "loading")}
       aria-label={`${t("galleryPosition", { index: position, count })} · ${t("galleryLoadedPreviews", { loaded: loadedCount, count })}`}
@@ -522,7 +513,6 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
           </nav>
         )}
 
-        {/* The row's scrollbar takes the space every device leaves under it. */}
         <div ref={scrollRef} data-gallery-scroll tabIndex={quiet ? -1 : 0} aria-label={t("allDevices")}
           className={cx("absolute inset-0 isolate overflow-y-hidden overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent", quiet ? "overflow-x-hidden" : "overflow-x-scroll")}>
           <section key={group.id} data-gallery-group={group.id} aria-labelledby={`gallery-heading-${group.id}`} className="h-full w-max"
@@ -553,7 +543,6 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
 
 const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef, view, top, start, inactive, loadRequest, loadStatus, layer, onRaise, onPreviewLoad, onPreviewReady, onEnlarge, onLiveChange, onNearChange }: {
   device: Device; slot: PreviewSlot; display: DisplaySettings; scrollRef: RefObject<HTMLDivElement | null>;
-  /** The window, and where the row may start and how high it may reach. */
   view: { width: number; height: number }; top: number; start: number;
   /** True while the enlarged popup is open: the card stays in place but goes quiet. */
   inactive: boolean;
@@ -592,13 +581,11 @@ const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef
   const size = supportsOrientation(device) ? toLandscapeAwareSize(device.cssViewport, slot.orientation) : device.cssViewport;
   const frame = display.previewStyle === "free" ? size
     : estimateDeviceFrameSize({ device, showFrame: slot.showFrame, showStatusBar: true, showUrlBar: true, viewportSize: size });
-  // As high as the window allows, never past 100%, and never wider than what is in view.
   const scale = Math.min(1, (view.height - top - EDGE) / frame.height, (view.width - start - TAB_ROOM - EDGE) / frame.width);
   const width = Math.round(frame.width * scale);
   const height = Math.round(frame.height * scale);
   const place = useMemo(() => ({
     rect: { x: TAB_ROOM + EDGE, y: view.height - EDGE - height, width, height },
-    // Each device's tools and menu open beside it; the row scrolls to show them.
     area: { width: Number.POSITIVE_INFINITY, height: view.height, start: 0, top }, tape: "ink" as const,
   }), [height, top, view.height, width]);
   useEffect(() => {

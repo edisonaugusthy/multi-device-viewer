@@ -20,7 +20,6 @@ export interface HighlightRect {
 export type TargetRect = HighlightRect;
 
 export const FIRST_RUN_TOUR_STEPS: ProductTourStep[] = [
-  // Down the strip of controls, then the first device's own tools.
   { title: "tourViewsTitle", text: "tourViewsText", target: '[data-tour="views"]', since: "0.5.4.1" },
   { title: "addDevice", text: "tourAddDeviceText", target: '[data-tour="add-viewport"]' },
   { title: "syncBetweenDevices", text: "tourSyncText", target: '[data-tour="sync"]' },

@@ -33,7 +33,6 @@ export type TooltipSide = "top" | "bottom" | "end";
 // menu is open nearby and a tooltip would land on it).
 export function Tooltip({ title, hint, description, align = "center", side = "bottom", quiet = false, children }: {
   title: string;
-  /** The key that does the same. */
   hint?: string;
   description?: string;
   align?: TooltipAlign;
@@ -171,7 +170,6 @@ export function Dropdown<T extends string>({ label, value, options, onChange, cl
   options: Array<{ value: T; label: string }>;
   onChange: (value: T) => void;
   className?: string;
-  /** Opens the list above the button, near the bottom of a panel that scrolls. */
   up?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -329,29 +327,24 @@ export function SectionLabel({ children, className }: { children: ReactNode; cla
 
 /** A row of bar pieces floating above the content. */
 export const barRow = "relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-2 px-3 pb-2 pt-2.5";
-/** A glass strip holding controls. */
 export const barPill = "mdv-glass flex h-11 max-w-full shrink-0 items-center gap-0.5 rounded-[18px] p-1 text-ink";
 /** A labelled control inside a bar; add `barOn` or `barOff`. */
 export const barButton = cx("flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[14px] px-3 text-[14.5px] font-semibold disabled:opacity-40", focusRing);
 export const barOn = "bg-primary text-on-primary hover:opacity-90";
 export const barOff = "text-ink hover:bg-press";
 export const barDivider = "mx-1 h-5 w-px shrink-0 bg-line-soft";
-/** An icon control inside a bar. */
 export const barIcon = cx("relative grid size-9 shrink-0 place-items-center rounded-[14px] text-ink hover:bg-press disabled:opacity-40", focusRing);
 /** A button standing on its own, like the way back. */
 export const barChip = cx("mdv-glass flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[18px] pe-4 ps-3 text-[14.5px] font-semibold text-ink", focusRing);
 /** The close button at the end of a bar row. */
 export const barClose = cx("mdv-glass grid size-11 shrink-0 place-items-center rounded-[18px] text-ink", focusRing);
-/** A quiet secondary button. */
 export const softButton = cx("inline-flex h-9 shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-xl bg-press px-[13px] text-[15px] font-[650] text-ink hover:bg-line-soft disabled:opacity-50", focusRing);
-/** The one button that moves the work on. */
 export const primaryButton = cx("inline-flex h-9 shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-xl bg-primary px-[13px] text-[15px] font-[650] text-on-primary hover:opacity-90 disabled:opacity-50", focusRing);
 /** A one-line text field. */
 export const softField = "rounded-xl bg-press px-3 text-[15px] text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-line";
 
 export const popoverPanel = "mdv-panel z-[60] flex flex-col overflow-hidden rounded-[20px] text-ink";
 
-/** A panel's name, its main action and the way out. */
 export function PanelHeader({ title, titleId, closeLabel, onClose, children }: { title: ReactNode; titleId?: string; closeLabel: string; onClose: () => void; children?: ReactNode }) {
   return (
     <div className="flex shrink-0 items-center gap-1 pb-1.5 pe-2.5 ps-[18px] pt-2.5">
@@ -389,10 +382,8 @@ export function useDismiss(open: boolean, refs: Array<RefObject<HTMLElement | nu
 
 export interface PanelSlot { top: number; left: number; width: number; height: number }
 
-/** Where the workspace has room for a panel, in window coordinates. Without one, a popover opens at its control. */
 export const PanelSlotContext = createContext<PanelSlot | null>(null);
 
-/** A docked panel fills a slot of ordinary height; in a tall one it is as high as its content. */
 export const slotStyle = (slot: PanelSlot, fill = false): AnchoredPosition => ({ top: slot.top, left: slot.left, width: slot.width, maxHeight: slot.height, height: fill || slot.height <= 480 ? slot.height : undefined });
 
 export interface AnchoredPosition {

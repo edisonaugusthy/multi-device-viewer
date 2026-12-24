@@ -66,8 +66,9 @@ jobs:
       - name: Build extension
         run: npm run build
 
+      # The pop-out check needs a real window, so give it a virtual display.
       - name: Smoke test the built extension
-        run: npm run test:extension
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1200x24" npm run test:extension
 
       - name: Package extension zip
         run: npm run zip

@@ -35,8 +35,10 @@ const pageUrl = `${origin}/app`;
 const profile = await mkdtemp(join(tmpdir(), "mdv-session-"));
 let context;
 try {
+  // A real window (Xvfb will do): without one Chrome never says that the
+  // pop-out is on top, and that is how the extension finds it.
   context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium", headless: true, viewport: { width: 1440, height: 1000 },
+    channel: "chromium", headless: false, viewport: { width: 1440, height: 1000 },
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
@@ -265,7 +267,7 @@ try {
     const device = document.querySelector("[data-device-capture]").getBoundingClientRect();
     return { spareWidth: innerWidth - device.width, spareHeight: innerHeight - device.height, background: getComputedStyle(document.querySelector("[data-popout-device]")).backgroundColor };
   });
-  assert.equal(look.background, "rgb(245, 245, 242)", "the usual light background, no added colour");
+  assert.equal(look.background, "rgb(211, 218, 220)", "the workspace's own background, no added colour");
   assert(Math.min(look.spareWidth, look.spareHeight) < 2 && Math.min(look.spareWidth, look.spareHeight) > -1, `the device fills the window: ${JSON.stringify(look)}`);
   // The window's frame and the viewer talk both ways: the load check is asked and answered, so no warning shows.
   await popOut.waitForTimeout(6000);

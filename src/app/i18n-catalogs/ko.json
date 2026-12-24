@@ -129,7 +129,7 @@
   "openFloatingPreview": "플로팅 미리보기 열기",
   "releaseLocalhostRefresh": "버그 수정: 이제 F5 키로 localhost의 기기 미리보기를 새로고침할 수 있습니다.",
   "popOutTitle": "팝아웃",
-  "popOutDescription": "기기 툴바에서 플로팅 미리보기 버튼을 눌러 현재 페이지 위로 기기를 옮기세요.",
+  "popOutDescription": "기기 메뉴에서 플로팅 미리보기 버튼을 눌러 현재 페이지 위로 기기를 옮기세요.",
   "pictureInPictureTitle": "PIP 모드",
   "pictureInPictureDescription": "창을 맨 위에 두는 버튼을 누르면 다른 앱 위에서도 실시간 미리보기를 볼 수 있습니다. Chrome의 HTTPS 및 localhost 페이지에서 사용할 수 있습니다.",
   "chooseFloatingDevice": "플로팅 미리보기에 사용할 기기 선택",

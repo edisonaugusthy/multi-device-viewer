@@ -129,7 +129,7 @@
   "openFloatingPreview": "開啟浮動預覽",
   "releaseLocalhostRefresh": "錯誤修正：現在按 F5 即可重新整理 localhost 上的裝置預覽。",
   "popOutTitle": "彈出裝置",
-  "popOutDescription": "點選裝置工具列上的浮動預覽按鈕，將裝置移到目前網頁上方。",
+  "popOutDescription": "點選裝置選單中的浮動預覽按鈕，將裝置移到目前網頁上方。",
   "pictureInPictureTitle": "子母畫面",
   "pictureInPictureDescription": "點選讓視窗保持在最上層的按鈕，即可在其他應用程式上方查看即時預覽。適用於 Chrome 的 HTTPS 和 localhost 網頁。",
   "chooseFloatingDevice": "選擇浮動預覽所使用的裝置",

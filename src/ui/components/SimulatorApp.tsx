@@ -1019,6 +1019,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
                     first={index === 0}
                     last={index === slots.length - 1}
                     revealToolbar={showFirstRun && index === 0}
+                    toolsHidden={viewMode}
                     flowRecording={flowRecording && (flowSourceSlotId === null || flowSourceSlotId === slot.id)}
                     flowReplay={flowReplay}
                     onFlowStep={recordFlowStep}

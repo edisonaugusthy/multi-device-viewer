@@ -129,7 +129,7 @@
   "openFloatingPreview": "Öppna flytande förhandsvisning",
   "releaseLocalhostRefresh": "Buggfix: F5 uppdaterar nu förhandsvisningarna för enheterna på localhost.",
   "popOutTitle": "Lossa förhandsvisningen",
-  "popOutDescription": "Använd knappen för flytande förhandsvisning i enhetens verktygsfält för att flytta enheten ovanför den aktuella sidan.",
+  "popOutDescription": "Använd knappen för flytande förhandsvisning i enhetens meny för att flytta enheten ovanför den aktuella sidan.",
   "pictureInPictureTitle": "Bild-i-bild",
   "pictureInPictureDescription": "Använd knappen för att hålla fönstret överst så att förhandsvisningen syns ovanför andra appar. Tillgängligt i Chrome på HTTPS och localhost.",
   "chooseFloatingDevice": "Välj en enhet för den flytande förhandsvisningen",

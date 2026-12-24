@@ -129,7 +129,7 @@
   "openFloatingPreview": "Abrir prévia flutuante",
   "releaseLocalhostRefresh": "Correção de bug: agora F5 atualiza as visualizações dos dispositivos no localhost.",
   "popOutTitle": "Destacar prévia",
-  "popOutDescription": "Use o botão de prévia flutuante na barra de ferramentas do dispositivo para movê-lo sobre a página atual.",
+  "popOutDescription": "Use o botão de prévia flutuante no menu do dispositivo para movê-lo sobre a página atual.",
   "pictureInPictureTitle": "Picture-in-Picture",
   "pictureInPictureDescription": "Use o botão para manter a janela no topo e deixar a prévia ao vivo visível sobre outros apps. Disponível no Chrome em páginas HTTPS e localhost.",
   "chooseFloatingDevice": "Escolha um dispositivo para a prévia flutuante",

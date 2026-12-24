@@ -129,7 +129,7 @@
   "openFloatingPreview": "ተንሳፋፊ ቅድመ ዕይታ ክፈት",
   "releaseLocalhostRefresh": "የስህተት ማስተካከያ፦ F5 አሁን በlocalhost ላይ የመሣሪያ ቅድመ ዕይታዎችን ያድሳል።",
   "popOutTitle": "በገጹ ላይ ተንሳፋፊ ቅድመ ዕይታ",
-  "popOutDescription": "መሣሪያውን አሁን ባለው ገጽ ላይ ለማንሳፈፍ በመሣሪያው መሣሪያ አሞሌ ላይ ያለውን የተንሳፋፊ ቅድመ ዕይታ አዝራር ይጠቀሙ።",
+  "popOutDescription": "መሣሪያውን አሁን ባለው ገጽ ላይ ለማንሳፈፍ በመሣሪያው ምናሌ ውስጥ ያለውን የተንሳፋፊ ቅድመ ዕይታ አዝራር ይጠቀሙ።",
   "pictureInPictureTitle": "ምስል በምስል ውስጥ",
   "pictureInPictureDescription": "የቀጥታ ቅድመ ዕይታውን ከሌሎች መተግበሪያዎች በላይ ለማቆየት የመስኮት አዝራሩን ይጠቀሙ። በChrome ላይ ለHTTPS እና localhost ይገኛል።",
   "chooseFloatingDevice": "ለተንሳፋፊው ቅድመ ዕይታ መሣሪያ ይምረጡ",

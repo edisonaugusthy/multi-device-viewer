@@ -13,11 +13,11 @@ async function dismissFirstRunGuide(page: Page) {
   if (await skipTour.isVisible().catch(() => false)) await skipTour.click();
 }
 
-// Device controls fade in after a short pause on a device, so tests hover its
-// caption and wait for them.
+// A device's tools fade in over its name after a short pause on it, so tests
+// hover the name and wait for them. They may already be there, on top of it.
 async function revealControls(page: Page, index = 0) {
   const slot = page.locator("[data-preview-slot-id]").nth(index);
-  await slot.locator("[data-device-caption]").hover();
+  await slot.locator("[data-device-caption]").hover({ force: true });
   await expect(slot.locator("[data-device-toolbar]")).toHaveCSS("opacity", "1");
 }
 
@@ -39,19 +39,23 @@ async function switchDevice(page: Page, query: string, selector: string, index =
 async function toggleTheme(page: Page) {
   await page.locator("[data-main-toolbar]").getByRole("button", { name: "Settings", exact: true }).click();
   const settings = page.getByRole("dialog", { name: "Settings" });
-  const light = settings.getByRole("button", { name: "Light", exact: true });
-  const pressed = await light.getAttribute("aria-pressed") === "true";
-  await settings.getByRole("button", { name: pressed ? "Dark" : "Light", exact: true }).click();
+  const dark = settings.getByRole("button", { name: "Dark", exact: true });
+  const pressed = await dark.getAttribute("aria-pressed") === "true";
+  await settings.getByRole("button", { name: pressed ? "Light" : "Dark", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(settings).toHaveCount(0);
 }
 
-// Recording lives in the Capture menu in the dock.
+// Recording lives in the Capture menu.
 async function openRecordMenu(page: Page) {
   await page.locator("[data-main-toolbar]").getByRole("button", { name: "Screenshot and annotate" }).click();
 }
 
 test.beforeEach(async ({ page }) => {
+  // Devices glide to a new place; tests measure them where they end up.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  // The sample page is served here, so no test depends on the network.
+  await page.route(/^https:\/\/example\.(com|org)\//, route => route.fulfill({ contentType: "text/html", body: "<!doctype html><title>Example</title><h1>Example</h1>" }));
   await page.goto("/");
   const start = page.getByRole("button", { name: "Start developing" });
   await start.waitFor({ state: "visible", timeout: 1200 }).catch(() => undefined);
@@ -137,8 +141,8 @@ test("passes night mode to the preview without applying a color filter", async (
 
 test("shows the simplified navigation controls", async ({ page }) => {
   const toolbar = page.locator("[data-main-toolbar]");
-  // Scroll and Navigation show while the pointer rests on Sync in the dock.
-  await toolbar.getByRole("button", { name: "Sync between devices" }).hover();
+  // Sync turns on or off in one click, and shows what it follows.
+  await toolbar.getByRole("button", { name: "Sync scrolling and pages" }).click();
   await expect(toolbar.getByRole("switch", { name: "Scroll and type together", exact: true })).toBeVisible();
   await expect(toolbar.getByRole("switch", { name: "Open pages on every device", exact: true })).toBeVisible();
   await toolbar.getByRole("switch", { name: "Open pages on every device", exact: true }).check();
@@ -411,10 +415,10 @@ test("discovers expanded current and rugged device families", async ({ page }) =
   expect(new Set(tabBoxes.map(top => Math.round(top))).size).toBe(1);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
 
-  // Two devices to a row.
+  // One device to a row.
   await chooseType("Android");
   const rowLefts = await page.locator("[data-device-pick]").evaluateAll(elements => elements.slice(0, 4).map(element => Math.round(element.getBoundingClientRect().left)));
-  expect(new Set(rowLefts).size).toBe(2);
+  expect(new Set(rowLefts).size).toBe(1);
 
   // Every name reads in full on one line; new devices are marked on their outline.
   await chooseType("All");
@@ -979,7 +983,7 @@ test("does not report standalone previews as blocked when no extension bridge is
       if (event.source === window.parent && typeof event.data?.type === "string") registered.previewMessages!.push(event.data.type);
     });
   });
-  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Sync between devices" }).hover();
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Sync scrolling and pages" }).click();
   await page.locator("[data-main-toolbar]").getByRole("switch", { name: "Scroll and type together", exact: true }).check();
   const slot = page.locator("[data-preview-slot-id]").first();
   const original = await (await slot.locator("iframe").elementHandle())!.contentFrame();
@@ -987,6 +991,7 @@ test("does not report standalone previews as blocked when no extension bridge is
     type: "MDV_PREVIEW_BLOCKED_OR_UNAVAILABLE", slotId: window.name.replace(/^mdv-(?:mobile-)?preview-/, ""),
   }, "*"));
   await expect(slot.getByText("This site blocks iframe preview.")).toBeVisible();
+  await page.keyboard.press("Escape");
   await revealControls(page);
   await slot.getByRole("button", { name: "Reload preview", exact: true }).first().click();
   await expect(slot.locator("iframe")).toBeVisible();
@@ -1004,30 +1009,27 @@ test("uses focus mode as a clean canvas without reloading previews", async ({ pa
     (window as Window & { continuity?: string }).continuity = "view-only-draft";
     return (window as Window & { continuity?: string }).continuity;
   });
-  await page.getByRole("button", { name: "Focus mode", exact: true }).click();
+  await page.getByRole("button", { name: "Hide controls", exact: true }).click();
 
   await expect(page.locator("[data-main-toolbar]")).toHaveCount(0);
   await expect(page.locator("[data-device-toolbar]")).toHaveCount(0);
-  await expect(page.locator("[data-device-caption]")).toHaveCount(0);
+  // Only the devices, their names and one small button stay.
+  await expect(page.locator("[data-device-caption]")).toHaveCount(deviceCount);
   await expect(page.getByRole("separator", { name: "Resize adjacent viewports" })).toHaveCount(0);
   await expect(page.getByRole("toolbar", { name: "Focus mode controls" })).toBeAttached();
 
-  // The focus mode controls appear while the pointer is near the bottom edge.
-  const viewport = page.viewportSize()!;
-  await page.mouse.move(viewport.width / 2, viewport.height - 30);
+  // Resting on the button offers one device or all.
+  const exit = page.locator("[data-exit-view-only]");
+  await expect(page.getByRole("button", { name: "One", exact: true })).toBeHidden();
+  await exit.hover();
   await page.getByRole("button", { name: "One", exact: true }).click();
   await expect(page.locator("[data-preview-slot-id]:visible")).toHaveCount(1);
   await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(page.locator("[data-preview-slot-id]:visible")).toHaveCount(deviceCount);
 
-  // Hovering any device also shows the controls, so Exit is easy to find.
-  const focusControls = page.getByRole("toolbar", { name: "Focus mode controls" });
-  await page.mouse.move(viewport.width / 2, 8);
-  await expect(focusControls).toHaveCSS("opacity", "0");
-  const frame = (await page.locator("[data-preview-slot-id] iframe").first().boundingBox())!;
-  await page.mouse.move(frame.x + frame.width / 2, frame.y + frame.height / 3);
-  await expect(focusControls).toHaveCSS("opacity", "1");
-  await expect(page.locator("[data-exit-view-only]")).toBeVisible();
+  await page.mouse.move(page.viewportSize()!.width / 2, 8);
+  await expect(page.getByRole("button", { name: "All", exact: true })).toBeHidden();
+  await expect(exit).toBeVisible();
 
   await page.keyboard.press("Escape");
   await expect.poll(() => originalFrame!.evaluate(() => (window as Window & { continuity?: string }).continuity)).toBe(token);
@@ -1036,9 +1038,9 @@ test("uses focus mode as a clean canvas without reloading previews", async ({ pa
 });
 
 test("builds an actionable AI fix prompt with optional context", async ({ page }) => {
-  // The fix prompt is one of the Issues in the dock.
-  await page.locator("[data-main-toolbar]").getByRole("button", { name: /^Issues/ }).hover();
-  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Write a fix prompt", exact: true }).click();
+  // The fix prompt is one of the tools in Problems.
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: /^Problems/ }).click();
+  await page.getByRole("button", { name: "Write a fix prompt", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Fix prompt" });
   await expect(dialog.getByRole("heading", { name: "Fix prompt" })).toBeVisible();
 
@@ -1147,7 +1149,7 @@ test("moves a device over another and draws the one moved on top", async ({ page
   const slots = page.locator("[data-preview-slot-id]");
   const layer = (index: number) => slots.nth(index).evaluate(slot => Number(slot.closest("[data-canvas-layer]")?.getAttribute("data-canvas-layer")));
   await revealControls(page, 0);
-  const grip = slots.nth(0).locator("[data-move-handle]");
+  const grip = slots.nth(0).locator("[data-device-enlarge]");
   const box = (await grip.boundingBox())!;
   const before = (await slots.nth(0).locator("[data-device-capture]").boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -1159,70 +1161,89 @@ test("moves a device over another and draws the one moved on top", async ({ page
   expect(after.x - before.x).toBeGreaterThan(200);
   expect(await layer(0)).toBeGreaterThan(await layer(1));
   // Touching the other device brings that one forward instead.
-  await slots.nth(1).locator("[data-device-caption]").click();
+  const frame = (await slots.nth(1).locator("[data-device-capture]").boundingBox())!;
+  await page.mouse.click(frame.x + frame.width - 3, frame.y + frame.height / 2);
   expect(await layer(1)).toBeGreaterThan(await layer(0));
 });
 
-test("puts the workspace bar above the devices and each device bar just above its device", async ({ page }) => {
-  const bar = (await page.locator("[data-main-toolbar]").boundingBox())!;
-  const slot = page.locator("[data-preview-slot-id]").nth(1);
-  const device = (await slot.locator("[data-device-capture]").boundingBox())!;
-  expect(bar.y + bar.height).toBeLessThan(device.y);
-  await revealControls(page, 1);
-  // The device's bar sits just above it, centred on it.
-  const deviceBar = (await slot.locator("[role=toolbar]").boundingBox())!;
-  expect(Math.abs(deviceBar.x + deviceBar.width / 2 - (device.x + device.width / 2))).toBeLessThan(3);
-  expect(deviceBar.y + deviceBar.height).toBeLessThan(device.y);
-  // The caption is just the name; the size is in its tooltip.
-  await expect(slot.locator("[data-device-caption]")).not.toContainText("×");
+test("keeps the controls and each device's tools beside the devices, never above or over them", async ({ page }) => {
+  const rail = (await page.locator("[data-main-toolbar]").boundingBox())!;
+  const height = page.viewportSize()!.height;
+  const devices = page.locator("[data-preview-slot-id] [data-device-capture]");
+  const boxes = await Promise.all([0, 1, 2].map(async index => (await devices.nth(index).boundingBox())!));
+  // Every device stands on one floor, and the tallest uses the height of the window.
+  for (const box of boxes) {
+    expect(box.x).toBeGreaterThan(rail.x + rail.width);
+    expect(Math.abs(box.y + box.height - (height - 10))).toBeLessThan(2);
+  }
+  expect(Math.max(...boxes.map(box => box.height))).toBeGreaterThan(height * 0.85);
+  for (const index of [0, 1, 2]) {
+    await revealControls(page, index);
+    const tools = (await page.locator("[data-preview-slot-id]").nth(index).locator("[role=toolbar]").boundingBox())!;
+    const screen = (await page.locator("[data-preview-slot-id]").nth(index).locator("[data-device-logical-screen]").boundingBox())!;
+    // The tools may lie over the frame's edge, but never over a page.
+    expect(tools.x + tools.width).toBeLessThanOrEqual(screen.x + 1);
+    expect(tools.y).toBeGreaterThanOrEqual(0);
+    expect(tools.y + tools.height).toBeLessThanOrEqual(height);
+  }
+  // The name shows the width; the full size is in its tooltip.
+  await expect(page.locator("[data-device-caption]").first()).not.toContainText("×");
+  await expect(page.locator("[data-device-caption]").first()).toContainText("402");
 });
 
-test("keeps the top bar and the device bar the same size when showing one device", async ({ page }) => {
+test("makes one device bigger from its chip while the others stay live beside it", async ({ page }) => {
   const nav = page.locator("[data-main-toolbar]");
-  const bar = (index: number) => page.locator("[data-preview-slot-id]").nth(index).locator("[role=toolbar]");
-  const before = (await nav.boundingBox())!;
-  await revealControls(page, 0);
-  const deviceBar = (await bar(0).boundingBox())!;
-  await nav.getByRole("button", { name: "Expand this device", exact: true }).click();
-  // The One button turns into stepping through the set without changing size.
-  const position = nav.locator("[data-focus-position]");
-  await expect(position).toHaveText("1 / 3");
-  expect(await nav.boundingBox()).toEqual(before);
-  await page.locator("[data-preview-slot-id]:visible [data-device-caption]").hover();
-  await expect(bar(0)).toBeVisible();
-  expect((await bar(0).boundingBox())!.width).toBe(deviceBar.width);
-  await nav.getByRole("button", { name: "Next device", exact: true }).click();
-  await expect(position).toHaveText("2 / 3");
-  expect(await nav.boundingBox()).toEqual(before);
+  const railBox = await nav.boundingBox();
+  const chips = nav.locator("[data-device-chip]");
+  const laptop = page.locator("[data-preview-slot-id]").nth(2).locator("[data-device-capture]");
+  const before = (await laptop.boundingBox())!;
+  const originalFrame = await (await page.locator("iframe").first().elementHandle())!.contentFrame();
+  await originalFrame!.evaluate(() => { (window as Window & { continuity?: string }).continuity = "kept"; });
+
+  await chips.nth(2).click();
+  await expect(chips.nth(2)).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(async () => (await laptop.boundingBox())!.width).toBeGreaterThan(before.width * 1.5);
+  await expect(page.locator("[data-preview-slot-id]:visible")).toHaveCount(3);
+  expect(await originalFrame!.evaluate(() => (window as Window & { continuity?: string }).continuity)).toBe("kept");
+  expect(await nav.boundingBox()).toEqual(railBox);
+
+  // Choosing it again, or Escape, shows them all side by side.
+  await chips.nth(2).click();
+  await expect(chips.nth(2)).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(async () => Math.abs((await laptop.boundingBox())!.width - before.width)).toBeLessThan(1);
+  await chips.nth(0).click();
+  await expect(chips.nth(0)).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
+  await expect(chips.nth(0)).toHaveAttribute("aria-pressed", "false");
 });
 
-test("shows one device toolbar at a time, always above its device", async ({ page }) => {
+test("shows one device's tools at a time, always inside the window", async ({ page }) => {
   const slots = page.locator("[data-preview-slot-id]");
   const toolbar = (index: number) => slots.nth(index).locator("[data-device-toolbar]");
   await revealControls(page, 0);
   // Moving onto the next device hands the toolbar over instead of showing two.
   await revealControls(page, 1);
   await expect(toolbar(0)).toHaveCSS("opacity", "0");
-  // A device dragged against the top edge stops below its toolbar's row.
+  // Dragged against the top edge, a device keeps its tools in the window.
   await revealControls(page, 0);
-  const grip = (await slots.nth(0).locator("[data-move-handle]").boundingBox())!;
+  const grip = (await slots.nth(0).locator("[data-device-enlarge]").boundingBox())!;
   const device = (await slots.nth(0).locator("[data-device-capture]").boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
-  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2 - device.y - 200, { steps: 8 });
+  await page.mouse.move(grip.x + grip.width / 2 + 40, grip.y - device.y - 300, { steps: 8 });
   await page.mouse.up();
   await revealControls(page, 0);
   const moved = (await slots.nth(0).locator("[data-device-capture]").boundingBox())!;
   const bar = (await toolbar(0).boundingBox())!;
-  expect(moved.y).toBeLessThan(device.y);
+  expect(moved.x).toBeGreaterThan(device.x);
   expect(bar.y).toBeGreaterThanOrEqual(0);
-  expect(bar.y + bar.height).toBeLessThanOrEqual(moved.y);
+  expect(bar.y + bar.height).toBeLessThanOrEqual(page.viewportSize()!.height);
 });
 
 test("keeps a moved device where it was left after a reload", async ({ page }) => {
   const slot = () => page.locator("[data-preview-slot-id]").first();
   await revealControls(page, 0);
-  const grip = (await slot().locator("[data-move-handle]").boundingBox())!;
+  const grip = (await slot().locator("[data-device-enlarge]").boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
   await page.mouse.move(grip.x + 180, grip.y + 40, { steps: 8 });
@@ -1248,9 +1269,10 @@ test("keeps a moved device where it was left after a reload", async ({ page }) =
 test("resizes a device by dragging its corner", async ({ page }) => {
   const slot = page.locator("[data-preview-slot-id]").first();
   const device = slot.locator("[data-device-capture]");
-  await revealControls(page, 0);
-  const zoom = slot.getByRole("button", { name: /^Reset fit/ });
+  await openViewportActions(page, 0);
+  const zoom = slot.locator("[data-zoom-reset]");
   const zoomBefore = await zoom.textContent();
+  await page.keyboard.press("Escape");
   const handle = slot.locator("[data-resize-handle]");
   const before = (await device.boundingBox())!;
   const corner = (await handle.boundingBox())!;
@@ -1264,80 +1286,91 @@ test("resizes a device by dragging its corner", async ({ page }) => {
   expect(Math.abs(after.x - before.x)).toBeLessThan(3);
   expect(Math.abs(after.y - before.y)).toBeLessThan(3);
   // The new size is kept as the device's zoom.
-  await revealControls(page, 0);
+  await openViewportActions(page, 0);
   await expect(zoom).not.toHaveText(zoomBefore!);
 });
 
-test("steps through devices of the same type from the device toolbar", async ({ page }) => {
+test("steps through devices of the same type from the device menu", async ({ page }) => {
   const slot = page.locator("[data-preview-slot-id]").first();
   const caption = slot.locator("[data-device-caption]");
-  await revealControls(page);
+  await openViewportActions(page);
   const next = slot.getByTestId("next-device-button");
   const nextName = (await next.getAttribute("aria-label"))!.split(": ")[1];
   const start = await caption.textContent();
 
   await next.click();
   await expect(caption).toContainText(nextName.replace(/^Apple /, ""));
+  await openViewportActions(page);
   await slot.getByTestId("previous-device-button").click();
   await expect(caption).toHaveText(start!);
 });
 
-test("explains header controls in tooltips without getting in the way", async ({ page }) => {
-  const header = page.locator("[data-main-toolbar]");
-  const tooltip = page.getByRole("tooltip").filter({ hasText: "Hide the controls" });
-  const focus = header.getByRole("button", { name: "Focus mode", exact: true });
-  await focus.hover();
-  await expect(tooltip).toBeVisible();
-  await expect(focus).toHaveAccessibleDescription("Hide the controls and show only the devices. Press Esc to exit.");
+test("names the controls while the pointer rests on them, without moving a device", async ({ page }) => {
+  const rail = page.locator("[data-main-toolbar]");
+  const device = page.locator("[data-preview-slot-id] [data-device-capture]").first();
+  const before = await device.boundingBox();
+  const hide = rail.getByRole("button", { name: "Hide controls", exact: true });
+  await expect(rail.getByText("Hide controls", { exact: true })).toHaveCount(0);
+  await hide.hover();
+  await expect(rail.getByText("Hide controls", { exact: true })).toBeVisible();
+  await expect(rail.getByText("iPhone 18 Pro", { exact: true })).toBeVisible();
+  expect(await device.boundingBox()).toEqual(before);
 
-  // A control whose menu opens on hover has no tooltip: the menu names it.
-  const settings = header.getByRole("button", { name: "Settings", exact: true });
-  await settings.hover();
+  // Opening a panel folds the names away, and they stay away while it is open.
+  await rail.getByRole("button", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible();
-  await expect(page.getByRole("tooltip").filter({ hasText: "Theme, browser bar position" })).toHaveCount(0);
-  // While a menu is open, no other tooltip lands on it.
-  await header.getByRole("button", { name: "Reload all", exact: true }).hover();
-  await page.waitForTimeout(600);
-  await expect(page.getByRole("tooltip").filter({ hasText: "Reload every device" })).toBeHidden();
+  await expect(rail.getByText("Hide controls", { exact: true })).toHaveCount(0);
+  await rail.getByRole("button", { name: "Reload all", exact: true }).hover();
+  await page.waitForTimeout(700);
+  await expect(rail.getByText("Hide controls", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Escape");
+
+  // A device's tools are named in a tooltip.
+  await revealControls(page, 0);
+  await page.locator("[data-preview-slot-id]").first().getByRole("button", { name: "Reload preview", exact: true }).hover();
+  await expect(page.getByRole("tooltip").filter({ hasText: "Reload preview" })).toBeVisible();
 });
 
-test("keeps the All devices grid scrollbar for mouse users", async ({ page }) => {
+test("keeps the All devices row scrollbar for mouse users", async ({ page }) => {
   await page.locator("[data-all-devices-toggle]").click();
   await expect(page.locator("[data-gallery-device-id]").first()).toBeVisible();
   // The cards are live pages that take the mouse wheel for themselves, so the
-  // scrollbar is the only way down for a mouse. Headless Chromium never draws
+  // scrollbar is the sure way along for a mouse. Headless Chromium never draws
   // scrollbars, so check the style that would hide it.
   const grid = page.locator("[data-gallery-scroll]");
   const { scrollbarWidth, overflows } = await grid.evaluate(element => ({
     scrollbarWidth: getComputedStyle(element).scrollbarWidth,
-    overflows: element.scrollHeight > element.clientHeight,
+    overflows: element.scrollWidth > element.clientWidth,
   }));
   expect(overflows).toBe(true);
   expect(scrollbarWidth).not.toBe("none");
 });
 
-test("shows All devices large enough to read, fewer to a row the wider the screen, each whole on screen", async ({ page }) => {
+test("shows All devices in one row, each whole on screen and as high as the window allows", async ({ page }) => {
   await page.setViewportSize({ width: 1600, height: 900 });
   await page.locator("[data-all-devices-toggle]").click();
-  const grid = page.locator("[data-gallery-grid]");
-  const columns = () => grid.evaluate(element => getComputedStyle(element).gridTemplateColumns.split(" ").length);
-  const card = page.locator("[data-gallery-device-id]").first();
-  const device = card.locator("[data-device-capture]");
-  await expect(device).toBeVisible();
-  expect(await columns()).toBe(4);
-  const visible = (await page.locator("[data-gallery-scroll]").boundingBox())!.height;
-  expect((await card.boundingBox())!.height).toBeLessThanOrEqual(visible);
-  expect((await device.boundingBox())!.height).toBeGreaterThan(520);
-
-  // Phones four to a row; tablets, custom sizes and watches three; laptops and desktops two; the TV alone.
-  const nav = page.locator("[data-all-devices-view] nav");
-  for (const [category, count] of [["Tablets", 3], ["Custom", 3], ["Watches", 3], ["Laptops", 2], ["Desktops", 2], ["TVs", 1]] as const) {
-    await nav.getByRole("button", { name: new RegExp(`^${category}`) }).click();
-    await expect.poll(columns).toBe(count);
+  const devices = page.locator("[data-gallery-device-id] [data-device-capture]");
+  await expect(devices.nth(2)).toBeVisible();
+  const boxes = await Promise.all([0, 1, 2].map(async index => (await devices.nth(index).boundingBox())!));
+  for (const box of boxes) {
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(Math.abs(box.y + box.height - 890)).toBeLessThan(2);
+    expect(box.height).toBeGreaterThan(780);
   }
+  expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width);
+
+  // A wide screen is whole in view too.
+  const nav = page.locator("[data-all-devices-view] nav");
   await nav.getByRole("button", { name: /^Laptops/ }).click();
-  await expect(device).toBeVisible();
-  expect((await device.boundingBox())!.width).toBeGreaterThan(600);
+  await expect(devices.first()).toBeVisible();
+  const laptop = (await devices.first().boundingBox())!;
+  expect(laptop.width).toBeGreaterThan(1000);
+  expect(laptop.x + laptop.width).toBeLessThanOrEqual(1600);
+  await nav.getByRole("button", { name: /^TVs/ }).click();
+  await expect(devices.first()).toBeVisible();
+  const tv = (await devices.first().boundingBox())!;
+  expect(tv.y).toBeGreaterThanOrEqual(0);
+  expect(tv.x + tv.width).toBeLessThanOrEqual(1600);
 });
 
 test("shows an enlarged All devices preview above the backdrop", async ({ page }) => {
@@ -1345,8 +1378,9 @@ test("shows an enlarged All devices preview above the backdrop", async ({ page }
   const card = page.locator("[data-gallery-device-id]").nth(1);
   // Enlarging from the hover toolbar leaves the pointer over the card, which
   // must not keep the popup beneath the backdrop.
-  await card.locator("[data-device-capture]").hover();
-  await card.getByRole("button", { name: "Enlarge preview" }).click();
+  await card.locator("[data-device-caption]").hover({ force: true });
+  await expect(card.locator("[data-device-toolbar]")).toHaveCSS("opacity", "1");
+  await card.locator("[data-device-enlarge]").click();
 
   const popup = page.locator("[data-gallery-expanded]");
   await expect(popup).toBeVisible();
@@ -1373,13 +1407,13 @@ test("moves and resizes All devices previews like workspace devices, each named 
   await expect(caption).toHaveAttribute("title", /\d+×\d+$/);
 
   await device.hover();
-  const grip = card.locator("[data-move-handle]");
+  const grip = card.locator("[data-device-enlarge]");
   const box = (await grip.boundingBox())!;
   const before = (await device.boundingBox())!;
   const captionBefore = (await caption.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 260, box.y + box.height / 2 + 20, { steps: 8 });
+  await page.mouse.move(box.x + box.width / 2 + 260, box.y + box.height / 2, { steps: 8 });
   await page.mouse.up();
   const after = (await device.boundingBox())!;
   expect(after.x - before.x).toBeGreaterThan(200);
@@ -1393,33 +1427,30 @@ test("moves and resizes All devices previews like workspace devices, each named 
   const corner = (await card.locator("[data-resize-handle]").boundingBox())!;
   await page.mouse.move(corner.x + corner.width / 2, corner.y + corner.height / 2);
   await page.mouse.down();
-  await page.mouse.move(corner.x + 40, corner.y + 80, { steps: 8 });
+  await page.mouse.move(corner.x - 40, corner.y - 80, { steps: 8 });
   await page.mouse.up();
   const resized = (await device.boundingBox())!;
-  expect(resized.height).toBeGreaterThan(after.height + 40);
+  expect(resized.height).toBeLessThan(after.height - 40);
   expect(Math.abs(resized.x - after.x)).toBeLessThan(3);
 });
 
-test("moves a short All devices preview up past its taller neighbours to the top of the gallery", async ({ page }) => {
+test("moves a short All devices preview up into the free space above it, and no further than the window", async ({ page }) => {
   await page.locator("[data-all-devices-toggle]").click();
-  const cards = page.locator("[data-gallery-device-id]");
-  const tall = cards.first().locator("[data-device-capture]");
-  const card = page.locator('[data-gallery-device-id="apple-iphone-duo-folded-2026"]');
+  // Watches are shown at their real size, so they stand well below the top.
+  await page.locator("[data-all-devices-view] nav").getByRole("button", { name: /^Watches/ }).click();
+  const card = page.locator("[data-gallery-device-id]").first();
   const device = card.locator("[data-device-capture]");
   await expect(device).toBeVisible();
   await device.hover();
-  const grip = (await card.locator("[data-move-handle]").boundingBox())!;
+  const grip = (await card.locator("[data-device-enlarge]").boundingBox())!;
   const before = (await device.boundingBox())!;
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
   await page.mouse.down();
   await page.mouse.move(grip.x + grip.width / 2, grip.y - 600, { steps: 10 });
   await page.mouse.up();
   const after = (await device.boundingBox())!;
-  // Higher than the tallest device in the row, stopping where its toolbar still fits above it.
   expect(after.y).toBeLessThan(before.y - 100);
-  expect(after.y).toBeLessThanOrEqual((await tall.boundingBox())!.y);
-  const grid = (await page.locator("[data-gallery-grid]").boundingBox())!;
-  expect(after.y).toBeGreaterThanOrEqual(grid.y + 50);
+  expect(after.y).toBeGreaterThanOrEqual(0);
 });
 
 test("steps through the category from the enlarged All devices preview", async ({ page }) => {
@@ -1429,7 +1460,7 @@ test("steps through the category from the enlarged All devices preview", async (
   const firstCard = cards.first();
   await firstCard.locator("[data-gallery-enlarge]").scrollIntoViewIfNeeded();
   const before = await firstCard.boundingBox();
-  await firstCard.locator("[data-gallery-enlarge]").click();
+  await firstCard.locator("[data-gallery-enlarge]").click({ force: true });
 
   const popup = page.locator("[data-gallery-expanded]");
   const previous = popup.getByRole("button", { name: "Previous device of this type" });
@@ -1463,7 +1494,7 @@ test("steps through the category from the enlarged All devices preview", async (
 
 test("keeps the enlarged popup the same size for every device and posture, with Add to workspace visible", async ({ page }) => {
   await page.locator("[data-all-devices-toggle]").click();
-  await page.locator("[data-gallery-device-id]").first().locator("[data-gallery-enlarge]").click();
+  await page.locator("[data-gallery-device-id]").first().locator("[data-gallery-enlarge]").click({ force: true });
   const popup = page.locator("[data-gallery-expanded]");
   const add = popup.getByRole("button", { name: "Add to workspace" });
   const size = await popup.boundingBox();
@@ -1479,7 +1510,7 @@ test("keeps the enlarged popup the same size for every device and posture, with 
   if (await categories.isVisible()) await categories.selectOption("laptop");
   else await page.locator('[data-gallery-page] nav button', { hasText: "Laptops" }).click();
   await expect(page.locator("[data-gallery-page]")).toHaveAttribute("data-gallery-page", "laptop");
-  await page.locator("[data-gallery-device-id]").first().locator("[data-gallery-enlarge]").click();
+  await page.locator("[data-gallery-device-id]").first().locator("[data-gallery-enlarge]").click({ force: true });
   expect(await popup.boundingBox()).toEqual(size);
   await expect(add).toBeInViewport();
 
@@ -1490,31 +1521,29 @@ test("keeps the enlarged popup the same size for every device and posture, with 
   }
 });
 
-test("opens the Add device picker from the Workspace button as well as Add device", async ({ page }) => {
-  const toolbar = page.locator("[data-main-toolbar]");
-  const workspace = toolbar.locator("[data-workspace-toggle]");
+test("opens the Add device picker beside the devices and keeps every page in view", async ({ page }) => {
+  const add = page.locator("[data-main-toolbar]").getByRole("button", { name: "Add device", exact: true });
   const panel = page.getByTestId("device-switcher-panel");
-  await workspace.click();
+  await add.click();
   await expect(panel).toBeVisible();
-  await expect(workspace).toHaveAttribute("aria-expanded", "true");
-  // The picker opens under the Workspace button in the top bar, starting at it.
-  const [anchor, popup] = await Promise.all([workspace.boundingBox(), panel.boundingBox()]);
-  const anchorCentre = anchor!.x + anchor!.width / 2;
-  expect(popup!.x).toBeLessThanOrEqual(anchorCentre);
-  expect(popup!.x + popup!.width).toBeGreaterThanOrEqual(anchorCentre);
-  expect(popup!.x).toBeGreaterThanOrEqual(8);
-  expect(popup!.y).toBeGreaterThan(anchor!.y + anchor!.height);
+  await expect(add).toHaveAttribute("aria-expanded", "true");
+  const devices = page.locator("[data-preview-slot-id] [data-device-capture]");
+  const overlaps = async () => {
+    const box = (await panel.boundingBox())!;
+    const boxes = await devices.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON()));
+    return boxes.filter(device => device.x < box.x + box.width - 1 && device.x + device.width > box.x + 1 && device.y < box.y + box.height - 1 && device.y + device.height > box.y + 1).length;
+  };
+  await expect.poll(overlaps).toBe(0);
 
-  const before = await page.locator("[data-preview-slot-id]").count();
+  const before = await devices.count();
   await panel.locator("[data-device-pick]:not([data-added]):not(:disabled)").first().click();
-  await expect(page.locator("[data-preview-slot-id]")).toHaveCount(before + 1);
+  await expect(devices).toHaveCount(before + 1);
+  await expect.poll(overlaps).toBe(0);
 
-  // A second click closes it and returns focus to the button.
-  await workspace.click();
+  // A second click closes it.
+  await add.click();
   await expect(panel).toHaveCount(0);
-  await toolbar.getByRole("button", { name: "Add device", exact: true }).click();
-  await expect(panel).toBeVisible();
-  await expect(workspace).toHaveAttribute("aria-expanded", "false");
+  await expect(add).toHaveAttribute("aria-expanded", "false");
 });
 
 test("keeps the device picker's list and height steady until a category is activated", async ({ page }) => {
@@ -1545,14 +1574,17 @@ test("keeps the device picker's list and height steady until a category is activ
   expect(await panel.boundingBox()).toEqual(filteredBox);
 });
 
-test("applies a preset from the Add device picker in one click", async ({ page }) => {
+test("applies a preset from the Add device picker in two clicks", async ({ page }) => {
   await page.locator("[data-main-toolbar]").getByRole("button", { name: "Add device", exact: true }).click();
+  const presets = page.getByTestId("device-switcher-panel").getByRole("button", { name: "Presets", exact: true });
+  await presets.click();
   const chip = page.getByTestId("device-switcher-panel").locator("[data-preset-chip]").first();
   const count = (await chip.getAttribute("title"))!.split(" · ").length;
   await chip.click();
   await expect(page.locator("[data-preview-slot-id]")).toHaveCount(count);
   // Opened again, the picker shows that preset as the one in use.
   await page.locator("[data-main-toolbar]").getByRole("button", { name: "Add device", exact: true }).click();
+  await presets.click();
   await expect(chip).toHaveAttribute("aria-pressed", "true");
 });
 
@@ -1626,7 +1658,7 @@ test("keeps a dragged device in place when stepping devices and resets it when s
   const offset = () => device.evaluate(element => element.style.transform.match(/translate\(([^)]*)\)/)?.[1]);
 
   await revealControls(page);
-  const grip = (await slot.locator("[data-move-handle]").boundingBox())!;
+  const grip = (await slot.locator("[data-device-enlarge]").boundingBox())!;
   await page.mouse.move(grip.x + 5, grip.y + 5);
   await page.mouse.down();
   await page.mouse.move(grip.x + 45, grip.y - 55, { steps: 6 });
@@ -1634,16 +1666,15 @@ test("keeps a dragged device in place when stepping devices and resets it when s
   const dragged = await offset();
   expect(dragged).not.toBe("0px, 0px");
 
-  await revealControls(page);
+  await openViewportActions(page);
   await slot.getByTestId("next-device-button").click();
   await expect.poll(offset).toBe(dragged);
   const toolbar = (await slot.locator("[data-device-toolbar]").boundingBox())!;
   expect(toolbar.x).toBeGreaterThanOrEqual(0);
   expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 
-  await page.getByRole("button", { name: "Focus mode", exact: true }).click();
-  const viewport = page.viewportSize()!;
-  await page.mouse.move(viewport.width / 2, viewport.height - 30);
+  await page.getByRole("button", { name: "Hide controls", exact: true }).click();
+  await page.locator("[data-exit-view-only]").hover();
   await page.getByRole("button", { name: "One", exact: true }).click();
   await expect.poll(() => page.locator("[data-preview-slot-id]:visible [data-device-capture]").evaluate(element => element.style.transform.match(/translate\(([^)]*)\)/)?.[1])).toBe("0px, 0px");
 });
@@ -1672,7 +1703,7 @@ test("unchecks the last device in the Add device picker and replaces it with the
   await expect(panel.locator(`[data-device-pick][data-added][title="${lastName}"]`)).toHaveCount(0);
 });
 
-test("floats a tidy Problems panel over the devices: long addresses wrap in their rows, one device at a time, Fix all at its foot", async ({ page }) => {
+test("shows a tidy Problems panel beside the devices: long addresses wrap in their rows, one device at a time, Fix all at its top", async ({ page }) => {
   const devices = page.locator("[data-preview-slot-id] [data-device-capture]");
   await expect(devices.first()).toBeVisible();
   const before = await devices.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().x));
@@ -1686,97 +1717,71 @@ test("floats a tidy Problems panel over the devices: long addresses wrap in thei
       for (let n = 0; n < index; n++) send({ type: "MDV_PAGE_PROBLEM", problem: { key: `${index}-${n}`, kind: "error", title: `TypeError ${index}-${n}`, where: "app.js:1" } });
     });
   });
-  await page.locator("[data-main-toolbar]").getByRole("button", { name: /^Issues/ }).click();
-  await page.getByRole("button", { name: /^Errors and failed requests/ }).click();
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: /^Problems/ }).click();
   const panel = page.locator("[data-problems-panel]");
   await expect(panel).toBeVisible();
-  // The devices stay where they were; the panel sits over them, only as tall as it needs.
+  // The devices stay where they were; the panel uses the space above the laptop.
   expect(await devices.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().x))).toEqual(before);
-  expect((await panel.boundingBox())!.height).toBeLessThan(page.viewportSize()!.height - 200);
-  // Nothing runs past the panel's edge, and Fix all is one line at the foot.
+  const laptop = (await devices.last().boundingBox())!;
+  const panelBox = (await panel.boundingBox())!;
+  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(laptop.y);
+  // Nothing runs past the panel's edge, and Fix all is one line at the top.
   expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   const fixAll = panel.getByRole("button", { name: /^Fix all/ });
   await expect(fixAll).toHaveText("Fix all · 4");
   expect((await fixAll.boundingBox())!.height).toBeLessThanOrEqual(40);
-  expect((await fixAll.boundingBox())!.y).toBeGreaterThan((await panel.getByRole("listitem").last().boundingBox())!.y);
+  expect((await fixAll.boundingBox())!.y).toBeLessThan((await panel.getByRole("listitem").first().boundingBox())!.y);
 
-  // One device's problems from the header.
-  await panel.getByRole("combobox", { name: "Devices" }).selectOption({ label: "MacBook Pro 14-inch (M5) · 2" });
+  // One device's problems.
+  await panel.getByRole("button", { name: /^Devices/ }).click();
+  await page.getByRole("option", { name: "MacBook Pro 14-inch (M5) · 2" }).click();
   await expect(panel.getByRole("listitem")).toHaveCount(2);
   await expect(fixAll).toHaveText("Fix all · 2");
 });
 
-test("shows its own header in Compare and keeps the workspace bar in All devices, whose close returns to the workspace", async ({ page }) => {
-  const mainHeader = page.locator("[data-main-toolbar]");
-  await mainHeader.getByRole("button", { name: "Compare with design" }).click();
-  const compareHeader = page.locator("[data-compare-toolbar]");
-  await expect(compareHeader).toBeVisible();
-  await expect(mainHeader).toHaveCount(0);
-  await expect(page.getByText("Page", { exact: true })).toBeVisible();
-  await expect(page.getByText("Live page")).toHaveCount(0);
+test("compares beside its own panel and gives All devices the whole window, each closing back to the workspace", async ({ page }) => {
+  const rail = page.locator("[data-main-toolbar]");
+  const slots = page.locator("[data-preview-slot-id]:visible");
+  await rail.getByRole("button", { name: "Compare with a design" }).click();
+  const panel = page.locator("[data-compare-panel]");
+  await expect(panel).toBeVisible();
+  await expect(rail).toBeVisible();
+  await expect(slots).toHaveCount(1);
+  await expect(page.getByText("Your page", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("The design", { exact: true })).toBeVisible();
+  // The page and its design are the same size, and the panel covers neither.
+  await expect.poll(async () => {
+    const [live, design, box] = await Promise.all([slots.locator("[data-device-capture]").boundingBox(), page.locator("[data-design-pane]").boundingBox(), panel.boundingBox()]);
+    return [Math.abs(live!.width - design!.width) < 1, Math.abs(live!.height - design!.height) < 1, box!.x >= design!.x + design!.width, design!.x > live!.x + live!.width];
+  }).toEqual([true, true, true, true]);
+  // Another device's chip compares that one.
+  await rail.locator("[data-device-chip]").nth(1).click();
+  await expect(rail.locator("[data-device-chip]").nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(panel).toBeVisible();
+  await panel.getByRole("button", { name: "Back to workspace" }).click();
+  await expect(panel).toHaveCount(0);
+  await expect(slots).toHaveCount(3);
 
-  await compareHeader.getByRole("button", { name: "Back to workspace" }).last().click();
-  await expect(compareHeader).toHaveCount(0);
-  await expect(mainHeader).toBeVisible();
-
-  const barBox = await mainHeader.boundingBox();
   await page.locator("[data-all-devices-toggle]").click();
   const gallery = page.locator("[data-all-devices-view]");
   await expect(gallery).toBeVisible();
-  // The same bar, in the same place and size, with All as the current view.
-  await expect(mainHeader.locator("[data-all-devices-toggle]")).toHaveAttribute("aria-current", "page");
-  await expect(mainHeader.locator("[data-workspace-toggle]")).not.toHaveAttribute("aria-current", "page");
-  await expect(mainHeader.locator("[data-gallery-load-progress]")).toBeVisible();
-  expect(await mainHeader.boundingBox()).toEqual(barBox);
-  await expect(page.getByRole("button", { name: "Close viewer" })).toHaveCount(0);
+  await expect(gallery.locator("[data-gallery-load-progress]")).toBeVisible();
   await page.getByRole("button", { name: "Back to workspace" }).click();
   await expect(gallery).toHaveCount(0);
-  await expect(mainHeader.locator("[data-workspace-toggle]")).toHaveAttribute("aria-current", "page");
+  await expect(slots).toHaveCount(3);
 });
 
-test("keeps exactly one of Workspace, One and All current while switching between them", async ({ page }) => {
-  const nav = page.locator("[data-main-toolbar]");
-  const workspace = nav.locator("[data-workspace-toggle]");
-  const all = nav.locator("[data-all-devices-toggle]");
-  const one = nav.getByRole("button", { name: "Expand this device", exact: true });
-  const position = nav.locator("[data-focus-position]");
+test("comes back from All devices to the whole workspace, not the device enlarged before it", async ({ page }) => {
+  const chip = page.locator("[data-device-chip]").nth(2);
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await page.locator("[data-all-devices-toggle]").click();
   const gallery = page.locator("[data-all-devices-view]");
-
-  await one.click();
-  await expect(position).toHaveText("1 / 3");
-  await expect(workspace).not.toHaveAttribute("aria-current", "page");
-  await expect(all).not.toHaveAttribute("aria-current", "page");
-
-  // All replaces One: the stepper goes back to a plain, unpressed One.
-  await all.click();
   await expect(gallery).toBeVisible();
-  await expect(all).toHaveAttribute("aria-current", "page");
-  await expect(position).toHaveCount(0);
-  await expect(one).toHaveAttribute("aria-pressed", "false");
-  await expect(workspace).not.toHaveAttribute("aria-current", "page");
-
-  // One from All shows one device again.
-  await one.click();
+  await page.keyboard.press("Escape");
   await expect(gallery).toHaveCount(0);
-  await expect(position).toHaveText("1 / 3");
-  await expect(all).not.toHaveAttribute("aria-current", "page");
-
-  // Workspace from All shows the whole workspace, not the One left before it.
-  await all.click();
-  await expect(gallery).toBeVisible();
-  await workspace.click();
-  await expect(gallery).toHaveCount(0);
-  await expect(workspace).toHaveAttribute("aria-current", "page");
-  await expect(position).toHaveCount(0);
-  await expect(one).toHaveAttribute("aria-pressed", "false");
-
-  // Closing All also lands on the workspace.
-  await one.click();
-  await all.click();
-  await page.getByRole("button", { name: "Back to workspace" }).click();
-  await expect(gallery).toHaveCount(0);
-  await expect(workspace).toHaveAttribute("aria-current", "page");
-  await expect(position).toHaveCount(0);
+  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("[data-preview-slot-id]:visible")).toHaveCount(3);
 });
 
 // A solid design image drawn in the page, so no fixture file is needed.
@@ -1794,10 +1799,10 @@ async function designPng(page: Page, width: number, height: number) {
 }
 
 test("overlays a design on the screen at its own proportions and lets it be moved, resized, and reset", async ({ page }) => {
-  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Compare with design" }).click();
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Compare with a design" }).click();
   // A design that covers only the top of the 402 × 874 screen, like a component mock.
   await page.locator('input[type="file"]').first().setInputFiles(await designPng(page, 402, 520));
-  await page.locator("[data-compare-toolbar]").getByRole("button", { name: "Overlay" }).click();
+  await page.locator("[data-compare-panel]").getByRole("button", { name: "Overlay" }).click();
 
   const screen = page.locator("[data-device-logical-screen]").first();
   const frame = page.locator("[data-design-frame]");
@@ -1811,14 +1816,14 @@ test("overlays a design on the screen at its own proportions and lets it be move
   near(frameBox.width, screenBox.width);
   near(frameBox.height, 520 * scale);
 
-  // Adjusting is on as soon as the design is overlaid; the bar button turns it off and on.
-  const controls = page.getByRole("toolbar", { name: "Comparison controls" });
+  // Adjusting is on as soon as the design is overlaid; Done ends it and one button starts it again.
+  const controls = page.locator("[data-compare-panel]");
   const adjust = controls.getByRole("button", { name: "Adjust design" });
   const panel = page.getByRole("group", { name: "Adjust design" });
   await expect(panel).toBeVisible();
-  await expect(adjust).toHaveAttribute("aria-pressed", "true");
+  await expect(adjust).toHaveCount(0);
   await expect(page.locator("[data-design-handle]")).toHaveCount(8);
-  await adjust.click();
+  await panel.getByRole("button", { name: "Done" }).last().click();
   await expect(panel).toHaveCount(0);
   await expect(page.locator("[data-design-handle]")).toHaveCount(0);
   await adjust.click();
@@ -1867,7 +1872,7 @@ test("overlays a design on the screen at its own proportions and lets it be move
   await page.keyboard.press("Escape");
   await expect(panel).toHaveCount(0);
   await expect(page.locator("[data-design-handle]")).toHaveCount(0);
-  await expect(page.locator("[data-compare-toolbar]")).toBeVisible();
+  await expect(page.locator("[data-compare-panel]")).toBeVisible();
   await page.waitForTimeout(400);
   await page.reload();
   await dismissFirstRunGuide(page);
@@ -1877,17 +1882,17 @@ test("overlays a design on the screen at its own proportions and lets it be move
 });
 
 test("keeps a design's adjustment per screen size, so a turned device starts from the fit and turning back restores it", async ({ page }) => {
-  const compare = page.locator("[data-main-toolbar]").getByRole("button", { name: "Compare with design" });
+  const compare = page.locator("[data-main-toolbar]").getByRole("button", { name: "Compare with a design" });
   await compare.click();
   await page.locator('input[type="file"]').first().setInputFiles(await designPng(page, 402, 520));
-  await page.locator("[data-compare-toolbar]").getByRole("button", { name: "Overlay" }).click();
+  await page.locator("[data-compare-panel]").getByRole("button", { name: "Overlay" }).click();
   const panel = page.getByRole("group", { name: "Adjust design" });
   const label = page.locator("[data-design-frame-size]");
   await panel.getByLabel("Position Y").fill("354");
   await expect(label).toHaveText(/402 × 520 · 0, 354/);
 
   const rotate = async () => {
-    await page.locator("[data-compare-toolbar]").getByRole("button", { name: "Back to workspace" }).first().click();
+    await page.locator("[data-compare-panel]").getByRole("button", { name: "Back to workspace" }).click();
     await revealControls(page);
     await page.locator("[data-preview-slot-id]").first().getByRole("button", { name: "Rotate", exact: true }).click();
     await compare.click();
@@ -1902,17 +1907,16 @@ test("keeps a design's adjustment per screen size, so a turned device starts fro
 });
 
 test("forgets a removed device's design instead of keeping it in the saved workspace", async ({ page }) => {
-  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Compare with design" }).click();
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Compare with a design" }).click();
   await page.locator('input[type="file"]').first().setInputFiles(await designPng(page, 402, 520));
-  // A device with a design gets a purple dot, named in its tooltip.
-  await expect(page.locator("[data-compare-toolbar]").getByRole("tab", { name: /iPhone 18 Pro/ })).toHaveAttribute("title", "Design");
+  await expect(page.locator("[data-compare-panel]").getByText("home-top.png")).toBeVisible();
   const savedDesigns = () => page.evaluate(() => {
     const view = JSON.parse(localStorage.getItem("mdvWorkspaceView") ?? "{}");
     return [view.designReferences, view.designNames].map((map) => Object.keys(map ?? {}).length);
   });
   await expect.poll(savedDesigns).toEqual([1, 1]);
 
-  await page.locator("[data-compare-toolbar]").getByRole("button", { name: "Back to workspace" }).first().click();
+  await page.locator("[data-compare-panel]").getByRole("button", { name: "Back to workspace" }).click();
   await revealControls(page);
   await page.locator("[data-preview-slot-id]").first().getByRole("button", { name: "Remove device" }).click();
   await expect(page.locator("[data-preview-slot-id]")).toHaveCount(2);
@@ -1943,32 +1947,31 @@ test("keeps the TV resize grip at the display corner as the screen grows above i
   await checkCorner();
 });
 
-test("walks the feature tour along the top bar from left to right, then a device, never covering the bar", async ({ page }) => {
-  const bar = page.locator("[data-main-toolbar]");
-  await bar.getByRole("button", { name: "Settings", exact: true }).click();
+test("walks the feature tour down the controls, then a device's tools, never covering the controls", async ({ page }) => {
+  const rail = page.locator("[data-main-toolbar]");
+  await rail.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Feature tour" }).click();
-  const tour = page.getByRole("dialog", { name: "Workspace, One and All" });
+  const tour = page.getByRole("dialog", { name: "Your devices" });
   await expect(tour).toBeVisible();
   const card = page.locator("[role=dialog][aria-labelledby=first-run-title] section");
   const highlight = page.getByTestId("tour-highlight");
-  const barBox = (await bar.boundingBox())!;
-  const titles = ["Workspace, One and All", "Sync between devices", "Capture", "Compare with design", "Issues", "Focus mode", "Add device", "Move and change devices", "Before & after"];
-  let lastLeft = -Infinity;
+  const railBox = (await rail.boundingBox())!;
+  const titles = ["Your devices", "Add device", "Sync scrolling and pages", "Capture", "Compare with a design", "Problems", "All devices", "Hide controls", "Move and change devices", "Before & after"];
+  let lastTop = -Infinity;
   for (const [index, title] of titles.entries()) {
     await expect(card.getByRole("heading", { name: title })).toBeVisible();
     await page.waitForTimeout(300);
     const spot = (await highlight.boundingBox())!;
     const box = (await card.boundingBox())!;
-    // The card never covers the top bar.
-    expect(box.y).toBeGreaterThanOrEqual(barBox.y + barBox.height);
-    if (index < 7) {
-      // The bar's controls, in order from left to right.
-      expect(spot.y).toBeLessThan(barBox.y + barBox.height);
-      expect(spot.x).toBeGreaterThan(lastLeft);
-      lastLeft = spot.x;
+    expect(box.x).toBeGreaterThanOrEqual(railBox.x + railBox.width);
+    if (index < 8) {
+      // The controls, from top to bottom.
+      expect(spot.x).toBeLessThan(railBox.x + railBox.width);
+      expect(spot.y).toBeGreaterThan(lastTop);
+      lastTop = spot.y;
     } else {
-      // Then the first device's bar, below the top bar.
-      expect(spot.y).toBeGreaterThan(barBox.y + barBox.height);
+      // Then the first device's tools, beside them.
+      expect(spot.x + spot.width / 2).toBeGreaterThan(railBox.x + railBox.width);
     }
     if (index < titles.length - 1) await card.getByRole("button", { name: index === 0 ? "Show me" : "Next" }).click();
   }

@@ -129,7 +129,7 @@
   "openFloatingPreview": "Ouvrir l’aperçu flottant",
   "releaseLocalhostRefresh": "Correction d’un bug : F5 actualise désormais les aperçus des appareils sur localhost.",
   "popOutTitle": "Détacher l’aperçu",
-  "popOutDescription": "Utilisez le bouton d’aperçu flottant dans la barre d’outils de l’appareil pour le placer au-dessus de la page actuelle.",
+  "popOutDescription": "Utilisez le bouton d’aperçu flottant dans le menu de l’appareil pour le placer au-dessus de la page actuelle.",
   "pictureInPictureTitle": "Picture-in-Picture",
   "pictureInPictureDescription": "Utilisez le bouton de maintien au premier plan pour garder l’aperçu en direct au-dessus des autres applications. Disponible dans Chrome sur les pages HTTPS et localhost.",
   "chooseFloatingDevice": "Choisir un appareil pour l’aperçu flottant",

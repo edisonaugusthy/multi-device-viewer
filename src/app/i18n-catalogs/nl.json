@@ -129,7 +129,7 @@
   "openFloatingPreview": "Zwevend voorbeeld openen",
   "releaseLocalhostRefresh": "Bug opgelost: F5 vernieuwt nu de apparaatvoorbeelden op localhost.",
   "popOutTitle": "Voorbeeld losmaken",
-  "popOutDescription": "Gebruik de knop voor het zwevende voorbeeld in de werkbalk van het apparaat om het boven de huidige pagina te plaatsen.",
+  "popOutDescription": "Gebruik de knop voor het zwevende voorbeeld in het menu van het apparaat om het boven de huidige pagina te plaatsen.",
   "pictureInPictureTitle": "Beeld-in-beeld",
   "pictureInPictureDescription": "Gebruik de knop om het venster bovenaan te houden, zodat het livevoorbeeld zichtbaar blijft boven andere apps. Beschikbaar in Chrome op HTTPS en localhost.",
   "chooseFloatingDevice": "Kies een apparaat voor het zwevende voorbeeld",

@@ -129,7 +129,7 @@
   "openFloatingPreview": "فتح المعاينة العائمة",
   "releaseLocalhostRefresh": "إصلاح خلل: يحدّث المفتاح F5 الآن معاينات الأجهزة على localhost.",
   "popOutTitle": "إخراج المعاينة",
-  "popOutDescription": "استخدم زر المعاينة العائمة في شريط أدوات الجهاز لنقله فوق الصفحة الحالية.",
+  "popOutDescription": "استخدم زر المعاينة العائمة في قائمة الجهاز لنقله فوق الصفحة الحالية.",
   "pictureInPictureTitle": "نافذة ضمن نافذة",
   "pictureInPictureDescription": "استخدم زر إبقاء النافذة في المقدمة لتظل معاينة الجهاز مباشرة ومرئية فوق التطبيقات الأخرى. يتوفر في Chrome على صفحات HTTPS وlocalhost.",
   "chooseFloatingDevice": "اختر جهازًا للمعاينة العائمة",

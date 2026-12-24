@@ -20,17 +20,18 @@ export interface HighlightRect {
 export type TargetRect = HighlightRect;
 
 export const FIRST_RUN_TOUR_STEPS: ProductTourStep[] = [
+  // Down the strip of controls, then the first device's own tools.
   { title: "tourViewsTitle", text: "tourViewsText", target: '[data-tour="views"]', since: "0.5.4.1" },
-  { title: "allDevices", text: "tourAllDevicesText", target: '[data-tour="all-devices"]', since: "0.5.4.1" },
+  { title: "addDevice", text: "tourAddDeviceText", target: '[data-tour="add-viewport"]' },
   { title: "syncBetweenDevices", text: "tourSyncText", target: '[data-tour="sync"]' },
   { title: "captureMenu", text: "tourCaptureText", target: '[data-tour="screenshot"]', since: "0.5.0" },
   { title: "compareWithDesign", text: "tipCompare", target: '[data-tour="design"]', since: "0.5.0" },
-  { title: "issues", text: "tourIssuesText", target: '[data-tour="issues"]', since: "0.5.0" },
-  { title: "popOutTitle", text: "popOutDescription", target: '[data-testid="float-button"]', since: "0.5.2.1", requires: "floating" },
-  { title: "pictureInPictureTitle", text: "pictureInPictureDescription", target: '[data-testid="pop-out-button"]', since: "0.5.2.1", requires: "pictureInPicture" },
+  { title: "problemsTitle", text: "tourIssuesText", target: '[data-tour="issues"]', since: "0.5.0" },
+  { title: "allDevices", text: "tourAllDevicesText", target: '[data-tour="all-devices"]', since: "0.5.4.1" },
   { title: "hideControls", text: "tourFocusText", target: "[data-view-only-toggle]" },
-  { title: "addDevice", text: "tourAddDeviceText", target: '[data-tour="add-viewport"]' },
   { title: "tourMoveTitle", text: "tourMoveResizeText", target: '[data-tour="device-controls"]', since: "0.5.4.1" },
+  { title: "popOutTitle", text: "popOutDescription", target: '[data-tour="device-controls"] [data-device-menu-toggle]', since: "0.5.2.1", requires: "floating" },
+  { title: "pictureInPictureTitle", text: "pictureInPictureDescription", target: '[data-testid="pop-out-button"]', since: "0.5.2.1", requires: "pictureInPicture" },
   { title: "visualChecks", text: "tourBeforeAfterText", target: '[data-tour="device-controls"] [data-device-menu-toggle]', since: "0.4.0" },
 ];
 
@@ -107,9 +108,9 @@ export function positionCard(
     };
   }
 
-  // A short control, such as a button in the top bar, gets the card just
-  // below it, centred, so the card never covers the rest of the bar.
-  if (highlight.height <= SHORT_TARGET && highlight.top + highlight.height + TARGET_GAP + height <= viewportHeight - EDGE_GAP) {
+  // A button in the bar along the top gets the card just below it, centred,
+  // so the card never covers the rest of the bar.
+  if (highlight.height <= SHORT_TARGET && highlight.top <= SHORT_TARGET && highlight.top + highlight.height + TARGET_GAP + height <= viewportHeight - EDGE_GAP) {
     return {
       left: Math.max(EDGE_GAP, Math.min(viewportWidth - width - EDGE_GAP, highlight.left + highlight.width / 2 - width / 2)),
       top: highlight.top + highlight.height + TARGET_GAP,

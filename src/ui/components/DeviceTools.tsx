@@ -128,7 +128,7 @@ export function DeviceTools(props: DeviceToolsProps) {
   const { t } = useI18n();
   const tools: ReactNode[] = [
     props.onChangeDevice && <Tool key="change" label={t("changeDevice")} testId="device-switcher-button" onClick={props.onChangeDevice}><ChangeDeviceIcon size={19} /></Tool>,
-    <Tool key="rotate" label={t("rotate")} hint="R" disabled={!props.canRotate} onClick={props.onRotate}><RotateIcon size={19} /></Tool>,
+    props.canRotate && <Tool key="rotate" label={t("rotate")} hint="R" onClick={props.onRotate}><RotateIcon size={19} /></Tool>,
     <Tool key="in" label={t("zoomIn")} onClick={props.onZoomIn}><PlusIcon size={19} strokeWidth={2} /></Tool>,
     <Tool key="out" label={t("zoomOut")} onClick={props.onZoomOut}><MinusIcon size={19} strokeWidth={2} /></Tool>,
     <Tool key="reload" label={t("reloadPreview")} onClick={props.onReload}><ReloadIcon size={19} className={props.reloading ? "animate-spin motion-reduce:animate-none" : undefined} /></Tool>,

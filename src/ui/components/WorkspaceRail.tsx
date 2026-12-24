@@ -188,9 +188,9 @@ export function WorkspaceRail(props: WorkspaceRailProps) {
       data-main-toolbar
       data-names={names || undefined}
       aria-label={PRODUCT_SHORT_NAME}
-      onPointerEnter={event => { if (event.pointerType === "mouse" && !used.current) rest(true, NAMES_PAUSE); }}
+      onPointerEnter={event => { if (event.pointerType === "mouse" && !used.current && !quiet) rest(true, NAMES_PAUSE); }}
       onPointerLeave={event => { if (event.pointerType === "mouse") { used.current = false; rest(false, 160); } }}
-      onClickCapture={() => { used.current = true; window.clearTimeout(timer.current); setResting(false); }}
+      onClick={() => { used.current = true; window.clearTimeout(timer.current); setResting(false); }}
       onKeyUp={event => { if (event.key === "Tab") rest(true, 0); }}
       onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) rest(false, 0); }}
       className={cx("absolute z-50 flex justify-between text-ink",

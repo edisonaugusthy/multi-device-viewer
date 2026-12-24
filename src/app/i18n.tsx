@@ -179,7 +179,7 @@ const en = {
   openFloatingPreview: "Open floating preview",
   releaseLocalhostRefresh: "Bug fix: F5 now refreshes device previews on localhost.",
   popOutTitle: "Pop Out",
-  popOutDescription: "Use the floating preview button on a device’s toolbar to move that device over the current page.",
+  popOutDescription: "Use the floating preview button in a device’s menu to move that device over the current page.",
   pictureInPictureTitle: "Picture-in-Picture",
   pictureInPictureDescription: "Use Keep on top of other windows to keep the live device visible over other apps. Available on HTTPS and localhost in Chrome.",
   chooseFloatingDevice: "Choose a device for floating preview",

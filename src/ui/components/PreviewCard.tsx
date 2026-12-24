@@ -122,6 +122,8 @@ interface PreviewCardProps {
   align?: "bottom" | "center";
   /** Keeps the tools visible, e.g. while the feature tour points at them. */
   revealToolbar?: boolean;
+  /** The controls are hidden: only the name stays. */
+  toolsHidden?: boolean;
   // Slot-aware handlers let a parent pass one stable function to every card.
   onChangeDevice?: (slotId: string) => void;
   /** Neighbouring devices of the same type and the handler that switches to one. */
@@ -214,6 +216,7 @@ export const PreviewCard = memo(function PreviewCard({
   designOverlay,
   align = "center",
   revealToolbar = false,
+  toolsHidden = false,
   onChangeDevice,
   previousDevice,
   nextDevice,
@@ -430,10 +433,11 @@ export const PreviewCard = memo(function PreviewCard({
   const startDrag = usePointerDrag();
   // Devices can be dragged anywhere inside their space; resetting zoom recentres them.
   // On the canvas the spot is remembered, so a device is where it was left after a reload.
-  const savedPosition = canvas ? slot.canvasPosition : undefined;
+  const keepsPosition = canvas && positionKey !== "one";
+  const savedPosition = keepsPosition ? slot.canvasPosition : undefined;
   const [offset, setOffset] = useState(() => savedPosition ?? { x: 0, y: 0 });
   const savePosition = (position: { x: number; y: number }) => {
-    if (canvas) simulator.current.setSlotCanvasPosition(slot.id, position.x || position.y ? position : null);
+    if (keepsPosition) simulator.current.setSlotCanvasPosition(slot.id, position.x || position.y ? position : null);
   };
   // Switching to another device keeps where it was dragged. Rotating or Free
   // view starts from the default spot; another layout (such as showing one
@@ -968,7 +972,7 @@ export const PreviewCard = memo(function PreviewCard({
   const visualTop = deviceTop + offset.y;
   const toolsRef = useRef<HTMLDivElement | null>(null);
   const [toolsHeight, setToolsHeight] = useState(0);
-  const toolbarShown = place !== undefined && !capturePending && !visualChecks.capturing;
+  const toolbarShown = place !== undefined && !toolsHidden && !capturePending && !visualChecks.capturing;
   useLayoutEffect(() => {
     const element = toolsRef.current;
     if (!element) return;
@@ -1094,7 +1098,7 @@ export const PreviewCard = memo(function PreviewCard({
 
       {place && beside && containerSize.width > 0 && !capturePending && (
         // The name gives way to the tools, which start with it.
-        <div className={cx("pointer-events-none absolute flex flex-col items-start gap-1.5 transition-opacity duration-150", toolbarVisible && "opacity-0 [&>*]:pointer-events-none")} style={{ ...layerStyle, ...beside.tab }}>
+        <div onPointerEnter={holdToolbar} onPointerLeave={releaseToolbar} className={cx("pointer-events-none absolute flex flex-col items-start gap-1.5 transition-opacity duration-150", toolbarVisible && "opacity-0 [&>*]:pointer-events-none")} style={{ ...layerStyle, ...beside.tab }}>
           <DeviceTab
             name={label}
             width={place.label ? undefined : viewportSize.width}

@@ -11,45 +11,45 @@ describe("first-run feature tour", () => {
   it("covers the workspace controls and the two device placement buttons", () => {
     expect(FIRST_RUN_TOUR_STEPS.map((step) => step.target)).toEqual([
       '[data-tour="views"]',
-      '[data-tour="all-devices"]',
+      '[data-tour="add-viewport"]',
       '[data-tour="sync"]',
       '[data-tour="screenshot"]',
       '[data-tour="design"]',
       '[data-tour="issues"]',
-      '[data-testid="float-button"]',
-      '[data-testid="pop-out-button"]',
+      '[data-tour="all-devices"]',
       "[data-view-only-toggle]",
-      '[data-tour="add-viewport"]',
       '[data-tour="device-controls"]',
+      '[data-tour="device-controls"] [data-device-menu-toggle]',
+      '[data-testid="pop-out-button"]',
       '[data-tour="device-controls"] [data-device-menu-toggle]',
     ]);
     expect(FIRST_RUN_TOUR_STEPS.map((step) => englishCatalog[step.title])).toEqual([
       "Your devices",
-      "All devices",
+      "Add device",
       "Sync scrolling and pages",
       "Capture",
       "Compare with a design",
-      "Issues",
+      "Problems",
+      "All devices",
+      "Hide controls",
+      "Move and change devices",
       "Pop Out",
       "Picture-in-Picture",
-      "Hide controls",
-      "Add device",
-      "Move and change devices",
       "Before & after",
     ]);
-    // One step for each control, so no two steps point at the same one.
-    expect(new Set(FIRST_RUN_TOUR_STEPS.map((step) => step.target)).size).toBe(FIRST_RUN_TOUR_STEPS.length);
+    // One step for each control; only a device's menu, which holds two of these tools, comes up twice.
+    expect(new Set(FIRST_RUN_TOUR_STEPS.map((step) => step.target)).size).toBe(FIRST_RUN_TOUR_STEPS.length - 1);
     expect(FIRST_RUN_TOUR_STEPS.every((step) => englishCatalog[step.text].length <= 132)).toBe(true);
   });
 
   it("shows an updated user only the steps added since their last tour", () => {
     const layoutSteps = ["tourViewsTitle", "allDevices", "tourMoveTitle"];
     const windowSteps = ["popOutTitle", "pictureInPictureTitle"];
-    const since04 = ["tourViewsTitle", "allDevices", "captureMenu", "compareWithDesign", "issues", ...windowSteps, "tourMoveTitle"];
+    const since04 = ["tourViewsTitle", "captureMenu", "compareWithDesign", "problemsTitle", "allDevices", "tourMoveTitle", ...windowSteps];
     expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.4.0").map(step => step.title)).toEqual(since04);
     // Saw the 0.3.0 tour: Before & after is new too.
     expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.3.0").map(step => step.title)).toEqual([...since04, "visualChecks"]);
-    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.2").map(step => step.title)).toEqual(["tourViewsTitle", "allDevices", ...windowSteps, "tourMoveTitle"]);
+    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.2").map(step => step.title)).toEqual([...layoutSteps, ...windowSteps]);
     expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.2.1").map(step => step.title)).toEqual(layoutSteps);
     // Never saw a tour, or a fresh install: every step.
     expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, null)).toHaveLength(FIRST_RUN_TOUR_STEPS.length);

@@ -129,7 +129,7 @@
   "openFloatingPreview": "打开悬浮预览",
   "releaseLocalhostRefresh": "错误修复：现在按 F5 可刷新 localhost 上的设备预览。",
   "popOutTitle": "弹出设备",
-  "popOutDescription": "点击设备工具栏上的悬浮预览按钮，将该设备移到当前页面上方。",
+  "popOutDescription": "点击设备菜单中的悬浮预览按钮，将该设备移到当前页面上方。",
   "pictureInPictureTitle": "画中画",
   "pictureInPictureDescription": "点击窗口置顶按钮，让实时预览始终显示在其他应用上方。适用于 Chrome 中的 HTTPS 和 localhost 页面。",
   "chooseFloatingDevice": "选择用于悬浮预览的设备",

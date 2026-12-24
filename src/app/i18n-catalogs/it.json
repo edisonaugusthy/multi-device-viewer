@@ -129,7 +129,7 @@
   "openFloatingPreview": "Apri anteprima flottante",
   "releaseLocalhostRefresh": "Correzione di un bug: ora F5 aggiorna le anteprime dei dispositivi su localhost.",
   "popOutTitle": "Sgancia l’anteprima",
-  "popOutDescription": "Usa il pulsante dell’anteprima flottante nella barra del dispositivo per spostarlo sopra la pagina corrente.",
+  "popOutDescription": "Usa il pulsante dell’anteprima flottante nel menu del dispositivo per spostarlo sopra la pagina corrente.",
   "pictureInPictureTitle": "Picture-in-Picture",
   "pictureInPictureDescription": "Usa il pulsante per tenere la finestra in primo piano e vedere l’anteprima in diretta sopra le altre app. Disponibile in Chrome su HTTPS e localhost.",
   "chooseFloatingDevice": "Scegli un dispositivo per l’anteprima flottante",

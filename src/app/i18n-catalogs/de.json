@@ -129,7 +129,7 @@
   "openFloatingPreview": "Schwebende Vorschau öffnen",
   "releaseLocalhostRefresh": "Fehlerbehebung: F5 aktualisiert jetzt die Gerätevorschauen auf localhost.",
   "popOutTitle": "Gerät auskoppeln",
-  "popOutDescription": "Klicke in der Geräteleiste auf „Schwebende Vorschau öffnen“, um das Gerät über der aktuellen Seite anzuzeigen.",
+  "popOutDescription": "Klicke im Gerätemenü auf „Schwebende Vorschau öffnen“, um das Gerät über der aktuellen Seite anzuzeigen.",
   "pictureInPictureTitle": "Bild im Bild",
   "pictureInPictureDescription": "Wähle „Über anderen Fenstern halten“, damit die Live-Vorschau über anderen Apps sichtbar bleibt. In Chrome für HTTPS und localhost verfügbar.",
   "chooseFloatingDevice": "Gerät für die schwebende Vorschau auswählen",

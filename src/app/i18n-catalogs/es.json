@@ -129,7 +129,7 @@
   "openFloatingPreview": "Abrir vista previa flotante",
   "releaseLocalhostRefresh": "Corrección de un error: F5 ahora actualiza las vistas previas de los dispositivos en localhost.",
   "popOutTitle": "Desacoplar la vista previa",
-  "popOutDescription": "Usa el botón de vista previa flotante en la barra del dispositivo para colocarlo sobre la página actual.",
+  "popOutDescription": "Usa el botón de vista previa flotante en el menú del dispositivo para colocarlo sobre la página actual.",
   "pictureInPictureTitle": "Imagen en imagen",
   "pictureInPictureDescription": "Usa el botón para mantener la ventana encima y ver la vista previa en directo sobre otras aplicaciones. Disponible en Chrome para HTTPS y localhost.",
   "chooseFloatingDevice": "Elige un dispositivo para la vista previa flotante",

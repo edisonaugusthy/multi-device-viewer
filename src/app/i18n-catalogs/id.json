@@ -129,7 +129,7 @@
   "openFloatingPreview": "Buka pratinjau mengambang",
   "releaseLocalhostRefresh": "Perbaikan bug: F5 kini memuat ulang pratinjau perangkat di localhost.",
   "popOutTitle": "Lepas pratinjau",
-  "popOutDescription": "Gunakan tombol pratinjau mengambang di bilah alat perangkat untuk memindahkannya ke atas halaman saat ini.",
+  "popOutDescription": "Gunakan tombol pratinjau mengambang di menu perangkat untuk memindahkannya ke atas halaman saat ini.",
   "pictureInPictureTitle": "Picture-in-Picture",
   "pictureInPictureDescription": "Gunakan tombol untuk mempertahankan jendela di atas agar pratinjau langsung tetap terlihat di atas aplikasi lain. Tersedia di Chrome pada halaman HTTPS dan localhost.",
   "chooseFloatingDevice": "Pilih perangkat untuk pratinjau mengambang",

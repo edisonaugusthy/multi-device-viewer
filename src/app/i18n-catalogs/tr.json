@@ -129,7 +129,7 @@
   "openFloatingPreview": "Kayan önizlemeyi aç",
   "releaseLocalhostRefresh": "Hata düzeltmesi: F5 artık localhost’taki cihaz önizlemelerini yeniliyor.",
   "popOutTitle": "Önizlemeyi ayır",
-  "popOutDescription": "Cihazı mevcut sayfanın üzerine taşımak için cihazın araç çubuğundaki kayan önizleme düğmesini kullan.",
+  "popOutDescription": "Cihazı mevcut sayfanın üzerine taşımak için cihazın menüsündeki kayan önizleme düğmesini kullan.",
   "pictureInPictureTitle": "Resim içinde resim",
   "pictureInPictureDescription": "Canlı önizlemeyi diğer uygulamaların üzerinde görmek için pencereyi üstte tutan düğmeyi kullan. Chrome’da HTTPS ve localhost sayfalarında kullanılabilir.",
   "chooseFloatingDevice": "Yüzen önizleme için bir cihaz seçin",

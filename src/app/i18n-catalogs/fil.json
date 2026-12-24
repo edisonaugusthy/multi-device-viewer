@@ -129,7 +129,7 @@
   "openFloatingPreview": "Buksan ang lumulutang na preview",
   "releaseLocalhostRefresh": "Pag-aayos ng bug: Nire-refresh na ngayon ng F5 ang mga preview ng device sa localhost.",
   "popOutTitle": "Ihiwalay ang preview",
-  "popOutDescription": "Gamitin ang button ng lumulutang na preview sa toolbar ng device para ilagay ito sa ibabaw ng kasalukuyang page.",
+  "popOutDescription": "Gamitin ang button ng lumulutang na preview sa menu ng device para ilagay ito sa ibabaw ng kasalukuyang page.",
   "pictureInPictureTitle": "Picture-in-Picture",
   "pictureInPictureDescription": "Gamitin ang button para panatilihin ang window sa ibabaw at makita ang live na preview sa ibabaw ng ibang app. Available sa Chrome sa HTTPS at localhost.",
   "chooseFloatingDevice": "Pumili ng device para sa lumulutang na preview",

@@ -46,7 +46,7 @@ export function mountViewer({ url: pageUrl, sourceTabId, restore, mode = "worksp
     .join("");
   const styles = isolatedCss
     + `\n@layer properties{*,::before,::after,::backdrop{${propertyDefaults}}}`
-    + "\n#root{width:100%;height:100%;isolation:isolate;color-scheme:light;font:16px/1.5 Geist,ui-sans-serif,system-ui,sans-serif} ";
+    + "\n#root{width:100%;height:100%;isolation:isolate;color-scheme:light;font:16px/1.5 var(--mdv-font)} ";
   sheet.replaceSync(styles);
   shadow.adoptedStyleSheets = [sheet];
   const container = document.createElement("div");

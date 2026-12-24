@@ -15,12 +15,11 @@ import { PREVIEW_SANDBOX, postToPreview, previewFrameName } from "../../app/prev
 import { usesTabletKeyboard } from "../../domain/device/mobile-keyboard";
 import { getViewerEventTarget } from "../../app/viewer-context";
 import { preparePreview } from "../../app/viewer-context";
-import { AlertIcon, CheckIcon, ChevronLeftIcon, ChevronRightIcon, FixPromptIcon, GlobeIcon, GuestIcon, LayoutCheckIcon, OpenInTabIcon, ReloadIcon, ResizeGripIcon, SettingsIcon } from "../icons";
+import { AlertIcon, CheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, FixPromptIcon, FloatingPreviewIcon, GlobeIcon, GuestIcon, LayoutCheckIcon, OpenInTabIcon, ReloadIcon, ResizeGripIcon, SettingsIcon } from "../icons";
 import type { LayoutSlotStatus } from "../hooks/useLayoutCheck";
-import { glyphKindFor } from "./DeviceGlyph";
-import { SectionLabel } from "./ui";
-import { BAR_MENU_EVENT } from "./WorkspaceDock";
-import { PreviewToolbar, type FocusNavigation } from "./PreviewToolbar";
+import { cx, focusRing, SectionLabel } from "./ui";
+import { BAR_MENU_EVENT } from "./WorkspaceRail";
+import { DeviceMark, DeviceTab, DeviceTools, type DevicePlace } from "./DeviceTools";
 import { memo, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   hidesPageScrollbars,
@@ -40,6 +39,7 @@ import { useI18n } from "../../app/i18n";
 import { FEATURES } from "../../app/feature-flags";
 import {
   DeviceFrame,
+  deviceSides,
   estimateDeviceFrameSize,
   framedDisplayRect,
   displayControlGap,
@@ -50,11 +50,9 @@ import {
 } from "./DeviceFrame";
 
 const CARD_PAD = 16;
-// Room above the device for its floating toolbar.
-const TOOLBAR_SPACE = 56;
-// Between a device and its toolbar: close enough to read as one, and to cross
-// before the toolbar hides.
-const TOOLBAR_GAP = 10;
+// The name stands this far before the device, and its tools a little further.
+const TAB_OFFSET = 25;
+const TOOLS_OFFSET = 34;
 
 interface ScrollSyncPayload {
   slotId: string;
@@ -99,7 +97,8 @@ interface PreviewCardProps {
   slot: PreviewSlot;
   device: Device;
   display: DisplaySettings;
-  showToolbar?: boolean;
+  /** Puts the device exactly here, with its name and tools in the gap beside it. Without it, the device fits its container and shows neither. */
+  place?: DevicePlace;
   /** Floating frames get their exact on-page scale and gestures from the parent. */
   floatingScale?: number;
   visualsActive?: boolean;
@@ -121,10 +120,8 @@ interface PreviewCardProps {
   designOverlay?: DesignOverlayProps;
   /** Bottom-aligns the device so every preview in a row shares a baseline. */
   align?: "bottom" | "center";
-  showCaption?: boolean;
-  /** Keeps the floating toolbar visible, e.g. while the feature tour points at it. */
+  /** Keeps the tools visible, e.g. while the feature tour points at them. */
   revealToolbar?: boolean;
-  focusNavigation?: FocusNavigation;
   // Slot-aware handlers let a parent pass one stable function to every card.
   onChangeDevice?: (slotId: string) => void;
   /** Neighbouring devices of the same type and the handler that switches to one. */
@@ -148,16 +145,19 @@ interface PreviewCardProps {
    */
   toolbarHovered?: boolean;
   onToolbarHover?: (slotId: string, hovered: boolean, immediate?: boolean) => void;
+  /** Enlarges the device, or puts it back. */
   onExpand?: (slotId: string) => void;
+  /** Shows the other end of a device that runs off the bottom. */
+  onPeek?: () => void;
   onFixPrompt?: (slotId: string) => void;
   onPageScroll?: (scrollTop: number) => void;
   expandLabel?: string;
-  /** This device's part of an open Layout check: shown under the caption and on the toolbar. */
+  /** This device's part of an open Layout check: shown under its name and on its tools. */
   layoutStatus?: LayoutSlotStatus;
   onLayoutCheck?: (slotId: string) => void;
   onLayoutProblems?: (slotId: string) => void;
-  /** Replaces the name under the device; it moves with the device on the canvas. */
-  caption?: ReactNode;
+  /** Extra data attributes for the device's name. */
+  tabAttributes?: Record<string, string>;
   /** Opens "What each device sends" for the whole workspace. */
   onCompareIdentities?: () => void;
   /** Track changes is on: each reload is compared with the one before. */
@@ -195,7 +195,7 @@ export const PreviewCard = memo(function PreviewCard({
   slot,
   device,
   display,
-  showToolbar = true,
+  place,
   floatingScale,
   visualsActive = true,
   onScaleChange,
@@ -213,9 +213,7 @@ export const PreviewCard = memo(function PreviewCard({
   onPageReady,
   designOverlay,
   align = "center",
-  showCaption = false,
   revealToolbar = false,
-  focusNavigation,
   onChangeDevice,
   previousDevice,
   nextDevice,
@@ -226,13 +224,14 @@ export const PreviewCard = memo(function PreviewCard({
   toolbarHovered,
   onToolbarHover,
   onExpand,
+  onPeek,
   onFixPrompt,
   onPageScroll,
   expandLabel,
   layoutStatus,
   onLayoutCheck,
   onLayoutProblems,
-  caption,
+  tabAttributes,
   onCompareIdentities,
   tracking = false,
   sessionControls = false,
@@ -404,9 +403,9 @@ export const PreviewCard = memo(function PreviewCard({
   const gripRight = controlScreen ? controlScreen.left + controlScreen.width : frameSize.width;
   const gripBottom = controlScreen ? controlScreen.top + controlScreen.height : frameSize.height;
   const gripGap = controlScreen ? displayControlGap : 0;
-  const horizontalPad = device.type === "laptop" || device.type === "desktop" ? 40 : CARD_PAD;
-  const availW = Math.max(80, containerSize.width - horizontalPad);
-  const availH = Math.max(80, containerSize.height - CARD_PAD);
+  const horizontalPad = place ? 0 : device.type === "laptop" || device.type === "desktop" ? 40 : CARD_PAD;
+  const availW = Math.max(place ? 24 : 80, containerSize.width - horizontalPad);
+  const availH = Math.max(place ? 24 : 80, containerSize.height - (place ? 0 : CARD_PAD));
   const rawFitScale = Math.min(
     1,
     availW / frameSize.width,
@@ -452,31 +451,30 @@ export const PreviewCard = memo(function PreviewCard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effectiveOrientation, freeView, positionKey]);
 
-  // On the canvas a device stops short of the top where its toolbar shows, so
-  // the toolbar always has room above the device. That top is its own card's,
-  // or a shared one ([data-canvas-top]) when cards sit in rows, so a device can
-  // move up past shorter neighbours and into the rows above.
+  // A device can be moved up to the top edge, so its name stays in reach.
   const minOffsetY = (atScale: number) => {
-    if (!canvas || !showToolbar || containerSize.height <= 0) return -Infinity;
+    if (!place || containerSize.height <= 0) return -Infinity;
     const free = containerSize.height - frameSize.height * atScale;
-    const own = -(align === "bottom" ? free : free / 2);
-    const container = containerRef.current;
-    const top = container?.closest("[data-canvas-top]");
-    if (!container || !top) return own;
-    return own - Math.max(0, container.getBoundingClientRect().top - top.getBoundingClientRect().top - TOOLBAR_SPACE);
+    const below = Math.max(0, place.rect.y + place.rect.height + 10 - place.area.height);
+    return Math.min(0, -(place.rect.y - place.area.top) - below - (align === "bottom" ? free : free / 2));
   };
   useLayoutEffect(() => {
     const min = minOffsetY(scale);
     if (offset.y < min) setOffset(current => ({ ...current, y: min }));
   });
 
+  // A name is both a button and a handle: letting go after a drag is not a tap.
+  const dragged = useRef(false);
   function startMove(event: React.PointerEvent) {
+    dragged.current = false;
     if (event.button !== 0) return;
     if ((event.target as Element).closest("button, a, input, textarea, select, [data-mobile-keyboard]") && event.currentTarget !== event.target && !(event.currentTarget as Element).matches("[data-move-handle]")) return;
     const origin = offset;
     let moved = origin;
     event.stopPropagation();
     startDrag(event, (deltaX, deltaY) => {
+      if (!dragged.current && Math.hypot(deltaX, deltaY) < 4) return;
+      dragged.current = true;
       moved = { x: origin.x + deltaX, y: Math.max(minOffsetY(scale), origin.y + deltaY) };
       setOffset(moved);
     }, () => { if (moved !== origin) savePosition(moved); });
@@ -613,8 +611,9 @@ export const PreviewCard = memo(function PreviewCard({
     setKeyboard(undefined);
     setBrowserCollapsed(0);
     setBrowserSettingsOpen(false);
-    setControlsOpen(false);
   }, [device.id, effectiveOrientation, slot.reloadToken, slot.url]);
+  // Stepping to the next device from the menu keeps the menu open for the next step.
+  useEffect(() => { setControlsOpen(false); }, [effectiveOrientation, slot.reloadToken, slot.url]);
 
   useEffect(() => {
     if (!controlsOpen) return;
@@ -623,9 +622,15 @@ export const PreviewCard = memo(function PreviewCard({
     };
     const close = () => setControlsOpen(false);
     const target = getViewerEventTarget();
+    const closeOnEscape = (event: Event) => {
+      if ((event as KeyboardEvent).key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      setControlsOpen(false);
+    };
     target.addEventListener("pointerdown", closeOutside);
+    target.addEventListener("keydown", closeOnEscape);
     window.addEventListener("blur", close);
-    return () => { target.removeEventListener("pointerdown", closeOutside); window.removeEventListener("blur", close); };
+    return () => { target.removeEventListener("keydown", closeOnEscape); target.removeEventListener("pointerdown", closeOutside); window.removeEventListener("blur", close); };
   }, [controlsOpen]);
 
   useEffect(() => {
@@ -956,45 +961,55 @@ export const PreviewCard = memo(function PreviewCard({
   const deviceTop = containerSize.height > 0
     ? align === "bottom" ? containerSize.height - scaledHeight : (containerSize.height - scaledHeight) / 2
     : 0;
-  // The toolbar follows a dragged device, just above it, and always stays
-  // fully on screen.
-  const [toolbarPlace, setToolbarPlace] = useState<{ top: number; shift: number }>({ top: 6, shift: 0 });
-  // Measured after layout changes and again just before the toolbar appears,
-  // since column widths may still be animating when the layout first settles.
-  const placeToolbar = useStableCallback(() => {
-    const wrapper = toolbarRef.current;
-    const bar = wrapper?.querySelector<HTMLElement>("[data-device-toolbar]");
-    const box = containerRef.current?.querySelector<HTMLElement>("[data-device-capture]");
-    if (!wrapper || !bar || !box) return;
-    // The section, not the shifted wrapper, gives the card's own position.
-    const card = (wrapper.parentElement ?? wrapper).getBoundingClientRect();
-    const bounds = (wrapper.closest("main, [data-gallery-scroll], [data-all-devices-view]") ?? document.documentElement).getBoundingClientRect();
-    const deviceBox = box.getBoundingClientRect();
-    const half = bar.offsetWidth / 2;
-    const cardCenter = card.left + card.width / 2;
-    const min = bounds.left + 8 + half;
-    const max = bounds.right - 8 - half;
-    const center = min > max ? (bounds.left + bounds.right) / 2 : Math.min(max, Math.max(min, deviceBox.left + deviceBox.width / 2));
-    const top = Math.max(bounds.top + 6, deviceBox.top - TOOLBAR_GAP - (bar.offsetHeight || 40));
-    setToolbarPlace(current => {
-      const next = { top: Math.round(top - card.top), shift: Math.round(center - cardCenter) };
-      return current.top === next.top && current.shift === next.shift ? current : next;
-    });
-  });
-  useLayoutEffect(placeToolbar, [placeToolbar, offset.x, offset.y, scale, containerSize.width, containerSize.height, device.id, showToolbar, capturePending, focusNavigation]);
-  // While the pointer is on the toolbar it stays put, so repeated clicks on
+  const rtl = place !== undefined && containerRef.current !== null && getComputedStyle(containerRef.current).direction === "rtl";
+  const sides = deviceSides(device, frameSize, viewportSize, effectiveOrientation, !freeView && slot.showFrame);
+  // Everything beside the device follows it, from its reading-start edge.
+  const deviceStart = (containerSize.width - frameSize.width * scale) / 2 + (rtl ? -offset.x : offset.x) + sides.inset * scale;
+  const visualTop = deviceTop + offset.y;
+  const toolsRef = useRef<HTMLDivElement | null>(null);
+  const [toolsHeight, setToolsHeight] = useState(0);
+  const toolbarShown = place !== undefined && !capturePending && !visualChecks.capturing;
+  useLayoutEffect(() => {
+    const element = toolsRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => setToolsHeight(element.offsetHeight));
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [toolbarShown]);
+  const beside = place && (() => {
+    const { rect, area } = place;
+    const floor = area.height - 10 - rect.y;
+    const ceiling = area.top - rect.y;
+    const tabTop = Math.max(ceiling + 4, visualTop + (place.stacked ? 14 : sides.inset >= 40 ? 4 : Math.min(46, sides.corner * scale + 8)));
+    return {
+      tab: { insetInlineStart: Math.max(area.start + 1 - rect.x, deviceStart - TAB_OFFSET), top: tabTop },
+      tabRoom: Math.max(64, Math.min(floor, visualTop + scaledHeight) - tabTop),
+      tools: { insetInlineStart: Math.max(Math.max(2, area.start - 4) - rect.x, deviceStart - TOOLS_OFFSET), top: Math.max(ceiling, Math.min(visualTop + 4, floor - toolsHeight)) },
+      peek: { insetInlineStart: deviceStart - TOOLS_OFFSET, top: floor - 40 },
+    };
+  })();
+  // While the pointer is on the tools they stay put, so repeated clicks on
   // previous/next keep hitting the same button as the device changes size.
-  const [pinnedToolbar, setPinnedToolbar] = useState<{ top: number; shift: number } | null>(null);
-  // Hiding the toolbar for a capture removes it from under the pointer without
-  // a pointerleave; a pin kept from then would make it jump away on return.
-  const toolbarShown = showToolbar && !capturePending && !visualChecks.capturing;
-  useEffect(() => { if (!toolbarShown) setPinnedToolbar(null); }, [toolbarShown]);
-  const toolbarAt = pinnedToolbar ?? toolbarPlace;
+  const [pinnedTools, setPinnedTools] = useState<{ insetInlineStart: number; top: number } | null>(null);
+  // Hiding the tools for a capture removes them from under the pointer without
+  // a pointerleave; a pin kept from then would make them jump away on return.
+  useEffect(() => { if (!toolbarShown) setPinnedTools(null); }, [toolbarShown]);
+  const toolsAt = pinnedTools ?? beside?.tools;
   const toolbarVisible = toolbarShown && (revealToolbar || deviceHovered || controlsOpen || languageOpen);
-  // Without a stacking context per column, each part of a device is layered by
-  // its place in the canvas, and a showing toolbar is drawn above every device.
+  // Without a stacking context per device, each part of it is layered by its
+  // place in the canvas, and showing tools are drawn above every device.
   const layerStyle = layer === undefined ? undefined : { zIndex: 10 + layer };
-  const statusTop = Math.max(6, TOOLBAR_SPACE * (showToolbar ? 1 : 0) + deviceTop + offset.y + 8);
+  const statusTop = Math.max(6, visualTop + 8);
+  const label = place?.label ?? shortName(device.name);
+  const enlargeLabel = place?.enlarged ? t("showAllDevices") : expandLabel ?? t("focusDevice");
+  const enlarge = () => {
+    if (dragged.current) { dragged.current = false; return; }
+    simulator.current.setActiveSlot(slot.id);
+    onExpand?.(slot.id);
+  };
+  // The menu opens over the device, or before the tools where the window ends.
+  const menuSide = place && toolsAt && place.rect.x + toolsAt.insetInlineStart + 48 + 320 > place.area.width ? "end-full me-2" : "start-full ms-2";
+  const menuRoom = place && toolsAt ? Math.max(220, toolsHeight + place.rect.y + toolsAt.top - place.area.top) : 400;
   const openInTab = () => window.open(currentPageUrlRef.current || slot.url, "_blank", "noopener,noreferrer");
   const viewportLabel = `${viewportSize.width}×${viewportSize.height}`;
 
@@ -1004,12 +1019,9 @@ export const PreviewCard = memo(function PreviewCard({
       data-active-slot={isActive || undefined}
       className={`group/device @container/viewport relative flex h-full min-h-0 min-w-0 flex-col ${canvas ? "pointer-events-none" : ""}`}
       onClick={() => simulator.current.setActiveSlot(slot.id)}
-      onFocus={() => { simulator.current.setActiveSlot(slot.id); placeToolbar(); }}
-      onPointerEnter={placeToolbar}
+      onFocus={() => simulator.current.setActiveSlot(slot.id)}
     >
-      {/* Clip enlarged previews here. The toolbar sits outside this clip box,
-          over its top inset, so a narrow column never cuts it off. */}
-      <div className={`relative min-h-0 flex-1 ${canvas ? "overflow-visible" : "overflow-hidden"} ${showToolbar ? "pt-14" : ""}`}>
+      <div className={`relative min-h-0 flex-1 ${canvas ? "overflow-visible" : "overflow-hidden"}`}>
         <div
           ref={containerRef}
           data-design-overlay-surface
@@ -1045,7 +1057,7 @@ export const PreviewCard = memo(function PreviewCard({
               {renderFrame()}
             </div>
           )}
-          {canvas && showToolbar && containerSize.width > 0 && !capturePending && (
+          {canvas && place && containerSize.width > 0 && !capturePending && (
             <button
               type="button"
               data-resize-handle
@@ -1055,7 +1067,7 @@ export const PreviewCard = memo(function PreviewCard({
               onPointerEnter={holdToolbar}
               onPointerLeave={releaseToolbar}
               onDoubleClick={resetView}
-              className="pointer-events-auto absolute z-10 grid size-6 cursor-nwse-resize place-items-center rounded-full border border-line bg-surface text-muted opacity-0 shadow-float transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/device:opacity-100 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="mdv-panel pointer-events-auto absolute z-10 grid size-6 cursor-nwse-resize place-items-center rounded-full text-ink opacity-0 transition-opacity hover:text-ink focus-visible:opacity-100 group-hover/device:opacity-100 outline-none focus-visible:ring-2 focus-visible:ring-accent"
               style={{
                 ...(layer !== undefined && { zIndex: 10 + layer }),
                 left: (containerSize.width - frameSize.width * scale) / 2 + offset.x + gripRight * scale + gripGap - 12,
@@ -1080,74 +1092,110 @@ export const PreviewCard = memo(function PreviewCard({
         </div>}
       </div>
 
-      {toolbarShown && (
-        <div ref={toolbarRef} className="pointer-events-none absolute inset-x-0 z-40"
-          onPointerEnter={() => { holdToolbarImmediately(); setPinnedToolbar(toolbarPlace); }}
+      {place && beside && containerSize.width > 0 && !capturePending && (
+        // The name gives way to the tools, which start with it.
+        <div className={cx("pointer-events-none absolute flex flex-col items-start gap-1.5 transition-opacity duration-150", toolbarVisible && "opacity-0 [&>*]:pointer-events-none")} style={{ ...layerStyle, ...beside.tab }}>
+          <DeviceTab
+            name={label}
+            width={place.label ? undefined : viewportSize.width}
+            tape={place.tape}
+            problems={place.problems}
+            maxHeight={beside.tabRoom}
+            pressed={onExpand && !tabAttributes ? Boolean(place.enlarged) : undefined}
+            label={`${label}, ${viewportLabel}${onExpand ? `. ${enlargeLabel}` : ""}`}
+            title={`${device.name} · ${viewportLabel}`}
+            attributes={tabAttributes}
+            onClick={enlarge}
+            onPointerDown={startMove}
+          />
+          {layoutStatus && <LayoutChip status={layoutStatus} />}
+          {slot.language && identity && onCompareIdentities && (
+            <DeviceMark data-language-chip="" label={t("languageButton", { language: languageName(slot.language) })} onClick={() => { setControlsOpen(false); setLanguageOpen(true); }}>
+              <GlobeIcon size={12} /><span lang={slot.language}>{languageName(slot.language)}</span>
+            </DeviceMark>
+          )}
+          {slot.guest && (
+            <DeviceMark data-guest-chip="" title={t("guestSessionHint")} onClick={() => { setLanguageOpen(false); setControlsOpen(true); }}>
+              <GuestIcon size={12} />{t("guestChip")}
+            </DeviceMark>
+          )}
+          {tracking && visualChecks.tracked && (
+            <DeviceMark data-track-chip={visualChecks.tracked.paused ? "paused" : visualChecks.tracked.count} title={visualChecks.tracked.paused ? t(visualChecks.tracked.paused) : undefined}
+              onClick={visualChecks.tracked.paused ? undefined : visualChecks.showTracked} className={visualChecks.tracked.count && !visualChecks.tracked.paused ? "text-warn" : undefined}>
+              <span aria-hidden="true" className={`size-1.5 rounded-full ${visualChecks.tracked.paused ? "bg-faint" : visualChecks.tracked.count ? "bg-amber-500" : "bg-accent"}`} />
+              {visualChecks.tracked.paused ? t("trackPaused") : visualChecks.tracked.count === 0 ? t("trackWatching") : visualChecks.tracked.count === 1 ? t("trackChangesOne") : t("trackChangesMany", { count: visualChecks.tracked.count })}
+            </DeviceMark>
+          )}
+        </div>
+      )}
+
+      {place && beside && toolbarShown && (
+        <div ref={toolbarRef} className="pointer-events-none absolute"
+          onPointerEnter={() => { holdToolbarImmediately(); setPinnedTools(beside.tools); }}
           onPointerDownCapture={holdToolbarImmediately}
-          onPointerLeave={() => { releaseToolbar(); setPinnedToolbar(null); }}
-          style={{ top: toolbarAt.top, transform: `translateX(${toolbarAt.shift}px)`, ...(layer !== undefined && { zIndex: toolbarVisible ? 1000 : 10 + layer }) }}>
-          <PreviewToolbar
+          onPointerLeave={() => { releaseToolbar(); setPinnedTools(null); }}
+          style={{ ...toolsAt, zIndex: toolbarVisible ? 1000 : 10 + (layer ?? 0) }}>
+          <DeviceTools
+            ref={toolsRef}
             deviceName={device.name}
-            deviceLabel={shortName(device.name)}
-            deviceGlyph={glyphKindFor(device)}
-            deviceWidth={viewportSize.width}
-            zoomLabel={`${Math.round(scale * 100)}%`}
-            canRotate={canRotate}
-            removable={removable}
-            reloading={bridgeStatus === "checking"}
-            onFloat={onFloat && (() => onFloat(slot.id))}
-            onPopOut={onPopOut && (() => onPopOut(slot.id))}
-            revealed={revealToolbar || deviceHovered}
-            menuOpen={controlsOpen}
+            label={label}
+            width={viewportSize.width}
+            tape={place.tape}
+            enlarged={onExpand ? Boolean(place.enlarged) : undefined}
+            enlargeLabel={enlargeLabel}
+            room={place.area.height - place.area.top - 10}
+            visible={revealToolbar || deviceHovered || controlsOpen || languageOpen}
             tourTarget={first ? "device-controls" : undefined}
-            focusNavigation={focusNavigation}
-            onChangeDevice={onChangeDevice && (() => onChangeDevice(slot.id))}
-            previousDeviceName={previousDevice?.name}
-            nextDeviceName={nextDevice?.name}
-            onPreviousDevice={previousDevice && onSwitchDevice && (() => onSwitchDevice(slot.id, previousDevice.id))}
-            onNextDevice={nextDevice && onSwitchDevice && (() => onSwitchDevice(slot.id, nextDevice.id))}
-            onRotate={() => simulator.current.rotateSlot(slot.id)}
-            onZoomOut={() => simulator.current.zoomSlot(slot.id, "out")}
-            onZoomIn={() => simulator.current.zoomSlot(slot.id, "in")}
-            onResetZoom={resetView}
-            onMoveStart={startMove}
-            expandLabel={expandLabel}
-            onReload={() => simulator.current.reloadSlot(slot.id)}
-            onOpenInTab={openInTab}
-            onExpand={onExpand && (() => onExpand(slot.id))}
-            onScreenshot={onCapture && (() => onCapture(slot.id))}
+            canRotate={canRotate}
+            reloading={bridgeStatus === "checking"}
+            removable={removable}
             screenshotPending={capturePending}
+            menuOpen={controlsOpen || languageOpen}
+            onEnlarge={enlarge}
+            onMoveStart={startMove}
+            onChangeDevice={onChangeDevice && (() => onChangeDevice(slot.id))}
+            onRotate={() => simulator.current.rotateSlot(slot.id)}
+            onZoomIn={() => simulator.current.zoomSlot(slot.id, "in")}
+            onZoomOut={() => simulator.current.zoomSlot(slot.id, "out")}
+            onReload={() => simulator.current.reloadSlot(slot.id)}
+            onScreenshot={onCapture && (() => onCapture(slot.id))}
+            onPopOut={onPopOut && (() => onPopOut(slot.id))}
             onCompareBefore={FEATURES.visualChecks && visualChecks.hasBefore() ? visualChecks.compare : undefined}
-            compareBeforeLabel={t("visualCompareButton")}
             onLayoutProblems={onLayoutProblems && layoutStatus?.status === "done" && layoutStatus.count > 0 ? () => onLayoutProblems(slot.id) : undefined}
             layoutProblemCount={layoutStatus?.count}
-            onMenu={() => { setLanguageOpen(false); setControlsOpen(value => !value); }}
-            onLanguage={identity && onCompareIdentities ? () => { setControlsOpen(false); setLanguageOpen(value => !value); } : undefined}
-            languageCode={slot.language?.split("-")[0].toUpperCase()}
-            languageLabel={t("languageButton", { language: slot.language ? languageName(slot.language) : t("languageBrowserDefault") })}
-            languageOpen={languageOpen}
-            languagePicker={
-              <LanguagePicker
-                deviceName={shortName(device.name)}
-                language={slot.language}
-                sendDensity={slot.sendDensity !== false}
-                density={identity?.density?.dpr ?? (device.pixelRatio >= 0.5 && device.pixelRatio <= 5 ? Math.round(device.pixelRatio * 1000) / 1000 : undefined)}
-                onLanguage={language => { simulator.current.setSlotLocale(slot.id, { language }); setLanguageOpen(false); }}
-                onDensity={sendDensity => simulator.current.setSlotLocale(slot.id, { sendDensity })}
-                onCompare={() => { setLanguageOpen(false); onCompareIdentities?.(); }}
-                onClose={() => setLanguageOpen(false)}
-              />
-            }
+            onMenu={() => { if (languageOpen) setLanguageOpen(false); else setControlsOpen(value => !value); }}
             onRemove={() => simulator.current.removeSlot(slot.id)}
-            menu={
+            menu={languageOpen ? (
+              <div className={cx("absolute bottom-0 z-[60]", menuSide)}>
+                <LanguagePicker
+                  deviceName={shortName(device.name)}
+                  language={slot.language}
+                  sendDensity={slot.sendDensity !== false}
+                  density={identity?.density?.dpr ?? (device.pixelRatio >= 0.5 && device.pixelRatio <= 5 ? Math.round(device.pixelRatio * 1000) / 1000 : undefined)}
+                  onLanguage={language => { simulator.current.setSlotLocale(slot.id, { language }); setLanguageOpen(false); }}
+                  onDensity={sendDensity => simulator.current.setSlotLocale(slot.id, { sendDensity })}
+                  onCompare={() => { setLanguageOpen(false); onCompareIdentities?.(); }}
+                  onClose={() => setLanguageOpen(false)}
+                />
+              </div>
+            ) : (
               <div data-viewport-actions
                 onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); setControlsOpen(false); setBrowserSettingsOpen(false); } }}
-                className="absolute end-0 top-full z-[60] mt-3 flex max-h-[calc(100dvh-120px)] w-[260px] flex-col gap-0.5 overflow-y-auto overflow-x-hidden whitespace-normal rounded-2xl bg-surface p-1.5 text-ink shadow-popover">
+                className={cx("mdv-panel absolute bottom-0 z-[60] flex w-[270px] flex-col gap-0.5 overflow-y-auto overflow-x-hidden whitespace-normal rounded-[20px] p-1.5 text-ink", menuSide)} style={{ maxHeight: menuRoom }}>
                 {browserSettingsOpen ? (
                   <div role="group" aria-label={t("browserAppearance")} className="p-1.5">
                     <BrowserAppearanceSettings device={device} slot={slot} geometry={browserGeometry} onClose={() => setBrowserSettingsOpen(false)}/>
                   </div>
                 ) : <>
+                  <div className="flex gap-1 pb-1">
+                    {onSwitchDevice && <button type="button" data-testid="previous-device-button" disabled={!previousDevice} aria-label={previousDevice ? `${t("previousInCategory")}: ${previousDevice.name}` : t("previousInCategory")} title={previousDevice?.name}
+                      onClick={() => previousDevice && onSwitchDevice(slot.id, previousDevice.id)} className={cx(menuButton, "w-10")}><ChevronLeftIcon size={16} className="rtl:rotate-180"/></button>}
+                    <button type="button" data-zoom-reset title={t("resetFit")} aria-label={`${t("resetFit")} · ${Math.round(scale * 100)}%`} onClick={resetView} className={cx(menuButton, "flex-1")}>{t("resetFit")}<span className="font-condensed font-medium tabular-nums">{Math.round(scale * 100)}%</span></button>
+                    {onSwitchDevice && <button type="button" data-testid="next-device-button" disabled={!nextDevice} aria-label={nextDevice ? `${t("nextInCategory")}: ${nextDevice.name}` : t("nextInCategory")} title={nextDevice?.name}
+                      onClick={() => nextDevice && onSwitchDevice(slot.id, nextDevice.id)} className={cx(menuButton, "w-10")}><ChevronRightIcon size={16} className="rtl:rotate-180"/></button>}
+                  </div>
+                  {onFloat && <MenuItem testId="float-button" label={t("openFloatingPreview")} onClick={() => { setControlsOpen(false); onFloat(slot.id); }}><FloatingPreviewIcon size={15}/></MenuItem>}
+                  {identity && onCompareIdentities && <MenuItem testId="language-button" label={t("languageButton", { language: slot.language ? languageName(slot.language) : t("languageBrowserDefault") })} onClick={() => { setControlsOpen(false); setLanguageOpen(true); }}><GlobeIcon size={15}/></MenuItem>}
                   <MenuItem label={t("openInNewTab")} onClick={() => { setControlsOpen(false); openInTab(); }}><OpenInTabIcon size={15}/></MenuItem>
                   {onFixPrompt && <MenuItem label={t("fixPromptForDevice")} onClick={() => { setControlsOpen(false); onFixPrompt(slot.id); }}><FixPromptIcon size={15}/></MenuItem>}
                   {FEATURES.visualChecks && visualChecks.menuItems}
@@ -1173,45 +1221,16 @@ export const PreviewCard = memo(function PreviewCard({
                   )}
                 </>}
               </div>
-            }
+            )}
           />
         </div>
       )}
 
-      {showCaption && (
-        <div className={`flex h-11 shrink-0 items-center justify-center px-2 ${canvas ? "pointer-events-none [&>*]:pointer-events-auto" : ""}`}
-          style={canvas ? { ...layerStyle, transform: `translate(${offset.x}px, ${offset.y}px)` } : undefined}>
-          {/* Just the name; the size is in its tooltip and the device's bar. */}
-          {caption ?? (
-            <button type="button" data-device-caption title={`${device.name} · ${viewportLabel}`} onClick={() => simulator.current.setActiveSlot(slot.id)}
-              onPointerEnter={holdToolbar} onPointerLeave={releaseToolbar}
-              className="flex min-w-0 max-w-full items-baseline gap-2 rounded-[7px] px-2 py-1 font-semibold text-ink outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <span className="truncate text-[13px]">{shortName(device.name)}</span>
-              {layoutStatus && <LayoutChip status={layoutStatus} />}
-            </button>
-          )}
-          {slot.language && identity && onCompareIdentities && (
-            <button type="button" data-language-chip onClick={() => { setControlsOpen(false); setLanguageOpen(true); }} onPointerEnter={holdToolbar} onPointerLeave={releaseToolbar}
-              aria-label={t("languageButton", { language: languageName(slot.language) })}
-              className="inline-flex h-[22px] max-w-[45%] shrink items-center gap-1 whitespace-nowrap rounded-full bg-accent-soft pe-2 ps-1.5 text-[11px] font-semibold text-accent-strong outline-none focus-visible:ring-2 focus-visible:ring-accent">
-              <GlobeIcon size={11} /><span lang={slot.language} className="truncate">{languageName(slot.language)}</span>
-            </button>
-          )}
-          {slot.guest && (
-            <button type="button" data-guest-chip title={t("guestSessionHint")} onClick={() => { setLanguageOpen(false); setControlsOpen(true); }} onPointerEnter={holdToolbar} onPointerLeave={releaseToolbar}
-              className="inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-sunken pe-2 ps-1.5 text-[11px] font-semibold text-ink-2 outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent">
-              <GuestIcon size={11} />{t("guestChip")}
-            </button>
-          )}
-          {tracking && visualChecks.tracked && (
-            <button type="button" data-track-chip={visualChecks.tracked.paused ? "paused" : visualChecks.tracked.count} title={visualChecks.tracked.paused ? t(visualChecks.tracked.paused) : undefined}
-              onClick={visualChecks.tracked.paused ? undefined : visualChecks.showTracked} onPointerEnter={holdToolbar} onPointerLeave={releaseToolbar}
-              className={`inline-flex h-[22px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full pe-2 ps-1.5 text-[11px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-accent ${visualChecks.tracked.count && !visualChecks.tracked.paused ? "bg-amber-500/15 text-warn hover:bg-amber-500/20" : "bg-sunken text-muted hover:text-ink-2"}`}>
-              <span aria-hidden="true" className={`size-1.5 rounded-full ${visualChecks.tracked.paused ? "bg-faint" : visualChecks.tracked.count ? "bg-amber-500" : "bg-accent"}`} />
-              {visualChecks.tracked.paused ? t("trackPaused") : visualChecks.tracked.count === 0 ? t("trackWatching") : visualChecks.tracked.count === 1 ? t("trackChangesOne") : t("trackChangesMany", { count: visualChecks.tracked.count })}
-            </button>
-          )}
-        </div>
+      {place?.peek && beside && onPeek && (
+        <button type="button" data-peek={place.peek} aria-pressed={place.peek === "end"} aria-label={t("showRestOfScreen")} title={t("showRestOfScreen")} onClick={onPeek}
+          className={cx("mdv-glass pointer-events-auto absolute grid size-10 place-items-center rounded-2xl text-ink", focusRing)} style={{ ...beside.peek, zIndex: 1001 }}>
+          <ChevronDownIcon size={19} className={place.peek === "end" ? "rotate-180" : undefined} />
+        </button>
       )}
       <div className="pointer-events-auto contents">{visualChecks.dialog}</div>
     </section>
@@ -1314,15 +1333,16 @@ function BlockedView({
   );
 }
 
+const menuButton = cx("flex h-9 items-center justify-center gap-1.5 rounded-xl bg-sunken text-[14px] font-semibold text-ink hover:bg-press disabled:opacity-35", focusRing);
+
 function LayoutChip({ status }: { status: LayoutSlotStatus }) {
   const { t } = useI18n();
-  const chip = "inline-flex h-5 shrink-0 items-center gap-1 self-center whitespace-nowrap rounded-full text-[11px] font-semibold";
-  if (status.status === "checking") return <span className={`${chip} bg-sunken px-2 text-muted`}>{t("layoutChecking")}</span>;
-  if (status.status === "failed") return <span className={`${chip} bg-warn-soft pe-2 ps-1.5 text-warn`}><AlertIcon size={10} strokeWidth={3} />{t("layoutNotChecked")}</span>;
-  if (status.count === 0) return <span className={`${chip} bg-accent-soft pe-2 ps-1.5 text-accent-strong`}><CheckIcon size={10} strokeWidth={3.2} />{t("layoutFits")}</span>;
+  const problem = status.status === "done" && status.count > 0;
+  const text = status.status === "checking" ? t("layoutChecking") : status.status === "failed" ? t("layoutNotChecked")
+    : status.count === 0 ? t("layoutFits") : status.count === 1 ? t("layoutProblemOne") : t("layoutProblemMany", { count: status.count });
   return (
-    <span className={`${chip} bg-red-500/10 pe-2 ps-1.5 text-danger`}>
-      <AlertIcon size={10} strokeWidth={3} />{status.count === 1 ? t("layoutProblemOne") : t("layoutProblemMany", { count: status.count })}
+    <span data-layout-chip className={cx("flex w-[22px] items-center gap-1 whitespace-nowrap rounded-[7px] bg-surface pt-2 pb-2 font-condensed text-[12.5px] font-semibold leading-[22px] [writing-mode:vertical-rl]", problem ? "text-danger" : status.status === "failed" ? "text-warn" : "text-ink")}>
+      {status.status !== "checking" && (problem || status.status === "failed" ? <AlertIcon size={12} strokeWidth={2.6} /> : <CheckIcon size={12} strokeWidth={3} />)}{text}
     </span>
   );
 }
@@ -1337,13 +1357,13 @@ function MenuItem({ label, hint, onClick, disabled = false, checked, testId, chi
       aria-checked={checked}
       disabled={disabled}
       onClick={event => { event.stopPropagation(); onClick(); }}
-      className={`flex w-full gap-2.5 rounded-[10px] px-2.5 text-start text-[13px] text-ink hover:bg-sunken focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${hint ? "items-start py-2" : "h-9 items-center font-medium"}`}
+      className={`flex w-full gap-2.5 rounded-xl px-2.5 text-start text-[14.5px] text-ink hover:bg-press focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40 ${hint ? "items-start py-2" : "h-9 items-center font-medium"}`}
     >
       <span className={`grid w-4 shrink-0 place-items-center text-ink-2 ${hint ? "mt-px" : ""}`}>{children}</span>
       {hint ? (
         <span className="grid min-w-0 gap-px">
           <span className="font-semibold">{label}</span>
-          <span className="text-[11.5px] leading-snug text-muted">{hint}</span>
+          <span className="text-[13px] leading-snug text-muted">{hint}</span>
         </span>
       ) : <span className="min-w-0 truncate">{label}</span>}
       {checked && <CheckIcon size={13} strokeWidth={3} className="ms-auto mt-0.5 shrink-0 text-accent" />}

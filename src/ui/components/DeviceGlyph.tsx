@@ -49,3 +49,13 @@ export function DeviceGlyph({ kind, small = false, className }: { kind: GlyphKin
     />
   );
 }
+
+/** A device's outline for the controls: the same drawing on every system. */
+export function DeviceSilhouette({ kind }: { kind: GlyphKind }) {
+  const line = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" } as const;
+  if (kind === "laptop") return <svg width="26" height="18" viewBox="0 0 26 18" aria-hidden="true" {...line}><rect x="3" y="1" width="20" height="13" rx="2" /><path d="M1 16.5h24" /></svg>;
+  if (kind === "desktop" || kind === "tv") return <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden="true" {...line}><rect x="2" y="1" width="22" height="13" rx="2" /><path d="M13 14v4M8.5 18.5h9" /></svg>;
+  if (kind === "watch") return <svg width="18" height="24" viewBox="0 0 18 24" aria-hidden="true" {...line}><rect x="2" y="5" width="14" height="14" rx="4" /><path d="M5 5V1h8v4M5 19v4h8v-4" /></svg>;
+  if (kind === "tablet") return <svg width="18" height="22" viewBox="0 0 18 22" aria-hidden="true" {...line}><rect x="1" y="1" width="16" height="20" rx="3" /></svg>;
+  return <svg width="14" height="24" viewBox="0 0 14 24" aria-hidden="true" {...line} strokeDasharray={kind === "custom" ? "3 3.5" : undefined}><rect x="1" y="1" width="12" height="22" rx="3" /></svg>;
+}

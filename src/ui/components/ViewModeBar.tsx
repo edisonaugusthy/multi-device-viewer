@@ -1,12 +1,12 @@
 import { useI18n } from "../../app/i18n";
-import { ChevronLeftIcon, ChevronRightIcon, MinusIcon, PlusIcon } from "../icons";
-import { Kbd, barDivider, barPill, cx, focusRing } from "./ui";
+import { ChevronLeftIcon, ChevronRightIcon, EyeIcon, GridIcon, MinusIcon, PlusIcon } from "../icons";
+import { barButton, barDivider, barIcon, cx } from "./ui";
 
-// Focus mode keeps only the devices on screen. Its controls appear while the
-// pointer is over a device or near the bottom edge (or keyboard focus is
-// inside), so Exit is always one glance away, and linger before fading. The
-// device hover comes from the screen that renders this bar: its container is
-// the named group "focusmode".
+/**
+ * Hiding the controls leaves the devices, their names and one small button in
+ * the corner. It brings the controls back; resting on it, or reaching it with
+ * the keyboard, also offers one device or all, stepping and zoom.
+ */
 export function ViewModeBar({ single, position, canStep, onShowAll, onShowOne, onPrevious, onNext, onExit, showModes = true, zoomLabel, onZoomOut, onZoomIn, onZoomReset }: {
   showModes?: boolean;
   zoomLabel?: string;
@@ -24,75 +24,27 @@ export function ViewModeBar({ single, position, canStep, onShowAll, onShowOne, o
 }) {
   const { t } = useI18n();
   return (
-    <div className="group/viewbar absolute inset-x-0 bottom-0 z-40 flex h-[120px] items-end justify-center pb-[18px]">
-      <span aria-hidden="true" className={cx("absolute bottom-[18px] h-[5px] w-11 rounded-full bg-grip transition-opacity duration-300 group-has-[:focus-visible]/viewbar:opacity-0 group-hover/viewbar:opacity-0", "group-has-[[data-device-capture]:hover]/focusmode:opacity-0")} />
-      <div
-        role="toolbar"
-        aria-label={t("viewModeControls")}
-        className={cx(
-          barPill, "whitespace-nowrap",
-          // Hidden: wait 1.5 s after the pointer leaves, then fade slowly, so
-          // there is time to reach the bar. It stays clickable and focusable
-          // throughout; its hover zone reveals it before any click lands.
-          "translate-y-2 opacity-0 transition-[opacity,translate] delay-[1500ms] duration-500",
-          "group-hover/viewbar:translate-y-0 group-hover/viewbar:opacity-100 group-hover/viewbar:delay-0 group-hover/viewbar:duration-200",
-          "group-has-[:focus-visible]/viewbar:translate-y-0 group-has-[:focus-visible]/viewbar:opacity-100 group-has-[:focus-visible]/viewbar:delay-0 group-has-[:focus-visible]/viewbar:duration-200",
-          "group-has-[[data-device-capture]:hover]/focusmode:translate-y-0 group-has-[[data-device-capture]:hover]/focusmode:opacity-100 group-has-[[data-device-capture]:hover]/focusmode:delay-0 group-has-[[data-device-capture]:hover]/focusmode:duration-200",
+    <div role="toolbar" aria-label={t("viewModeControls")} data-view-mode-bar
+      className="group/viewbar mdv-glass absolute bottom-1.5 start-1.5 z-50 flex max-w-[calc(100%-12px)] items-center rounded-2xl p-0.5 text-ink">
+      <button type="button" data-exit-view-only aria-label={t("showControls")} aria-keyshortcuts="Escape" title={t("showControls")} onClick={onExit} className={barIcon}><EyeIcon size={19} /></button>
+      <div className="hidden min-w-0 items-center gap-0.5 overflow-x-auto ps-0.5 [scrollbar-width:none] group-hover/viewbar:flex group-has-[:focus-visible]/viewbar:flex">
+        {showModes && (
+          <button type="button" aria-pressed={single} onClick={single ? onShowAll : onShowOne} className={barButton}>
+            {single && <GridIcon size={16} />}{t(single ? "viewAll" : "viewOne")}
+          </button>
         )}
-      >
-        {showModes && <div role="group" aria-label={t("show")} className="flex rounded-full bg-sunken p-[3px]">
-          <ModeButton pressed={!single} onClick={onShowAll} label={t("viewAll")} icon={<AllGlyph />} />
-          <ModeButton pressed={single} onClick={onShowOne} label={t("viewOne")} icon={<OneGlyph />} />
-        </div>}
         {single && canStep && <>
-          <button type="button" onClick={onPrevious} aria-label={t("previousDevice")} title={t("previousDevice")} className={cx("grid h-[34px] w-[30px] place-items-center rounded-full text-ink hover:bg-sunken", focusRing)}>
-            <ChevronLeftIcon size={15} />
-          </button>
-          <span className="min-w-[34px] text-center font-mono text-xs text-ink-2">{position}</span>
-          <button type="button" onClick={onNext} aria-label={t("nextDevice")} title={t("nextDevice")} className={cx("grid h-[34px] w-[30px] place-items-center rounded-full text-ink hover:bg-sunken", focusRing)}>
-            <ChevronRightIcon size={15} />
-          </button>
+          <button type="button" onClick={onPrevious} aria-label={t("previousDevice")} title={t("previousDevice")} className={barIcon}><ChevronLeftIcon size={17} className="rtl:rotate-180" /></button>
+          <span dir="ltr" className="min-w-9 text-center font-condensed text-sm font-[650] tabular-nums">{position}</span>
+          <button type="button" onClick={onNext} aria-label={t("nextDevice")} title={t("nextDevice")} className={barIcon}><ChevronRightIcon size={17} className="rtl:rotate-180" /></button>
         </>}
         {single && onZoomOut && onZoomIn && <>
           <span aria-hidden="true" className={barDivider} />
-          <button type="button" onClick={onZoomOut} aria-label={t("zoomOut")} title={t("zoomOut")} className={cx("grid size-[30px] place-items-center rounded-full text-ink hover:bg-sunken", focusRing)}>
-            <MinusIcon size={14} />
-          </button>
-          <button type="button" onClick={onZoomReset} title={t("resetFit")} className={cx("h-7 min-w-12 rounded-full bg-sunken px-1 font-mono text-xs text-ink", focusRing)}>{zoomLabel}</button>
-          <button type="button" onClick={onZoomIn} aria-label={t("zoomIn")} title={t("zoomIn")} className={cx("grid size-[30px] place-items-center rounded-full text-ink hover:bg-sunken", focusRing)}>
-            <PlusIcon size={14} strokeWidth={2.4} />
-          </button>
-          <span aria-hidden="true" className={barDivider} />
+          <button type="button" onClick={onZoomOut} aria-label={t("zoomOut")} title={t("zoomOut")} className={barIcon}><MinusIcon size={17} strokeWidth={2} /></button>
+          <button type="button" onClick={onZoomReset} title={t("resetFit")} className={cx(barButton, "min-w-12 justify-center px-1 font-condensed tabular-nums")}>{zoomLabel}</button>
+          <button type="button" onClick={onZoomIn} aria-label={t("zoomIn")} title={t("zoomIn")} className={barIcon}><PlusIcon size={17} strokeWidth={2} /></button>
         </>}
-        <button type="button" data-exit-view-only onClick={onExit} className={cx("ms-0.5 flex h-[34px] items-center gap-2 rounded-full bg-primary pe-2 ps-3 text-[13px] font-semibold text-on-primary", focusRing)}>
-          {t("exit")}<Kbd>Esc</Kbd>
-        </button>
       </div>
     </div>
-  );
-}
-
-function ModeButton({ pressed, onClick, label, icon }: { pressed: boolean; onClick: () => void; label: string; icon: React.ReactNode }) {
-  return (
-    <button type="button" aria-pressed={pressed} onClick={onClick}
-      className={cx("flex h-7 items-center gap-1.5 rounded-full px-3 text-[12.5px] font-semibold", pressed ? "bg-primary text-on-primary" : "text-ink", focusRing)}>
-      {icon}{label}
-    </button>
-  );
-}
-
-function AllGlyph() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="2" y="6" width="5" height="12" rx="1.5" /><rect x="9" y="4" width="6" height="14" rx="1.5" /><rect x="17" y="8" width="5" height="10" rx="1.5" />
-    </svg>
-  );
-}
-
-function OneGlyph() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <rect x="7" y="3" width="10" height="18" rx="2" />
-    </svg>
   );
 }

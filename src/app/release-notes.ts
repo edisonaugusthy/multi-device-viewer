@@ -31,7 +31,7 @@ export const LAST_SEEN_TOUR_KEY = "mdvLastSeenTour";
 // Raise this when the feature tour gains steps that existing users should see.
 // Updated users see the steps added since their last tour once, right after
 // the release notes; a fresh install sees every step.
-export const FEATURE_TOUR_REVISION = "0.5.2.1";
+export const FEATURE_TOUR_REVISION = "0.5.4.1";
 
 // A release with no announcement has no update badge or What's new dialog.
 export const CURRENT_RELEASE_NOTES: VersionReleaseNotes | null = null;

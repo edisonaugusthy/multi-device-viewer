@@ -146,7 +146,7 @@ export function SimulatorProvider({ children }: { children: ReactNode }) {
         setActiveSlotId(session.activeSlotId || nextSlots[0]?.id || slots[0].id);
         setDisplay((current) => displayUpdatedBeforeHydrationRef.current
           ? current
-          : { ...startupDisplay, ...session.display });
+          : { ...startupDisplay, ...session.display, ...(session.display.theme === "system" ? { darkMode: startupDisplay.darkMode } : {}) });
       }
       if (launchTabId !== null) {
         setSourceTabId(launchTabId);
@@ -159,7 +159,7 @@ export function SimulatorProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const syncColorScheme = (event: MediaQueryListEvent) => {
-      setDisplay((current) => ({ ...current, darkMode: event.matches }));
+      setDisplay((current) => current.theme === "light" || current.theme === "dark" ? current : { ...current, darkMode: event.matches });
     };
     media.addEventListener("change", syncColorScheme);
     return () => media.removeEventListener("change", syncColorScheme);

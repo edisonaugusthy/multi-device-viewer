@@ -1,6 +1,8 @@
 import {
   cloneElement,
+  createContext,
   forwardRef,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -13,7 +15,7 @@ import {
   type RefObject,
 } from "react";
 import { getViewerEventTarget } from "../../app/viewer-context";
-import { CheckIcon, ChevronDownIcon } from "../icons";
+import { CheckIcon, ChevronDownIcon, CloseIcon } from "../icons";
 
 export function cx(...classes: Array<string | false | null | undefined>) {
   return classes.filter(Boolean).join(" ");
@@ -22,15 +24,17 @@ export function cx(...classes: Array<string | false | null | undefined>) {
 export const focusRing = "outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-1 focus-visible:ring-offset-surface";
 
 export type TooltipAlign = "start" | "center" | "end";
-export type TooltipSide = "top" | "bottom";
+export type TooltipSide = "top" | "bottom" | "end";
 
-// A short explanation under (or, for controls near the bottom edge, above) a
-// control. It appears after a pause on hover or at once on keyboard focus,
+// A short explanation under a control (above it near the bottom edge, or after
+// it in a vertical strip). It appears after a pause on hover or at once on keyboard focus,
 // never takes pointer events, hides when the control is pressed, and stays
 // hidden while the control's own popover is open, or while `quiet` (another
 // menu is open nearby and a tooltip would land on it).
-export function Tooltip({ title, description, align = "center", side = "bottom", quiet = false, children }: {
+export function Tooltip({ title, hint, description, align = "center", side = "bottom", quiet = false, children }: {
   title: string;
+  /** The key that does the same. */
+  hint?: string;
   description?: string;
   align?: TooltipAlign;
   side?: TooltipSide;
@@ -72,14 +76,14 @@ export function Tooltip({ title, description, align = "center", side = "bottom",
       <span
         role="tooltip"
         className={cx(
-          "pointer-events-none absolute z-[70] w-max max-w-64 rounded-lg bg-primary px-2.5 py-1.5 text-start text-on-primary shadow-popover transition-opacity duration-150",
-          side === "top" ? "bottom-full mb-2" : "top-full mt-2",
-          align === "start" ? "start-0" : align === "end" ? "end-0" : "left-1/2 -translate-x-1/2",
+          "mdv-panel pointer-events-none absolute z-[70] w-max max-w-64 rounded-[10px] px-3 py-[7px] text-start text-ink transition-opacity duration-150",
+          side === "end" ? "start-full top-1/2 ms-2.5 -translate-y-1/2" : side === "top" ? "bottom-full mb-2" : "top-full mt-2",
+          side === "end" ? "" : align === "start" ? "start-0" : align === "end" ? "end-0" : "left-1/2 -translate-x-1/2",
           open ? "visible opacity-100" : "invisible opacity-0",
         )}
       >
-        <span className="block text-xs font-semibold">{title}</span>
-        {description && <span id={descriptionId} className="mt-0.5 block whitespace-normal text-xs leading-snug opacity-80">{description}</span>}
+        <span className="flex gap-2.5 text-sm font-semibold leading-[18px]">{title}{hint && <span className="font-medium text-muted">{hint}</span>}</span>
+        {description && <span id={descriptionId} className="mt-0.5 block whitespace-normal text-[13px] leading-snug text-muted">{description}</span>}
       </span>
     </span>
   );
@@ -105,12 +109,12 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTM
       title={tooltip === undefined ? label : undefined}
       aria-pressed={pressed}
       className={cx(
-        "grid shrink-0 place-items-center rounded-full border transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-        size === "sm" ? "size-7" : "size-[34px]",
+        "grid shrink-0 place-items-center rounded-xl border transition-colors disabled:cursor-not-allowed disabled:opacity-40",
+        size === "sm" ? "size-8" : "size-9",
         tone === "primary" && "border-transparent bg-primary text-on-primary hover:opacity-90",
         tone === "danger" && "border-transparent text-danger hover:bg-danger/10",
         tone === "outline" && "border-transparent bg-sunken text-ink hover:bg-line-soft",
-        tone === "ghost" && (pressed ? "border-transparent bg-sunken text-ink" : "border-transparent text-ink hover:bg-sunken"),
+        tone === "ghost" && (pressed ? "border-transparent bg-sunken text-ink" : "border-transparent text-ink hover:bg-press"),
         focusRing,
         className,
       )}
@@ -131,7 +135,7 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
   className?: string;
 }) {
   return (
-    <div role="group" aria-label={label} className={cx("flex shrink-0 rounded-full bg-sunken p-[3px]", className)}>
+    <div role="group" aria-label={label} className={cx("flex shrink-0 rounded-[14px] bg-press p-[3px]", className)}>
       {options.map(option => {
         const active = option.value === value;
         const button = (
@@ -142,9 +146,9 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
             title={option.tooltip === undefined ? option.title : undefined}
             onClick={() => onChange(option.value)}
             className={cx(
-              "flex items-center gap-1.5 whitespace-nowrap rounded-full font-semibold text-ink transition-colors",
-              size === "sm" ? "h-6 px-2 text-xs" : "h-7 px-2.5 text-[12.5px]",
-              active ? "bg-primary text-on-primary" : "text-ink-2 hover:text-ink",
+              "flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-[11px] font-[650] transition-colors",
+              size === "sm" ? "h-[30px] px-2.5 text-[13.5px]" : "h-9 px-3 text-[15px]",
+              active ? "bg-thumb text-on-tape shadow-[0_1px_3px_rgb(18_36_42/0.2)]" : "text-ink",
               focusRing,
             )}
           >
@@ -161,12 +165,14 @@ export function Segmented<T extends string>({ label, value, options, onChange, s
 
 // A compact single-choice menu styled like the rest of the viewer. Escape
 // closes only the list, so it can live inside another popover.
-export function Dropdown<T extends string>({ label, value, options, onChange, className }: {
+export function Dropdown<T extends string>({ label, value, options, onChange, className, up = false }: {
   label: string;
   value: T;
   options: Array<{ value: T; label: string }>;
   onChange: (value: T) => void;
   className?: string;
+  /** Opens the list above the button, near the bottom of a panel that scrolls. */
+  up?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -237,13 +243,12 @@ export function Dropdown<T extends string>({ label, value, options, onChange, cl
           if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); show(); }
         }}
         className={cx(
-          "flex h-[34px] items-center gap-1.5 whitespace-nowrap rounded-lg border ps-2.5 pe-2 text-[12.5px] font-semibold text-ink transition-colors",
-          open ? "border-ink bg-sunken" : "border-line bg-surface hover:bg-sunken",
+          "flex h-9 w-full min-w-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-press ps-3 pe-2.5 text-[14.5px] font-semibold text-ink",
           focusRing,
         )}
       >
-        {options[selectedIndex]?.label}
-        <ChevronDownIcon size={14} className={cx("text-ink-2 transition-transform", open && "rotate-180")} />
+        <span className="min-w-0 truncate">{options[selectedIndex]?.label}</span>
+        <ChevronDownIcon size={14} className={cx("shrink-0 text-ink-2 transition-transform", open && "rotate-180")} />
       </button>
       {open && (
         <ul
@@ -254,7 +259,7 @@ export function Dropdown<T extends string>({ label, value, options, onChange, cl
           tabIndex={-1}
           aria-activedescendant={`${listId}-${active}`}
           onKeyDown={onListKeyDown}
-          className="absolute end-0 top-full z-20 mt-1 max-h-72 w-max min-w-full overflow-y-auto rounded-xl bg-surface p-1 shadow-popover outline-none"
+          className={cx("absolute end-0 z-20 max-h-52 w-max min-w-full overflow-y-auto rounded-2xl bg-surface p-1 shadow-popover outline-none", up ? "bottom-full mb-1" : "top-full mt-1")}
         >
           {options.map((option, index) => {
             const selected = option.value === value;
@@ -268,8 +273,8 @@ export function Dropdown<T extends string>({ label, value, options, onChange, cl
                 onPointerMove={() => setActive(index)}
                 onClick={() => choose(index)}
                 className={cx(
-                  "flex h-8 cursor-pointer items-center gap-2 rounded-[7px] pe-3 ps-2 text-[13px]",
-                  index === active ? "bg-sunken" : "",
+                  "flex h-9 cursor-pointer items-center gap-2 rounded-xl pe-3 ps-2 text-[14.5px]",
+                  index === active ? "bg-press" : "",
                   selected ? "font-semibold text-ink" : "font-medium text-ink-2",
                 )}
               >
@@ -299,16 +304,16 @@ export function Switch({ checked, onChange, label, size = "md" }: {
       onClick={() => onChange(!checked)}
       className={cx(
         "relative shrink-0 rounded-full transition-colors",
-        size === "sm" ? "h-4 w-7" : "h-[22px] w-9",
-        checked ? "bg-primary" : "bg-faint/50",
+        size === "sm" ? "h-5 w-8" : "h-[26px] w-[42px]",
+        checked ? "bg-primary" : "bg-press",
         focusRing,
       )}
     >
       <span className={cx(
-        "absolute top-0.5 rounded-full shadow-lift transition-[inset-inline-start]",
-        checked ? "bg-surface" : "bg-white",
-        size === "sm" ? "size-3" : "size-[18px]",
-        checked ? (size === "sm" ? "start-[14px]" : "start-[16px]") : "start-0.5",
+        "absolute top-[3px] rounded-full transition-[inset-inline-start] motion-reduce:transition-none",
+        checked ? "bg-on-primary" : "bg-ink",
+        size === "sm" ? "size-3.5" : "size-5",
+        checked ? (size === "sm" ? "start-[15px]" : "start-[19px]") : "start-[3px]",
       )} />
     </button>
   );
@@ -319,30 +324,43 @@ export function Kbd({ children }: { children: ReactNode }) {
 }
 
 export function SectionLabel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cx("text-[11px] font-bold uppercase tracking-[0.06em] text-faint", className)}>{children}</div>;
+  return <div className={cx("text-[13.5px] font-semibold text-muted", className)}>{children}</div>;
 }
 
-/** The bar look, shared by the top bar and the headers of compare, All devices and the editor. */
-const barEdge = "shadow-[0_0_0_1px_var(--color-line-soft),0_10px_28px_rgb(20_23_26/0.08)] dark:shadow-[0_0_0_1px_var(--color-line),0_10px_28px_rgb(0_0_0/0.4)]";
 /** A row of bar pieces floating above the content. */
-export const barRow = "relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-2 px-3 pb-2 pt-4";
-/** A light pill holding controls. */
-export const barPill = cx("flex h-11 max-w-full shrink-0 items-center gap-1 rounded-full bg-surface px-[5px] text-ink", barEdge);
-/** A labelled control inside a bar pill; add `barOn` or `barOff`. */
-export const barButton = cx("flex h-[34px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold disabled:opacity-40", focusRing);
+export const barRow = "relative z-30 flex shrink-0 flex-wrap items-center justify-center gap-2 px-3 pb-2 pt-2.5";
+/** A glass strip holding controls. */
+export const barPill = "mdv-glass flex h-11 max-w-full shrink-0 items-center gap-0.5 rounded-[18px] p-1 text-ink";
+/** A labelled control inside a bar; add `barOn` or `barOff`. */
+export const barButton = cx("flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[14px] px-3 text-[14.5px] font-semibold disabled:opacity-40", focusRing);
 export const barOn = "bg-primary text-on-primary hover:opacity-90";
-export const barOff = "text-ink hover:bg-sunken";
+export const barOff = "text-ink hover:bg-press";
 export const barDivider = "mx-1 h-5 w-px shrink-0 bg-line-soft";
-/** A pill button standing on its own, like the way back. */
-export const barChip = cx("flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-surface pe-4 ps-3 text-[13px] font-semibold text-ink hover:bg-sunken", barEdge, focusRing);
-/** The round close button at the end of a bar row. */
-export const barClose = cx("grid size-11 shrink-0 place-items-center rounded-full bg-surface text-ink-2 hover:text-ink", barEdge, focusRing);
-/** A quiet secondary button: a soft grey pill. */
-export const softButton = cx("inline-flex h-8 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-sunken px-3 text-[12.5px] font-semibold text-ink hover:bg-line-soft disabled:opacity-50", focusRing);
+/** An icon control inside a bar. */
+export const barIcon = cx("relative grid size-9 shrink-0 place-items-center rounded-[14px] text-ink hover:bg-press disabled:opacity-40", focusRing);
+/** A button standing on its own, like the way back. */
+export const barChip = cx("mdv-glass flex h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[18px] pe-4 ps-3 text-[14.5px] font-semibold text-ink", focusRing);
+/** The close button at the end of a bar row. */
+export const barClose = cx("mdv-glass grid size-11 shrink-0 place-items-center rounded-[18px] text-ink", focusRing);
+/** A quiet secondary button. */
+export const softButton = cx("inline-flex h-9 shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-xl bg-press px-[13px] text-[15px] font-[650] text-ink hover:bg-line-soft disabled:opacity-50", focusRing);
+/** The one button that moves the work on. */
+export const primaryButton = cx("inline-flex h-9 shrink-0 items-center justify-center gap-[7px] whitespace-nowrap rounded-xl bg-primary px-[13px] text-[15px] font-[650] text-on-primary hover:opacity-90 disabled:opacity-50", focusRing);
 /** A one-line text field. */
-export const softField = "rounded-full bg-sunken px-3 text-[13px] text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-line";
+export const softField = "rounded-xl bg-press px-3 text-[15px] text-ink outline-none placeholder:text-muted focus:ring-2 focus:ring-line";
 
-export const popoverPanel = "z-[60] flex flex-col overflow-hidden rounded-2xl bg-surface text-ink shadow-popover";
+export const popoverPanel = "mdv-panel z-[60] flex flex-col overflow-hidden rounded-[20px] text-ink";
+
+/** A panel's name, its main action and the way out. */
+export function PanelHeader({ title, titleId, closeLabel, onClose, children }: { title: ReactNode; titleId?: string; closeLabel: string; onClose: () => void; children?: ReactNode }) {
+  return (
+    <div className="flex shrink-0 items-center gap-1 pb-1.5 pe-2.5 ps-[18px] pt-2.5">
+      <h2 id={titleId} className="min-w-0 flex-1 truncate text-lg font-bold leading-9">{title}</h2>
+      {children}
+      <button type="button" onClick={onClose} aria-label={closeLabel} title={closeLabel} className={barIcon}><CloseIcon size={19} /></button>
+    </div>
+  );
+}
 
 // Closes a popover on Escape or on a pointer press outside every given element.
 export function useDismiss(open: boolean, refs: Array<RefObject<HTMLElement | null>>, onDismiss: () => void) {
@@ -369,20 +387,13 @@ export function useDismiss(open: boolean, refs: Array<RefObject<HTMLElement | nu
   }, [open, onDismiss, ...refs]);
 }
 
-// Reports the pointer entering and leaving a popover rendered elsewhere in the
-// tree (a dock menu), and any press or key inside it, without adding a box.
-export function HoverZone({ onEnter, onLeave, onUse, children }: {
-  onEnter: () => void;
-  onLeave: () => void;
-  onUse: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="contents" onPointerEnter={onEnter} onPointerLeave={onLeave} onPointerDownCapture={onUse} onKeyDownCapture={onUse}>
-      {children}
-    </div>
-  );
-}
+export interface PanelSlot { top: number; left: number; width: number; height: number }
+
+/** Where the workspace has room for a panel, in window coordinates. Without one, a popover opens at its control. */
+export const PanelSlotContext = createContext<PanelSlot | null>(null);
+
+/** A docked panel fills a slot of ordinary height; in a tall one it is as high as its content. */
+export const slotStyle = (slot: PanelSlot, fill = false): AnchoredPosition => ({ top: slot.top, left: slot.left, width: slot.width, maxHeight: slot.height, height: fill || slot.height <= 480 ? slot.height : undefined });
 
 export interface AnchoredPosition {
   top: number;
@@ -391,6 +402,7 @@ export interface AnchoredPosition {
   left: number;
   width: number;
   maxHeight: number;
+  height?: number;
 }
 
 // Places a fixed popover next to its anchor and keeps it inside the window:
@@ -399,9 +411,10 @@ export interface AnchoredPosition {
 const MENU_GAP = 12;
 
 export function useAnchoredPosition(anchorRef: RefObject<HTMLElement | null>, open: boolean, preferredWidth: number, align: "start" | "end" | "center" = "start", maxHeightLimit = 680) {
+  const slot = useContext(PanelSlotContext);
   const [position, setPosition] = useState<AnchoredPosition>({ top: 56, left: 8, width: preferredWidth, maxHeight: maxHeightLimit });
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || slot) return;
     const update = () => {
       const anchor = anchorRef.current?.getBoundingClientRect();
       const viewportWidth = window.innerWidth;
@@ -434,11 +447,11 @@ export function useAnchoredPosition(anchorRef: RefObject<HTMLElement | null>, op
     let live = true;
     void document.fonts?.ready.then(() => { if (live) update(); });
     return () => { live = false; window.removeEventListener("resize", update); observer?.disconnect(); };
-  }, [anchorRef, open, preferredWidth, align, maxHeightLimit]);
-  return position;
+  }, [anchorRef, open, preferredWidth, align, maxHeightLimit, slot]);
+  return slot ? slotStyle(slot) : position;
 }
 
 export function positionStyle(position: AnchoredPosition) {
   const vertical = position.bottom === undefined ? { top: position.top } : { bottom: position.bottom };
-  return { ...vertical, left: position.left, width: position.width, maxHeight: position.maxHeight };
+  return { ...vertical, left: position.left, width: position.width, maxHeight: position.maxHeight, height: position.height };
 }

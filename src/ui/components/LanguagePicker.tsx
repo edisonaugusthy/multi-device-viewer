@@ -46,7 +46,7 @@ export function LanguagePicker({ deviceName, language, sendDensity, density, onL
   return (
     <div role="dialog" aria-label={t("languageFor", { name: deviceName })} data-language-picker
       onKeyDown={event => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}
-      className="absolute start-1/2 top-full z-[60] mt-3 flex w-[320px] -translate-x-1/2 flex-col whitespace-normal rounded-2xl bg-surface text-ink shadow-popover rtl:translate-x-1/2">
+      className="mdv-panel flex w-[320px] flex-col whitespace-normal rounded-[20px] text-ink">
       <div className="flex h-10 items-center pe-1.5 ps-4">
         <span className="flex-1 truncate text-[13px] font-semibold">{t("languageOnDevice", { name: deviceName })}</span>
         <button type="button" onClick={onClose} aria-label={t("close")} className={cx("grid size-7 place-items-center rounded-full text-ink-2 hover:bg-sunken", focusRing)}><CloseIcon size={13} strokeWidth={2.4} /></button>
@@ -60,7 +60,7 @@ export function LanguagePicker({ deviceName, language, sendDensity, density, onL
         {!query && option(null, t("sameAsBrowser"))}
         {shown.map(([code, name]) => option(code, name))}
       </div>
-      <div className="grid gap-2 rounded-b-2xl border-t border-line-soft bg-surface-2 px-4 py-2.5">
+      <div className="grid gap-2 border-t border-line-soft px-4 py-2.5">
         <label className="flex items-center justify-between gap-3 text-xs font-semibold">
           {density ? t("languageSendDensity", { density: String(density) }) : t("languageSendDensityPlain")}
           <Switch size="sm" checked={sendDensity} onChange={onDensity} label={t("languageSendDensityPlain")} />

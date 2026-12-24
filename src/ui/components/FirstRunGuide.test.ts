@@ -8,31 +8,31 @@ import {
 } from "./first-run-tour";
 
 describe("first-run feature tour", () => {
-  it("covers the workspace toolbar and the two device placement buttons", () => {
+  it("covers the workspace controls and the two device placement buttons", () => {
     expect(FIRST_RUN_TOUR_STEPS.map((step) => step.target)).toEqual([
       '[data-tour="views"]',
+      '[data-tour="all-devices"]',
       '[data-tour="sync"]',
       '[data-tour="screenshot"]',
       '[data-tour="design"]',
       '[data-tour="issues"]',
       '[data-testid="float-button"]',
       '[data-testid="pop-out-button"]',
-      "[data-open-floating]",
       "[data-view-only-toggle]",
       '[data-tour="add-viewport"]',
       '[data-tour="device-controls"]',
       '[data-tour="device-controls"] [data-device-menu-toggle]',
     ]);
     expect(FIRST_RUN_TOUR_STEPS.map((step) => englishCatalog[step.title])).toEqual([
-      "Workspace, One and All",
-      "Sync between devices",
+      "Your devices",
+      "All devices",
+      "Sync scrolling and pages",
       "Capture",
-      "Compare with design",
+      "Compare with a design",
       "Issues",
       "Pop Out",
       "Picture-in-Picture",
-      "Open floating preview",
-      "Focus mode",
+      "Hide controls",
       "Add device",
       "Move and change devices",
       "Before & after",
@@ -43,17 +43,18 @@ describe("first-run feature tour", () => {
   });
 
   it("shows an updated user only the steps added since their last tour", () => {
+    const layoutSteps = ["tourViewsTitle", "allDevices", "tourMoveTitle"];
     const windowSteps = ["popOutTitle", "pictureInPictureTitle"];
-    const since04 = ["tourViewsTitle", "captureMenu", "compareWithDesign", "issues", ...windowSteps, "openFloatingPreview", "tourMoveTitle"];
+    const since04 = ["tourViewsTitle", "allDevices", "captureMenu", "compareWithDesign", "issues", ...windowSteps, "tourMoveTitle"];
     expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.4.0").map(step => step.title)).toEqual(since04);
     // Saw the 0.3.0 tour: Before & after is new too.
     expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.3.0").map(step => step.title)).toEqual([...since04, "visualChecks"]);
-    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.1").map(step => step.title)).toEqual([...windowSteps, "openFloatingPreview"]);
-    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.2").map(step => step.title)).toEqual(windowSteps);
+    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.2").map(step => step.title)).toEqual(["tourViewsTitle", "allDevices", ...windowSteps, "tourMoveTitle"]);
+    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.2.1").map(step => step.title)).toEqual(layoutSteps);
     // Never saw a tour, or a fresh install: every step.
     expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, null)).toHaveLength(FIRST_RUN_TOUR_STEPS.length);
     // Nothing newer than the tour already seen falls back to the whole tour, for a manual replay.
-    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.2.1")).toHaveLength(FIRST_RUN_TOUR_STEPS.length);
+    expect(tourStepsSince(FIRST_RUN_TOUR_STEPS, "0.5.4.1")).toHaveLength(FIRST_RUN_TOUR_STEPS.length);
   });
 
   it("puts the card below a button in the top bar, so the bar stays visible", () => {

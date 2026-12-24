@@ -13,48 +13,42 @@ import type { Device } from "../../domain/device/device.types";
 import { clampZoom, nextZoom } from "../../domain/simulator/simulator-service";
 import type { DisplaySettings, PreviewSlot } from "../../domain/simulator/simulator.types";
 import {
+  BackIcon,
   CameraIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CloseIcon,
+  EyeIcon,
+  LinkIcon,
   MinusIcon,
   MoreIcon,
+  NavigationSyncIcon,
   OpenInTabIcon,
+  PauseIcon,
+  PlayIcon,
   PlusIcon,
   ReloadIcon,
   RotateIcon,
+  ScrollSyncIcon,
+  SettingsIcon,
 } from "../icons";
 import { BrowserAppearanceSettings } from "./BrowserAppearanceSettings";
-import type { GalleryBar } from "./WorkspaceDock";
+import { BAR_HEIGHT, SyncRow } from "./WorkspaceRail";
 import { estimateDeviceFrameSize } from "./DeviceFrame";
+import { DeviceTab } from "./DeviceTools";
 import { PreviewCard, shortName } from "./PreviewCard";
-import { barButton, barOff, barOn, cx, focusRing, IconButton } from "./ui";
+import { barIcon, cx, Dropdown, focusRing, IconButton, primaryButton, Segmented, useDismiss } from "./ui";
 import { ViewModeBar } from "./ViewModeBar";
 import { useVisualRegression } from "../hooks/useVisualRegression";
 import { readStore, writeStore } from "../../infrastructure/storage/local-store";
 
 type GalleryLoadingMode = "fast" | "gentle";
 const POPUP_SLOT_ID = "gallery-popup";
-// Gallery cards: the tallest preview area (as tall as the visible gallery
-// allows, within these bounds; watches stay smaller), and the name underneath.
-const GALLERY_PREVIEW_MIN = 360;
-const GALLERY_PREVIEW_MAX = 760;
-const GALLERY_WATCH_SHARE = 0.8;
-// Few enough devices to a row that each page can be read: the wider the
-// screen, the fewer to a row. Narrower galleries step down from these.
-const GRID_COLUMNS: Record<DeviceGalleryGroupId, string> = {
-  ios: "grid-cols-1 @min-[480px]/gallery:grid-cols-2 @min-[880px]/gallery:grid-cols-3 @min-[1280px]/gallery:grid-cols-4",
-  android: "grid-cols-1 @min-[480px]/gallery:grid-cols-2 @min-[880px]/gallery:grid-cols-3 @min-[1280px]/gallery:grid-cols-4",
-  phone: "grid-cols-1 @min-[480px]/gallery:grid-cols-2 @min-[880px]/gallery:grid-cols-3 @min-[1280px]/gallery:grid-cols-4",
-  tablet: "grid-cols-1 @min-[600px]/gallery:grid-cols-2 @min-[1040px]/gallery:grid-cols-3",
-  custom: "grid-cols-1 @min-[600px]/gallery:grid-cols-2 @min-[1040px]/gallery:grid-cols-3",
-  watch: "grid-cols-1 @min-[480px]/gallery:grid-cols-2 @min-[800px]/gallery:grid-cols-3",
-  laptop: "grid-cols-1 @min-[800px]/gallery:grid-cols-2",
-  desktop: "grid-cols-1 @min-[800px]/gallery:grid-cols-2",
-  tv: "grid-cols-1",
-};
-const GALLERY_CAPTION_HEIGHT = 44;
-const GALLERY_TOOLBAR_SPACE = 56;
+// Devices stand on one floor at full height, and the row scrolls sideways.
+const GALLERY_GAP = 36;
+const GALLERY_RAIL = 78;
+const TAB_ROOM = 26;
+const EDGE = 10;
 // Cards this far outside the viewport keep their page; further away they give
 // it back to the queue, so a category never runs every page at once.
 const GALLERY_KEEP_MARGIN = 800;
@@ -72,12 +66,12 @@ const groupLabels: Record<DeviceGalleryGroupId, TranslationKey> = {
 };
 
 // Category tabs use short names so every category fits in one row.
-const tabLabels: Record<DeviceGalleryGroupId, TranslationKey | "Android"> = {
-  ...groupLabels, android: "Android", custom: "custom",
+const tabLabels: Record<DeviceGalleryGroupId, TranslationKey | "Android" | "iOS"> = {
+  ...groupLabels, ios: "iOS", android: "Android", custom: "custom",
 };
 
-/** What the workspace bar needs to act on the gallery, and whether focus mode hides that bar. */
-export type GalleryBarState = GalleryBar & { viewMode: boolean };
+/** What the workspace needs to act on the gallery. */
+export interface GalleryBarState { onReload: () => void }
 
 interface AllDevicesViewProps {
   url: string;
@@ -86,11 +80,18 @@ interface AllDevicesViewProps {
   onAddDevice: (deviceId: string, url: string) => void;
   /** Screenshot of one device, cut out of the page; resolves when the capture is done. */
   onCaptureDevice: (target: HTMLElement, device: Device, url: string, slot: PreviewSlot, size: { width: number; height: number }) => Promise<void>;
-  /** The gallery's loading and tools, for the workspace bar above it; `null` once it closes. */
+  /** The gallery's own reload, for a change on a local site; `null` once it closes. */
   onBarChange?: (bar: GalleryBarState | null) => void;
-  /** A menu from the workspace bar is open: Escape closes that, not the gallery. */
+  /** Settings is open: Escape closes that, not the gallery. */
   menuOpen?: boolean;
-  /** After the page reloaded with the gallery open: where to return to. */
+  narrow: boolean;
+  size: { width: number; height: number };
+  sync: { scroll: boolean; navigation: boolean };
+  onSyncChange: (sync: { scroll: boolean; navigation: boolean }) => void;
+  settingsRef: RefObject<HTMLButtonElement | null>;
+  onSettings: () => void;
+  onCloseViewer: () => void;
+  /** After the page reloaded with the gallery open: which category, and how far along its row. */
   restore?: { category: string; scrollTop: number };
   onStateChange?: (state: { category: DeviceGalleryGroupId; scrollTop: number }) => void;
 }
@@ -127,7 +128,7 @@ export function AllDevicesView(props: AllDevicesViewProps) {
 }
 
 function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice, onBarChange, menuOpen = false, group, groups, onSelectGroup, focusCategory,
-  loadingMode, changeLoadingMode, loadingPaused, onToggleLoading, restore, onStateChange }: AllDevicesViewProps & {
+  loadingMode, changeLoadingMode, loadingPaused, onToggleLoading, restore, onStateChange, narrow, size, sync, onSyncChange, settingsRef, onSettings, onCloseViewer }: AllDevicesViewProps & {
   focusCategory: boolean;
   group: DeviceGalleryGroup;
   groups: DeviceGalleryGroup[];
@@ -162,20 +163,15 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   const observedUrls = useRef(new Map<string, string>());
   const rootRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  // A whole device, its toolbar and its name fit in the visible gallery.
-  const [previewMax, setPreviewMax] = useState(GALLERY_PREVIEW_MAX);
-  useLayoutEffect(() => {
-    const element = scrollRef.current;
-    if (!element) return;
-    const measure = () => setPreviewMax(Math.round(Math.min(GALLERY_PREVIEW_MAX, Math.max(GALLERY_PREVIEW_MIN, element.clientHeight - GALLERY_CAPTION_HEIGHT - 24))));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-  const categoryNavRef = useRef<HTMLElement>(null);
-  // Category tabs show only when every tab fits; otherwise the dropdown does.
-  const [categoryTabsFit, setCategoryTabsFit] = useState(true);
+  const railRef = useRef<HTMLElement>(null);
+  // The first device in view, counted along the category.
+  const [position, setPosition] = useState(1);
+  // The scrollbar stands in the gap under the devices; where it takes no room, padding does.
+  const [barHeight, setBarHeight] = useState(0);
+  useLayoutEffect(() => { const scroller = scrollRef.current; if (scroller) setBarHeight(scroller.offsetHeight - scroller.clientHeight); }, [expandedDeviceId]);
+  const [menu, setMenu] = useState<"loading" | "sync" | null>(null);
+  const closeMenu = useCallback(() => setMenu(null), []);
+  useDismiss(menu !== null, [railRef], closeMenu);
   const baseSlots = useMemo(() => devices.map(device => ({
     id: `gallery-${device.id}`, deviceId: device.id, url,
     orientation: getDefaultOrientation(device), zoom: 0.58,
@@ -273,18 +269,41 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
     const top = restoreScroll.current;
     restoreScroll.current = 0;
     if (!top) return;
-    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollTop = top; }); });
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollLeft = getComputedStyle(scrollRef.current).direction === "rtl" ? -top : top; }); });
     return () => cancelAnimationFrame(frame);
   }, []);
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!onStateChange || !scroller) return;
-    onStateChange({ category: group.id, scrollTop: scroller.scrollTop });
+    const report = () => onStateChange({ category: group.id, scrollTop: Math.abs(scroller.scrollLeft) });
+    report();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const onScroll = () => { clearTimeout(timer); timer = setTimeout(() => onStateChange({ category: group.id, scrollTop: scroller.scrollTop }), 300); };
+    const onScroll = () => { clearTimeout(timer); timer = setTimeout(report, 300); };
     scroller.addEventListener("scroll", onScroll, { passive: true });
     return () => { clearTimeout(timer); scroller.removeEventListener("scroll", onScroll); };
   }, [group.id, onStateChange]);
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+    let frame = 0;
+    const locate = () => {
+      const view = scroller.getBoundingClientRect();
+      const cards = Array.from(scroller.querySelectorAll<HTMLElement>("[data-gallery-device-id]"));
+      const index = cards.findIndex(card => { const box = card.getBoundingClientRect(); const middle = box.left + box.width / 2; return middle > view.left + 40 && middle < view.right; });
+      if (index >= 0) setPosition(index + 1);
+    };
+    const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(locate); };
+    // An ordinary wheel moves along the row wherever a page is not under the pointer.
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      event.preventDefault();
+      scroller.scrollLeft += (getComputedStyle(scroller).direction === "rtl" ? -1 : 1) * event.deltaY * (event.deltaMode === 1 ? 32 : 1);
+    };
+    onScroll();
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    scroller.addEventListener("wheel", onWheel, { passive: false });
+    return () => { cancelAnimationFrame(frame); scroller.removeEventListener("scroll", onScroll); scroller.removeEventListener("wheel", onWheel); };
+  }, []);
   const previewLoaded = useCallback((id: string, request: number, status: GalleryLoadResult) => {
     if (loadQueueRef.current?.generation === refreshVersion) loadQueueRef.current.queue.settle(id, request, status);
   }, [refreshVersion]);
@@ -397,11 +416,11 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   // Opening the gallery or changing category puts focus on the current category.
   useLayoutEffect(() => {
     const category = rootRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
-    const target = category?.getClientRects().length ? category : rootRef.current?.querySelector("select");
+    const target = category?.getClientRects().length ? category : rootRef.current?.querySelector<HTMLElement>("[data-gallery-category] button");
     target?.focus({ preventScroll: true });
   }, [focusCategory]);
   const menuOpenRef = useRef(menuOpen);
-  menuOpenRef.current = menuOpen;
+  menuOpenRef.current = menuOpen || menu !== null;
   useEffect(() => {
     const close = () => viewMode ? setViewMode(false) : expandedDeviceId ? closePopup() : onClose();
     const closeOnEscape = (event: KeyboardEvent) => {
@@ -424,78 +443,94 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
     return () => { target.removeEventListener("keydown", closeOnEscape); window.removeEventListener("message", closeFromPreview); };
   }, [closePopup, expandedDeviceId, onClose, stepExpanded, viewMode]);
 
-  // The tabs stay laid out (invisibly) while the dropdown shows, so they can be
-  // measured at the same width and come back once the header is wide enough.
-  useLayoutEffect(() => {
-    const nav = categoryNavRef.current;
-    if (!nav) return;
-    const measure = () => setCategoryTabsFit(nav.scrollWidth <= nav.clientWidth + 1);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(nav);
-    return () => observer.disconnect();
-  }, [viewMode, groups, t]);
-
   const jumpToGroup = (id: DeviceGalleryGroupId) => {
     if (id !== selectedGroup) onSelectGroup(id, display.navigationSync ? getSlotUrl(syncSourceId) : url);
   };
-  // The workspace bar above the gallery shows its loading and runs its tools.
-  const barActions = useRef({ onTogglePause: onToggleLoading, onSpeedChange: changeLoadingMode, onRetry: () => {}, onReload: refreshAll });
-  barActions.current = { onTogglePause: onToggleLoading, onSpeedChange: changeLoadingMode, onRetry: () => incompleteIds.forEach(reloadSlot), onReload: refreshAll };
-  useEffect(() => {
-    onBarChange?.({
-      loaded: loadedCount, total: count, incomplete: incompleteIds.length, paused: loadingPaused, speed: loadingMode ?? "fast", viewMode,
-      onTogglePause: () => barActions.current.onTogglePause(),
-      onSpeedChange: speed => barActions.current.onSpeedChange(speed),
-      onRetry: () => barActions.current.onRetry(),
-      onReload: () => barActions.current.onReload(),
-      onViewMode: () => setViewMode(true),
-    });
-  }, [count, incompleteIds.length, loadedCount, loadingMode, loadingPaused, onBarChange, viewMode]);
-  useEffect(() => () => onBarChange?.(null), [onBarChange]);
+  useEffect(() => { onBarChange?.({ onReload: refreshAll }); return () => onBarChange?.(null); }, [onBarChange, refreshAll]);
   // Groups are sorted newest first, so the narrowest and widest can be anywhere.
   const groupWidths = group.devices.map(device => device.cssViewport.width);
   const [narrowest, widest] = [Math.min(...groupWidths), Math.max(...groupWidths)];
   const widthRange = narrowest === widest ? `${narrowest}` : `${narrowest}–${widest}`;
 
+  const synced = sync.scroll || sync.navigation;
+  const quiet = expandedDeviceId !== null;
+  const top = narrow && !viewMode ? BAR_HEIGHT : EDGE;
+  const tools = <>
+    <button type="button" aria-label={t(loadingPaused ? "resumeLoading" : "pauseLoading")} title={t(loadingPaused ? "resumeLoading" : "pauseLoading")} onClick={onToggleLoading} className={barIcon}>{loadingPaused ? <PlayIcon size={19} /> : <PauseIcon size={19} />}</button>
+    <button type="button" aria-label={t("reloadAll")} title={t("resetGalleryPreviews")} onClick={refreshAll} className={barIcon}><ReloadIcon size={19} /></button>
+    <button type="button" aria-label={t("syncBetweenDevices")} title={t("syncBetweenDevices")} aria-pressed={synced} aria-expanded={menu === "sync"} className={cx(barIcon, synced && "bg-press")}
+      onClick={() => { onSyncChange({ scroll: !synced, navigation: !synced }); setMenu("sync"); }}><LinkIcon size={19} /></button>
+    <button type="button" data-back-to-workspace aria-label={t("backToWorkspace")} title={t("tipBackToWorkspace")} onClick={onClose} className={barIcon}><BackIcon size={19} className="rtl:rotate-180" /></button>
+    <button type="button" aria-label={t("closeViewer")} title={t("closeViewer")} onClick={onCloseViewer} className={barIcon}><CloseIcon size={19} /></button>
+  </>;
+  // How far along the row; its menu holds how the previews load, and the viewer's own settings.
+  const counter = (
+    <button ref={settingsRef} type="button" data-gallery-load-progress aria-expanded={menu === "loading"} onClick={() => setMenu(current => current === "loading" ? null : "loading")}
+      aria-label={`${t("galleryPosition", { index: position, count })} · ${t("galleryLoadedPreviews", { loaded: loadedCount, count })}`}
+      className={cx("relative shrink-0 rounded-[14px] px-1 text-center font-condensed text-[13px] font-[650] leading-4 tabular-nums hover:bg-press", narrow ? "h-9 px-2.5" : "min-h-9 w-full", focusRing)}>
+      {t("galleryPosition", { index: position, count })}
+      {incompleteIds.length > 0 && <span aria-hidden="true" className="absolute end-0.5 top-0.5 size-2 rounded-full bg-warn" />}
+    </button>
+  );
+  const menuRow = cx("flex h-[38px] w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-[15px] font-semibold hover:bg-press", focusRing);
+  const run = (action: () => void) => () => { closeMenu(); action(); };
+  const openMenu = menu && (
+    <div data-gallery-menu={menu} className={cx("mdv-panel absolute z-10 flex w-[290px] flex-col rounded-[20px] p-1.5", narrow ? "end-0 top-full mt-2" : "bottom-0 start-full ms-2")}>
+      {menu === "sync" ? <>
+        <SyncRow icon={<ScrollSyncIcon size={17} />} label={t("syncTogether")} checked={sync.scroll} onChange={scroll => onSyncChange({ ...sync, scroll })} />
+        <SyncRow icon={<NavigationSyncIcon size={17} />} label={t("syncPages")} checked={sync.navigation} onChange={navigation => onSyncChange({ ...sync, navigation })} />
+      </> : <>
+        <p role="status" className="px-2.5 py-2 text-[14px] font-medium text-muted">{t("galleryLoadedPreviews", { loaded: loadedCount, count })}</p>
+        <Segmented size="sm" label={t("previewLoadingSpeed")} value={loadingMode ?? "fast"} onChange={changeLoadingMode} className="mb-1"
+          options={[{ value: "fast", label: t("fast"), title: t("galleryFastLoading") }, { value: "gentle", label: t("gentle"), title: t("galleryGentleLoading") }]} />
+        {incompleteIds.length > 0 && <button type="button" title={t("retryIncompletePreviews")} onClick={run(() => incompleteIds.forEach(reloadSlot))} className={menuRow}><ReloadIcon size={18} />{t("retryCount", { count: incompleteIds.length })}</button>}
+        <button type="button" data-view-only-toggle onClick={run(() => setViewMode(true))} className={menuRow}><EyeIcon size={18} />{t("hideControls")}</button>
+        <button type="button" data-settings-toggle onClick={run(onSettings)} className={menuRow}><SettingsIcon size={18} />{t("settings")}</button>
+      </>}
+    </div>
+  );
+
   return (
     <SimulatorScopeProvider value={scope}>
-      {/* Below the workspace bar, which stays in place with All as its view. */}
-      <div ref={rootRef} data-all-devices-view data-gallery-page={selectedGroup} aria-label={t("allDevices")}
-        className="group/focusmode @container/gallery absolute inset-0 flex min-h-0 flex-col bg-stage text-ink">
-        {!viewMode && <div inert={expandedDeviceId !== null} aria-hidden={expandedDeviceId !== null || undefined}
-          className="relative flex min-w-0 shrink-0 justify-center px-6 pt-3">
-          {!categoryTabsFit && <>
-            <label className="sr-only" htmlFor="mdv-gallery-category">{t("deviceCategories")}</label>
-            <select id="mdv-gallery-category" aria-label={t("deviceCategories")} value={selectedGroup ?? ""} onChange={event => jumpToGroup(event.target.value as DeviceGalleryGroupId)}
-              className={cx("h-8 max-w-56 rounded-full bg-surface px-3 text-[12.5px] font-semibold text-ink shadow-[0_0_0_1px_var(--color-line-soft)]", focusRing)}>
-              {groups.map(item => <option key={item.id} value={item.id}>{t(groupLabels[item.id])} · {item.devices.length}</option>)}
-            </select>
-          </>}
-          <nav ref={categoryNavRef} aria-label={t("deviceCategories")} aria-hidden={!categoryTabsFit || undefined}
-            className={cx("flex min-w-0 max-w-full items-center justify-center gap-0.5 overflow-hidden", !categoryTabsFit && "invisible absolute inset-x-6 top-3")}>
-            {groups.map(item => {
-              const current = selectedGroup === item.id;
-              return (
-                <button type="button" key={item.id} aria-current={current ? "page" : undefined} onClick={() => jumpToGroup(item.id)}
-                  title={current ? `${t(groupLabels[item.id])} · ${t("galleryWidthRange", { range: widthRange })}` : t(groupLabels[item.id])}
-                  className={cx(barButton, "h-8", current ? barOn : barOff)}>
-                  {tabLabels[item.id] === "Android" ? "Android" : t(tabLabels[item.id] as TranslationKey)}
-                  <span className={cx("font-mono text-[11.5px]", current ? "opacity-75" : "text-muted")}>{item.devices.length}</span>
-                </button>
-              );
-            })}
+      <div ref={rootRef} data-all-devices-view data-gallery-page={selectedGroup} aria-label={t("allDevices")} className="mdv-stage absolute inset-0 text-ink">
+        {!viewMode && (
+          <nav ref={railRef} data-main-toolbar aria-label={t("allDevices")} inert={quiet} aria-hidden={quiet || undefined}
+            className={cx("absolute z-30 flex justify-between gap-2", narrow ? "inset-x-2.5 top-2 h-11" : "inset-y-2.5 start-2 w-[62px] flex-col")}>
+            {narrow ? (
+              <div data-gallery-category className="mdv-glass-dense flex min-w-0 rounded-[18px] p-1">
+                <Dropdown label={t("deviceCategories")} value={selectedGroup} onChange={jumpToGroup} className="min-w-0" options={groups.map(item => ({ value: item.id, label: `${t(groupLabels[item.id])} · ${item.devices.length}` }))} />
+              </div>
+            ) : (
+              <div role="group" aria-label={t("deviceCategories")} className="mdv-glass-dense flex min-h-0 flex-col gap-0.5 overflow-y-auto rounded-[18px] p-1 [scrollbar-width:none]">
+                {groups.map(item => {
+                  const current = selectedGroup === item.id;
+                  return (
+                    <button type="button" key={item.id} aria-current={current ? "page" : undefined} onClick={() => jumpToGroup(item.id)}
+                      title={current ? `${t(groupLabels[item.id])} · ${t("galleryWidthRange", { range: widthRange })}` : t(groupLabels[item.id])}
+                      className={cx("flex h-12 shrink-0 flex-col items-center justify-center rounded-[14px] font-condensed text-[13px] font-[650] leading-4", current ? "bg-primary text-on-primary" : "hover:bg-press", focusRing)}>
+                      <span className="max-w-full truncate">{tabLabels[item.id] === "Android" || tabLabels[item.id] === "iOS" ? tabLabels[item.id] : t(tabLabels[item.id] as TranslationKey)}</span>
+                      <span className="font-medium tabular-nums">{item.devices.length}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="relative shrink-0">
+              <div className={cx("mdv-glass-dense flex items-center gap-0.5 rounded-[18px] p-1", !narrow && "flex-col")}>{counter}{tools}</div>
+              {openMenu}
+            </div>
           </nav>
-        </div>}
+        )}
 
-        <div ref={scrollRef} data-gallery-scroll tabIndex={expandedDeviceId ? -1 : 0} aria-label={t("allDevices")}
-          className={cx("isolate min-h-0 flex-1 overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent", expandedDeviceId ? "overflow-hidden" : "overflow-y-auto")}>
-          <section key={group.id} data-gallery-group={group.id} aria-labelledby={expandedDeviceId ? undefined : `gallery-heading-${group.id}`}
-            className={cx("flex flex-col gap-4 px-6 pb-8", viewMode ? "pt-6" : "pt-2")}>
+        {/* The row's scrollbar takes the space every device leaves under it. */}
+        <div ref={scrollRef} data-gallery-scroll tabIndex={quiet ? -1 : 0} aria-label={t("allDevices")}
+          className={cx("absolute inset-0 isolate overflow-y-hidden overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent", quiet ? "overflow-x-hidden" : "overflow-x-scroll")}>
+          <section key={group.id} data-gallery-group={group.id} aria-labelledby={`gallery-heading-${group.id}`} className="h-full w-max"
+            style={{ paddingInlineStart: (viewMode || narrow ? 4 : GALLERY_RAIL) + TAB_ROOM, paddingInlineEnd: EDGE + 8 }}>
             <h1 id={`gallery-heading-${group.id}`} className="sr-only">{t(groupLabels[group.id])} · {t("galleryWidthRange", { range: widthRange })}</h1>
-            <div data-gallery-grid data-canvas-top className={cx("grid items-end gap-x-8 gap-y-10", GRID_COLUMNS[group.id])}>
-              {group.devices.map(device => <GalleryCard key={`${device.id}-${refreshVersion}`} device={device} slot={slotsByDevice.get(device.id)!} display={display} scrollRef={scrollRef} previewMax={previewMax} inactive={expandedDeviceId !== null}
-                captions={!viewMode}
+            <div data-gallery-grid className="flex h-full items-end" style={{ gap: GALLERY_GAP, paddingBottom: Math.max(0, EDGE - barHeight) }}>
+              {group.devices.map(device => <GalleryCard key={`${device.id}-${refreshVersion}`} device={device} slot={slotsByDevice.get(device.id)!} display={display} scrollRef={scrollRef} view={size} top={top}
+                start={viewMode || narrow ? 4 : GALLERY_RAIL} inactive={quiet}
                 loadRequest={currentLoads?.requests.get(`gallery-${device.id}`)} loadStatus={currentLoads?.states.get(`gallery-${device.id}`) ?? "queued"}
                 onPreviewLoad={previewLoaded} onPreviewReady={previewReady} layer={layers[slotsByDevice.get(device.id)!.id]} onRaise={raise} onEnlarge={enlarge} onLiveChange={setSlotLive} onNearChange={setSlotNear}/>)}
             </div>
@@ -516,10 +551,12 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   );
 }
 
-const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef, previewMax, inactive, captions, loadRequest, loadStatus, layer, onRaise, onPreviewLoad, onPreviewReady, onEnlarge, onLiveChange, onNearChange }: {
-  device: Device; slot: PreviewSlot; display: DisplaySettings; scrollRef: RefObject<HTMLDivElement | null>; previewMax: number;
+const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef, view, top, start, inactive, loadRequest, loadStatus, layer, onRaise, onPreviewLoad, onPreviewReady, onEnlarge, onLiveChange, onNearChange }: {
+  device: Device; slot: PreviewSlot; display: DisplaySettings; scrollRef: RefObject<HTMLDivElement | null>;
+  /** The window, and where the row may start and how high it may reach. */
+  view: { width: number; height: number }; top: number; start: number;
   /** True while the enlarged popup is open: the card stays in place but goes quiet. */
-  inactive: boolean; captions: boolean;
+  inactive: boolean;
   loadRequest?: number; loadStatus: GalleryLoadStatus;
   onPreviewLoad: (id: string, request: number, status: GalleryLoadResult) => void;
   onPreviewReady: (id: string, request: number) => void;
@@ -553,32 +590,22 @@ const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef
     return () => onNearChange(slot.id, false);
   }, [near, onNearChange, slot.id]);
   const size = supportsOrientation(device) ? toLandscapeAwareSize(device.cssViewport, slot.orientation) : device.cssViewport;
-  // Each card is as tall as its device needs at the column width, so wide
-  // laptops, desktops and TVs do not sit under a phone-sized gap. Rows take
-  // their tallest card; phones still reach the same cap as before.
-  const [cardWidth, setCardWidth] = useState(0);
-  useLayoutEffect(() => {
-    const element = ref.current;
-    if (!element) return;
-    const measure = () => setCardWidth(element.clientWidth);
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
   const frame = display.previewStyle === "free" ? size
     : estimateDeviceFrameSize({ device, showFrame: slot.showFrame, showStatusBar: true, showUrlBar: true, viewportSize: size });
-  const previewCap = device.type === "watch" ? Math.round(previewMax * GALLERY_WATCH_SHARE) : previewMax;
-  const sidePad = device.type === "laptop" || device.type === "desktop" ? 40 : 16;
-  // The preview keeps room above the device for its hover toolbar.
-  const toolbarSpace = captions ? GALLERY_TOOLBAR_SPACE : 0;
-  const previewHeight = cardWidth > 0 ? Math.min(previewCap, Math.ceil((cardWidth - sidePad) * frame.height / frame.width) + 16 + toolbarSpace) : previewCap;
-  const cardHeight = previewHeight + (captions ? GALLERY_CAPTION_HEIGHT : 0);
+  // As high as the window allows, never past 100%, and never wider than what is in view.
+  const scale = Math.min(1, (view.height - top - EDGE) / frame.height, (view.width - start - TAB_ROOM - EDGE) / frame.width);
+  const width = Math.round(frame.width * scale);
+  const height = Math.round(frame.height * scale);
+  const place = useMemo(() => ({
+    rect: { x: TAB_ROOM + EDGE, y: view.height - EDGE - height, width, height },
+    // Each device's tools and menu open beside it; the row scrolls to show them.
+    area: { width: Number.POSITIVE_INFINITY, height: view.height, start: 0, top }, tape: "ink" as const,
+  }), [height, top, view.height, width]);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { root: scrollRef.current, rootMargin: "200px 0px" });
-    const keep = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: scrollRef.current, rootMargin: `${GALLERY_KEEP_MARGIN}px 0px` });
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { root: scrollRef.current, rootMargin: "0px 200px" });
+    const keep = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: scrollRef.current, rootMargin: `0px ${GALLERY_KEEP_MARGIN}px` });
     observer.observe(element);
     keep.observe(element);
     return () => { observer.disconnect(); keep.disconnect(); };
@@ -587,20 +614,14 @@ const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef
   const incomplete = loadStatus === "incomplete" || loadStatus === "error";
   const settled = incomplete || loadStatus === "loaded";
   const deferredNavigation = loadStatus === "queued" && loadRequest !== undefined;
-  // Just the name, which opens the enlarged preview; the size is in its tooltip.
-  const caption = (
-    <button type="button" data-gallery-enlarge onClick={enlarge} title={`${device.name} · ${size.width}×${size.height}`}
-      className={cx("max-w-full truncate rounded-[7px] px-2 py-1 text-[13px] font-semibold text-ink", focusRing)}>
-      {shortName(device.name)}
-    </button>
-  );
-
+  const tabAttributes = useMemo(() => ({ "data-gallery-enlarge": "" }), []);
+  const name = shortName(device.name);
   // The card never leaves the grid: enlarging opens a separate popup above the
   // backdrop, so the gallery behind it keeps every device in place. As on the
   // workspace canvas, a device and its name can be dragged over the other
   // cards and its corner resizes it, so only those parts take the pointer.
   return <div ref={ref} data-gallery-device-id={device.id} data-gallery-width={size.width} data-gallery-height={size.height} data-gallery-load-state={loadStatus}
-    inert={inactive} aria-hidden={inactive || undefined} style={{ height: cardHeight, zIndex: layer }} className={cx("group/device pointer-events-none relative min-w-0",
+    inert={inactive} aria-hidden={inactive || undefined} style={{ width, height, zIndex: layer }} className={cx("group/device pointer-events-none relative shrink-0",
       !inactive && "hover:!z-[100000] focus-within:!z-[100000]",
       // Far-offscreen cards whose page has settled skip style, layout and paint
       // (and their pages' rendering) while keeping each document and its state.
@@ -611,13 +632,13 @@ const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef
       className="group/card flex h-full min-h-0 min-w-0 flex-col">
       {loadRequest !== undefined
         ? <PreviewCard slot={slot} device={device} display={previewDisplay} visualsActive={live} onLoadStateChange={loaded} onPageReady={ready}
-            showToolbar={captions} showCaption={captions} caption={caption} onExpand={enlarge} expandLabel={t("enlargePreview")}
+            place={place} tabAttributes={tabAttributes} onExpand={enlarge} expandLabel={t("enlargePreview")}
             canvas align="bottom" removable={false} focused={false} first last/>
         : <>
-            <div className="flex min-h-0 flex-1 flex-col items-center justify-end gap-2 pb-8 text-muted">
-              <span className="text-[11px]">{t("queuedPosition")}</span>
+            <div className="grid min-h-0 flex-1 place-content-center rounded-3xl bg-press text-[14px] font-medium text-muted">{t("queuedPosition")}</div>
+            <div className="absolute -start-[25px]" style={{ top: Math.min(46, height * 0.1) }}>
+              <DeviceTab name={name} width={size.width} tape="ink" maxHeight={Math.max(64, height * 0.8)} label={`${name}. ${t("enlargePreview")}`} title={`${device.name} · ${size.width}×${size.height}`} attributes={tabAttributes} onClick={enlarge} />
             </div>
-            {captions && <div className="pointer-events-auto flex h-11 shrink-0 items-center justify-center px-2">{caption}</div>}
           </>}
     </article>
   </div>;
@@ -676,7 +697,7 @@ function GalleryPopup({ device, slot, display, index, count, stepFocus, onStep, 
     const controls = popupRef.current?.querySelectorAll<HTMLElement>("button:not([disabled]), select, iframe");
     controls?.[last ? controls.length - 1 : 0]?.focus({ preventScroll: true });
   };
-  const menuItem = cx("flex h-9 items-center rounded-full px-2 text-start text-[13px] font-medium hover:bg-sunken", focusRing);
+  const menuItem = cx("flex h-[38px] items-center rounded-xl px-2.5 text-start text-[15px] font-semibold hover:bg-press", focusRing);
   const capture = () => {
     const target = popupRef.current?.querySelector<HTMLElement>("[data-device-capture]");
     if (!target || capturing) return;
@@ -688,20 +709,20 @@ function GalleryPopup({ device, slot, display, index, count, stepFocus, onStep, 
   return (
     <div ref={popupRef} data-gallery-expanded data-gallery-popup-device={device.id} role="dialog" aria-modal="true" aria-labelledby="gallery-popup-name"
       onPointerDownCapture={() => simulator.current.setActiveSlot(slot.id)}
-      className="@container/popup fixed inset-x-4 bottom-6 top-[72px] z-50 mx-auto flex max-w-[1180px] flex-col overflow-hidden rounded-2xl bg-stage shadow-[0_30px_80px_rgb(20_23_26/0.35)]">
+      className="@container/popup fixed inset-x-2.5 inset-y-2.5 z-50 mx-auto flex max-w-[1180px] flex-col overflow-hidden rounded-[20px] bg-stage shadow-[0_30px_80px_rgb(20_23_26/0.35)]">
       <span tabIndex={0} aria-hidden="true" className="sr-only" onFocus={() => cycleFocus(true)}/>
       <header className="relative flex h-[52px] shrink-0 items-center gap-1 border-b border-line-soft bg-surface px-2.5">
         <div role="group" aria-label={t("galleryPosition", { index: index + 1, count })}
-          className="me-1.5 flex shrink-0 items-center gap-0.5 rounded-full bg-sunken p-[3px]">
+          className="me-1.5 flex shrink-0 items-center gap-0.5 rounded-[14px] bg-press p-[3px]">
           <IconButton ref={previousRef} size="sm" data-gallery-step="previous" disabled={index <= 0}
             label={t("previousInCategory")} onClick={() => onStep("previous")}><ChevronLeftIcon size={15} className="rtl:rotate-180" /></IconButton>
-          <span aria-hidden="true" className="min-w-11 text-center font-mono text-xs tabular-nums text-ink-2">{index + 1}/{count}</span>
+          <span aria-hidden="true" className="min-w-11 text-center font-condensed text-[14px] font-[650] tabular-nums">{index + 1}/{count}</span>
           <IconButton ref={nextRef} size="sm" data-gallery-step="next" disabled={index >= count - 1}
             label={t("nextInCategory")} onClick={() => onStep("next")}><ChevronRightIcon size={15} className="rtl:rotate-180" /></IconButton>
         </div>
         <div className="flex min-w-0 flex-1 items-baseline gap-1.5">
-          <h2 id="gallery-popup-name" className="min-w-0 truncate text-sm font-semibold">{shortName(device.name)}</h2>
-          <span dir="ltr" className="shrink-0 font-mono text-xs text-muted @max-[560px]/popup:hidden">{size.width}×{size.height}</span>
+          <h2 id="gallery-popup-name" className="min-w-0 truncate text-lg font-bold">{shortName(device.name)}</h2>
+          <span dir="ltr" className="shrink-0 font-condensed text-[14px] font-medium tabular-nums text-muted @max-[560px]/popup:hidden">{size.width}×{size.height}</span>
         </div>
         {/* Secondary tools fold into the menu on narrow popups, so the primary
             action and close always stay on screen. */}
@@ -710,7 +731,7 @@ function GalleryPopup({ device, slot, display, index, count, stepFocus, onStep, 
           <IconButton size="sm" data-gallery-capture label={t("captureAndAnnotate")} disabled={capturing} onClick={capture}><CameraIcon size={15} /></IconButton>
           <div className="flex items-center gap-1 @max-[720px]/popup:hidden">
             <IconButton size="sm" label={t("zoomOut")} disabled={slot.zoom <= 0.2} onClick={() => simulator.current.zoomSlot(slot.id, "out")}><MinusIcon size={14} /></IconButton>
-            <button type="button" title={t("resetFit")} onClick={() => simulator.current.setSlotZoomMode(slot.id, "fit")} className={cx("h-7 min-w-12 rounded-full bg-sunken px-1 font-mono text-xs text-ink", focusRing)}>{scale === null ? "–" : `${Math.round(scale * 100)}%`}</button>
+            <button type="button" title={t("resetFit")} onClick={() => simulator.current.setSlotZoomMode(slot.id, "fit")} className={cx("h-8 min-w-12 rounded-xl px-1 font-condensed text-[14px] font-[650] tabular-nums text-ink hover:bg-press", focusRing)}>{scale === null ? "–" : `${Math.round(scale * 100)}%`}</button>
             <IconButton size="sm" label={t("zoomIn")} disabled={slot.zoom >= 1.6} onClick={() => simulator.current.zoomSlot(slot.id, "in")}><PlusIcon size={14} strokeWidth={2.4} /></IconButton>
           </div>
           <div className="flex items-center gap-1 @max-[620px]/popup:hidden">
@@ -721,7 +742,7 @@ function GalleryPopup({ device, slot, display, index, count, stepFocus, onStep, 
             <IconButton ref={optionsButtonRef} size="sm" label={t("viewportOptions")} aria-expanded={optionsOpen} pressed={optionsOpen} onClick={() => setOptionsOpen(value => !value)}><MoreIcon size={16} /></IconButton>
             {optionsOpen && <div ref={optionsMenuRef} role="group" aria-label={t("viewportOptions")} onKeyDown={event => {
               if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeOptions(); }
-            }} className="absolute end-0 top-full z-30 mt-1 flex w-64 flex-col gap-1 whitespace-normal rounded-2xl bg-surface p-1.5 text-ink shadow-popover">
+            }} className="absolute end-0 top-full z-30 mt-1 flex w-64 flex-col gap-1 whitespace-normal rounded-[20px] bg-surface p-1.5 text-ink shadow-popover">
               <button type="button" onClick={() => { setOptionsOpen(false); onOpen(); }} className={menuItem}>{t("openDeviceInWorkspace", { name: shortName(device.name) })}</button>
               {FEATURES.visualChecks && visualChecks.menuItems}
               <button type="button" onClick={() => { setOptionsOpen(false); simulator.current.setSlotZoomMode(slot.id, "fit"); }} className={cx(menuItem, "hidden @max-[720px]/popup:flex")}>{t("resetFit")}</button>
@@ -730,7 +751,7 @@ function GalleryPopup({ device, slot, display, index, count, stepFocus, onStep, 
               {ios && <div className="border-t border-line-soft p-1.5"><BrowserAppearanceSettings device={device} slot={slot} geometry={geometry} onClose={closeOptions}/></div>}
             </div>}
           </div>
-          <button type="button" onClick={onAdd} className={cx("h-8 shrink-0 whitespace-nowrap rounded-full bg-accent px-3 text-[12.5px] font-semibold text-on-accent", focusRing)}>{t("addToWorkspace")}</button>
+          <button type="button" onClick={onAdd} className={primaryButton}>{t("addToWorkspace")}</button>
           <IconButton ref={closeRef} size="sm" label={t("backToGallery")} onClick={onClose}><CloseIcon size={16} /></IconButton>
         </div>
       </header>
@@ -739,7 +760,7 @@ function GalleryPopup({ device, slot, display, index, count, stepFocus, onStep, 
         {/* A fresh document per device: the popup keeps its own page, while
             the gallery card behind it keeps its own. */}
         <PreviewCard key={device.id} slot={slot} device={device} display={display} onScaleChange={setScale}
-          capturePending={capturing} showToolbar={false} align="center" removable={false} focused={false} first last/>
+          capturePending={capturing} align="center" removable={false} focused={false} first last/>
       </div>
       <span tabIndex={0} aria-hidden="true" className="sr-only" onFocus={() => cycleFocus(false)}/>
     </div>

@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import { useDeviceCatalog } from "../../app/DeviceCatalogProvider";
-import { useI18n } from "../../app/i18n";
+import { SUPPORTED_LOCALES, useI18n } from "../../app/i18n";
 import { FEATURES } from "../../app/feature-flags";
 import { useReviewPrompt } from "../../app/useReviewPrompt";
 import { useSimulator } from "../../app/SimulatorProvider";
@@ -39,13 +39,23 @@ import { adjacentPickerDevices } from "../../domain/device/device-picker";
 import { appendRecordedStep } from "../../domain/flow/flow-service";
 import type { FlowReplayRequest, FlowReplayResult, FlowStep } from "../../domain/flow/flow.types";
 import { readStore, writeStore } from "../../infrastructure/storage/local-store";
-import { CloseIcon } from "../icons";
+import {
+  enlargeDevice,
+  layoutCompare,
+  layoutWorkspace,
+  type DeviceRect,
+  type LayoutArea,
+  type LayoutDevice,
+} from "../../domain/simulator/workspace-layout";
 import { AllDevicesView, type GalleryBarState } from "./AllDevicesView";
 import { AnnotationOverlay } from "./AnnotationOverlay";
-import { CompareBar, CompareControls, CompareLabel, DesignAdjustPanel, DesignPane, readDesignFile, type CompareBlend, type CompareMode } from "./CompareMode";
+import { ComparePanel, DesignAdjustPanel, DesignPane, readDesignFile, type CompareBlend, type CompareMode } from "./CompareMode";
 import { designFrameKey, fitDesign, type DesignFrame } from "../interactions/design-frame";
 import { useImageSize } from "../hooks/useImageSize";
+import { deviceSides, estimateDeviceFrameSize } from "./DeviceFrame";
+import { glyphKindFor } from "./DeviceGlyph";
 import { DevicePicker, type PickerTarget } from "./DevicePicker";
+import type { DevicePlace } from "./DeviceTools";
 import { FirstRunGuide } from "./FirstRunGuide";
 import { FixPromptPopover, type FixPromptDevice, type FixPromptPrefill } from "./FixPrompt";
 import { LayoutCheckPanel } from "./LayoutCheckPanel";
@@ -60,14 +70,15 @@ import { ReleaseNotesModal } from "./ReleaseNotesModal";
 import { ReviewPromptModal } from "./ReviewPromptModal";
 import { FeatureRequestModal } from "./FeatureRequestModal";
 import { SettingsPopover, type BrowserBarPosition } from "./SettingsPopover";
-import { cx, HoverZone } from "./ui";
+import { cx, PanelSlotContext, type PanelSlot } from "./ui";
 import { useStableCallback } from "../hooks/useStableCallback";
 import { useFloatingPlacement } from "../hooks/useFloatingPlacement";
 import { usePopOut } from "../../app/popout";
 import { useAutoReload, useAutoReloadSetting } from "../../app/useAutoReload";
 import { ViewModeBar } from "./ViewModeBar";
-import { WorkspaceDock, type DockMenu } from "./WorkspaceDock";
+import { BAR_HEIGHT, RAIL_WIDTH, useSize, WorkspaceRail } from "./WorkspaceRail";
 import { ProblemsPanel } from "./ProblemsPanel";
+import type { ProblemsSwitchProps } from "./ProblemsSwitch";
 import { useProblems } from "../hooks/useProblems";
 import { CaptureMenu } from "./CaptureMenu";
 import { setTracking, useTracking } from "../hooks/useTrackChanges";
@@ -94,7 +105,7 @@ interface SavedWorkspaceView {
 }
 
 export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: string) => Promise<void> }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { devices, findDevice, removeCustomDevice } = useDeviceCatalog();
   const {
     ready,
@@ -114,6 +125,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     getSlotUrl,
     setSlotBrowserPreferences,
     zoomSlot,
+    rotateSlot,
     setSlotZoomMode,
   } = useSimulator();
   const deviceSets = useDeviceSets(t);
@@ -145,9 +157,12 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const [allDevicesUrl, setAllDevicesUrl] = useState<string | null>(() => galleryRestore ? getViewerContext()?.url ?? null : null);
   const [galleryBar, setGalleryBar] = useState<GalleryBarState | null>(null);
   const galleryOpen = allDevicesUrl !== null;
-  const [narrowLayout, setNarrowLayout] = useState(
-    () => typeof window !== "undefined" && window.innerWidth <= 760,
-  );
+  const rootRef = useRef<HTMLDivElement>(null);
+  const size = useSize(rootRef);
+  // In a narrow window the spare room is above the devices, so the controls lie along the top.
+  const narrowLayout = size.width <= 760;
+  // An enlarged phone can run off the bottom; this shows its lower end.
+  const [peekEnd, setPeekEnd] = useState(false);
   const [popover, setPopover] = useState<Popover>(null);
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>({ kind: "add" });
   const [fixDeviceIds, setFixDeviceIds] = useState<string[] | undefined>();
@@ -192,20 +207,17 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   }, []);
   useEffect(() => () => window.clearTimeout(toolbarTimer.current), []);
   const [focusedSlotId, setFocusedSlotId] = useState<string | null>(null);
+  useEffect(() => { setPeekEnd(false); }, [focusedSlotId, viewMode, viewSingle]);
   const [workspaceHydrated, setWorkspaceHydrated] = useState(false);
   const lastSuccessfulFlowRun = useRef<string | null>(null);
   const boardRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
-  const workspaceRef = useRef<HTMLButtonElement>(null);
-  const floatingRef = useRef<HTMLButtonElement>(null);
-  // The add picker opens under whichever toolbar control was used.
-  const [pickerAnchor, setPickerAnchor] = useState<"add" | "workspace">("add");
-  const dockPickerRef = pickerTarget.kind === "floating" ? floatingRef : pickerTarget.kind === "add" && pickerAnchor === "workspace" ? workspaceRef : addRef;
   const fixRef = useRef<HTMLButtonElement>(null);
   const captureRef = useRef<HTMLButtonElement>(null);
   const settingsRef = useRef<HTMLButtonElement>(null);
   const overlayFileInput = useRef<HTMLInputElement>(null);
   const dark = display.darkMode;
+  const freeView = display.previewStyle === "free";
   const standalonePreview = Boolean(
     (window as Window & { __MDV_STANDALONE_PREVIEW__?: boolean }).__MDV_STANDALONE_PREVIEW__,
   );
@@ -338,14 +350,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     target.addEventListener("keydown", onKey);
     return () => target.removeEventListener("keydown", onKey);
   }, [allDevicesUrl, annotationOpen, compare, focusedSlotId, overlayAdjusting, popover, viewMode]);
-
-  useEffect(() => {
-    const query = window.matchMedia("(max-width: 760px)");
-    const update = () => setNarrowLayout(query.matches);
-    update();
-    query.addEventListener("change", update);
-    return () => query.removeEventListener("change", update);
-  }, []);
 
   useEffect(() => {
     if (slots.some((slot) => slot.id === compareSlotId)) return;
@@ -585,10 +589,9 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     setPopover("picker");
   }
 
-  function toggleAddPicker(anchor: "add" | "workspace") {
-    if (popover === "picker" && pickerTarget.kind === "add" && pickerAnchor === anchor) { setPopover(null); return; }
-    setPickerAnchor(anchor);
-    openPicker({ kind: "add" });
+  function toggleAddPicker() {
+    if (popover === "picker" && pickerTarget.kind !== "replace") setPopover(null);
+    else openPicker({ kind: "add" });
   }
 
   function openFixPrompt(deviceIds?: string[], prefill?: FixPromptPrefill) {
@@ -599,72 +602,16 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
 
   const closePopover = useCallback(() => setPopover(null), []);
 
-  // Dock menus open while the pointer rests on their item and close shortly
-  // after it leaves both the item and the menu. A click on the item, or any
-  // press or key inside the menu, keeps it open like a clicked one. A menu
-  // opened on purpose is never replaced by hovering another item.
-  const hoverMenu = useRef<{ opened: Popover; timer?: number }>({ opened: null });
-  useEffect(() => {
-    if (popover !== hoverMenu.current.opened) hoverMenu.current.opened = null;
-  }, [popover]);
-  useEffect(() => () => window.clearTimeout(hoverMenu.current.timer), []);
-  const keepHoverMenu = useCallback(() => window.clearTimeout(hoverMenu.current.timer), []);
-  const pinHoverMenu = useCallback(() => {
-    window.clearTimeout(hoverMenu.current.timer);
-    hoverMenu.current.opened = null;
-  }, []);
-  const leaveHoverMenu = useCallback(() => {
-    const state = hoverMenu.current;
-    window.clearTimeout(state.timer);
-    if (!state.opened) return;
-    state.timer = window.setTimeout(() => {
-      if (!hoverMenu.current.opened) return;
-      hoverMenu.current.opened = null;
-      setPopover(null);
-    }, 300);
-  }, []);
-  // Sync or Issues opening its menu takes over from a menu the pointer opened;
-  // a menu opened with a click stays unless that is a click too.
-  const yieldDockMenu = useStableCallback((force: boolean) => {
-    if (popover === null) return true;
-    if (!force && !hoverMenu.current.opened) return false;
-    window.clearTimeout(hoverMenu.current.timer);
-    hoverMenu.current.opened = null;
-    setPopover(null);
-    return true;
-  });
-  function hoverDockMenu(menu: DockMenu | null) {
-    if (menu === null) { leaveHoverMenu(); return; }
-    const state = hoverMenu.current;
-    window.clearTimeout(state.timer);
-    const next: Exclude<Popover, null> = menu === "add" ? "picker" : menu;
-    const showing = popover === next && (menu !== "add" || (pickerTarget.kind === "add" && pickerAnchor === "add"));
-    if (showing) return;
-    if (popover !== null && !state.opened) return;
-    state.opened = next;
-    if (menu === "add") { setPickerAnchor("add"); openPicker({ kind: "add" }); }
-    else setPopover(next);
-  }
-  /**
-   * A click on a dock item: keeps a hover-opened menu, otherwise toggles it.
-   * The ref, not `popover`, decides: the pointer arriving and clicking at once
-   * can land the click before the hover's render.
-   */
-  function clickDockMenu(menu: Exclude<Popover, null>, toggle: () => void) {
-    if (hoverMenu.current.opened === menu) { pinHoverMenu(); setPopover(menu); return; }
-    toggle();
-  }
-
   // Return focus to the control that opened the picker.
   const closePicker = useCallback(() => {
     setPopover(null);
     requestAnimationFrame(() => {
       const trigger = pickerTarget.kind === "replace"
         ? getViewerRoot().querySelector<HTMLButtonElement>(`[data-preview-slot-id="${CSS.escape(pickerTarget.slotId)}"] [data-testid="device-switcher-button"]`)
-        : dockPickerRef.current;
+        : addRef.current;
       trigger?.focus({ preventScroll: true });
     });
-  }, [dockPickerRef, pickerTarget]);
+  }, [pickerTarget]);
 
   function slotSize(slotId: string) {
     const slot = slots.find((item) => item.id === slotId);
@@ -718,20 +665,13 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   }
 
   const focusIndex = focusedSlotId ? slots.findIndex((slot) => slot.id === focusedSlotId) : -1;
-  const focusMode = !viewMode && !compare && focusIndex >= 0;
+  const focusMode = !compare && focusIndex >= 0;
   const viewOneMode = viewMode && viewSingle;
   const activeIndex = Math.max(0, slots.findIndex((slot) => slot.id === activeSlotId));
-  const singleSlotId = compare && !viewMode ? compareSlotId : focusMode ? focusedSlotId : viewOneMode ? slots[activeIndex]?.id : null;
-  const showChrome = !viewMode && !compare;
-  // Several devices side by side float on one canvas; one device or compare keeps its own layout.
-  const canvas = singleSlotId === null && !compare;
-
-  function stepFocus(direction: 1 | -1) {
-    if (!slots.length) return;
-    const next = slots[(focusIndex + direction + slots.length) % slots.length];
-    setFocusedSlotId(next.id);
-    setActiveSlot(next.id);
-  }
+  const comparing = compare && !viewMode;
+  const singleSlotId = comparing ? compareSlotId : viewOneMode ? slots[activeIndex]?.id : null;
+  // Devices can be moved and resized anywhere except while one is compared with its design.
+  const canvas = !comparing;
 
   function stepActive(direction: 1 | -1) {
     if (!slots.length) return;
@@ -742,9 +682,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const compareDevice = compareSlot ? findDevice(compareSlot.deviceId) : undefined;
   const compareSize = slotSize(compareSlotId);
   const compareImage = designReferences[compareSlotId];
-  const compareScale = scales[compareSlotId] ?? 0;
-  const comparePaneWidth = Math.max(160, Math.round(compareSize.width * compareScale));
-  const comparePaneHeight = Math.max(160, Math.round(compareSize.height * compareScale));
   // The design starts at the screen width from the top; adjustments are kept
   // per device and screen size, so turning the device starts from the fit again.
   const compareImageSize = useImageSize(compareImage);
@@ -785,7 +722,12 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   });
   const switchSlotDevice = useCallback((slotId: string, deviceId: string) => setSlotDevice(slotId, deviceId), [setSlotDevice]);
   const neighbours = useMemo(() => new Map(slots.map(slot => [slot.id, adjacentPickerDevices(devices, slot.deviceId)])), [devices, slots]);
-  const focusSlot = useStableCallback((slotId: string) => { setFocusedSlotId(slotId); setActiveSlot(slotId); });
+  const toggleEnlarged = useStableCallback((slotId: string) => {
+    setActiveSlot(slotId);
+    setFocusedSlotId(focusedSlotId === slotId && !compare ? null : slotId);
+    if (compare) setCompare(false);
+  });
+  const togglePeek = useCallback(() => setPeekEnd((value) => !value), []);
   const fixPromptForSlot = useStableCallback((slotId: string) => openFixPrompt([slotId]));
   // Stable for the layout check, whose marks are re-sent only when its inputs change.
   const slotSizeStable = useCallback((slotId: string) => slotSize(slotId), [slots, findDevice]);
@@ -817,7 +759,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   // Device headers and languages are set by the extension for the viewer inside a website tab.
   const inViewer = Boolean(getViewerContext());
   async function openSelectedFloating(deviceId: string) {
-    const slot = slots[focusMode ? focusIndex : activeIndex];
+    const slot = slots[activeIndex];
     closePopover();
     try {
       if (openFloating) {
@@ -862,7 +804,9 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const deviceNameOf = useCallback((slot: PreviewSlot) => findDevice(slot.deviceId).name, [findDevice]);
   const problems = useProblems({ slots, deviceName: deviceNameOf });
   // One docked panel at a time.
-  const toggleProblems = useStableCallback(() => { if (problems.open) problems.close(); else { layoutCheck.close(); problems.show(); } });
+  const showErrors = useStableCallback(() => { layoutCheck.close(); problems.show(); });
+  const showLayoutCheck = useStableCallback(() => { problems.close(); layoutCheck.run(); });
+  const closeProblems = useStableCallback(() => { problems.close(); layoutCheck.close(); });
   const problemsShown = problems.open && !viewMode && !compare;
   const tracking = useTracking();
   const [identitiesOpen, setIdentitiesOpen] = useState(false);
@@ -888,126 +832,165 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     return () => target.removeEventListener("keydown", onKey);
   }, [allDevicesUrl, annotationOpen, layoutCheck.step, layoutPanelShown, popover]);
   const updateScale = useCallback((scale: number, slotId: string) => setScales((current) => current[slotId] === scale ? current : { ...current, [slotId]: scale }), []);
-  const focusPrevious = useStableCallback(() => stepFocus(-1));
-  const focusNext = useStableCallback(() => stepFocus(1));
-  const exitFocus = useCallback(() => setFocusedSlotId(null), []);
-  const focusNavigation = useMemo(() => focusMode ? {
-    position: `${focusIndex + 1} / ${slots.length}`,
-    canStep: slots.length > 1,
-    onPrevious: focusPrevious,
-    onNext: focusNext,
-    onExit: exitFocus,
-  } : undefined, [exitFocus, focusIndex, focusMode, focusNext, focusPrevious, slots.length]);
+  const layoutProblems = FEATURES.layoutCheck ? layoutCheck.view.totals.problems : 0;
+  const problemsOpen = problemsShown || layoutPanelShown;
+  // The one list that has something to say; with no errors, that is the layout check.
+  function toggleProblems() {
+    setPopover(null);
+    if (problemsOpen) closeProblems();
+    else {
+      setCompare(false);
+      if (problems.total > 0 || !FEATURES.layoutCheck) showErrors(); else showLayoutCheck();
+    }
+  }
+  const problemKinds = (shown: ProblemsSwitchProps["shown"]): ProblemsSwitchProps => ({
+    shown, errors: problems.total, layout: layoutProblems, onErrors: showErrors, onLayout: showLayoutCheck, onFixPrompt: () => openFixPrompt(),
+  });
+  function toggleCompare() {
+    setPopover(null);
+    if (!compare) setCompareSlotId(focusedSlotId ?? activeSlotId);
+    setFocusedSlotId(null);
+    setCompare(!compare);
+  }
+
+  // ─── Where everything goes ───
+  const area = useMemo<LayoutArea>(() => ({
+    ...size,
+    start: viewMode ? 4 : narrowLayout ? 2 : RAIL_WIDTH,
+    top: narrowLayout && !viewMode ? BAR_HEIGHT : 10,
+  }), [narrowLayout, size, viewMode]);
+  const layoutDevices = useMemo(() => slots.map((slot): LayoutDevice => {
+    const device = findDevice(slot.deviceId);
+    const viewport = slotSizeStable(slot.id);
+    const framed = slot.showFrame && !freeView;
+    const frame = estimateDeviceFrameSize({ device, showFrame: framed, showStatusBar: true, showUrlBar: true, viewportSize: viewport });
+    return { ...frame, inset: deviceSides(device, frame, viewport, slot.orientation, framed).inset, phone: device.type === "phone" };
+  }), [findDevice, freeView, slotSizeStable, slots]);
+  const compareIndex = slots.findIndex((slot) => slot.id === compareSlotId);
+  const compareLayout = useMemo(() => comparing && layoutDevices[compareIndex] ? layoutCompare(layoutDevices[compareIndex], area, compareMode === "side-by-side") : null,
+    [area, compareIndex, compareMode, comparing, layoutDevices]);
+  const panelOpen = !galleryOpen && !comparing && !viewMode && (popover !== null || problemsOpen);
+  const layout = useMemo((): { devices: DeviceRect[]; panel: DeviceRect | null } => {
+    if (viewOneMode) return { devices: layoutDevices.map((device, index) => index === activeIndex ? enlargeDevice([device], 0, area)[0] : { x: 0, y: 0, width: 80, height: 80, hidden: true }), panel: null };
+    return layoutWorkspace(layoutDevices, area, { lead: focusMode ? focusIndex : -1, panel: panelOpen });
+  }, [activeIndex, area, focusIndex, focusMode, layoutDevices, panelOpen, viewOneMode]);
+  const rtl = SUPPORTED_LOCALES.some((option) => option.code === locale && option.dir === "rtl");
+  const panelSlot = useMemo((): PanelSlot | null => {
+    const width = Math.min(380, size.width - 20);
+    const box = layout.panel
+      ?? (compareLayout ? { ...compareLayout.panel, y: compareLayout.beside ? area.top : compareLayout.panel.y } : { x: size.width - 10 - width, y: area.top, width, height: size.height - area.top - 10 });
+    return { top: box.y, left: rtl ? size.width - box.x - box.width : box.x, width: box.width, height: box.height };
+  }, [area, compareLayout, layout, rtl, size]);
+  const layoutMarks = useMemo(() => new Map(slots.map((slot, index) => [slot.id, { tape: `var(--mdv-tape-${index % 4})`, width: slotSizeStable(slot.id).width }])), [slotSizeStable, slots]);
+  const problemsBySlot = new Map(problems.devices.map((device) => [device.slotId, device.count]));
+  function placeOf(index: number): DevicePlace {
+    const slot = slots[index];
+    if (compareLayout && index === compareIndex) return { rect: compareLayout.page, area, tape: index, label: t("livePage") };
+    const rect = layout.devices[index];
+    const peeking = rect.overflows && peekEnd;
+    const status = FEATURES.layoutCheck ? layoutCheck.statusBySlot.get(slot.id) : undefined;
+    return {
+      rect: peeking ? { ...rect, y: size.height - 10 - rect.height } : rect,
+      area, tape: index, enlarged: focusMode && index === focusIndex, stacked: rect.stacked,
+      peek: rect.overflows ? (peeking ? "end" : "top") : undefined,
+      problems: (problemsBySlot.get(slot.id) ?? 0) + (status?.status === "done" ? status.count : 0),
+    };
+  }
+
+  // One key per tool, while nothing else has the keyboard.
+  const runShortcut = useStableCallback((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || event.isComposing || event.repeat) return;
+    if (galleryOpen || annotationOpen || showHelp || showPermissions || showFirstRun || releaseNotes || identitiesOpen) return;
+    const target = event.target as HTMLElement | null;
+    if (target && (["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable || target.closest?.('[role="dialog"], [role="listbox"]'))) return;
+    const keys: Record<string, () => void> = {
+      a: () => toggleAddPicker(),
+      R: reloadAllSlots,
+      r: () => { if (activeSlotId) rotateSlot(activeSlotId); },
+      s: () => updateDisplay((current) => { const on = !(current.scrollSync || current.navigationSync); return { ...current, scrollSync: on, navigationSync: on }; }),
+      c: () => { if (!capturing) togglePopover("capture"); },
+      d: toggleCompare,
+      f: enterViewMode,
+      ",": () => togglePopover("settings"),
+      escape: closeViewer,
+    };
+    // Escape first closes whatever is open, which listens for it itself.
+    if (event.key === "Escape" && (popover !== null || compare || focusedSlotId || problemsOpen || getViewerRoot().querySelector('[aria-expanded="true"], [role="dialog"]'))) return;
+    const run = keys[event.key.length === 1 && event.shiftKey ? event.key.toUpperCase() : event.key.toLowerCase()];
+    if (!run || viewMode) return;
+    event.preventDefault();
+    run();
+  });
+  useEffect(() => {
+    const target = getViewerEventTarget();
+    target.addEventListener("keydown", runShortcut);
+    return () => target.removeEventListener("keydown", runShortcut);
+  }, [runShortcut]);
 
   return (
+    <PanelSlotContext.Provider value={panelSlot}>
     <div
+      ref={rootRef}
       data-interface-layout="focus"
       data-view-only={viewMode || undefined}
+      data-solid-controls={display.solidControls || undefined}
       tabIndex={-1}
-      className={cx("relative flex h-screen flex-col overflow-hidden bg-stage font-sans text-ink outline-none transition-colors", dark && "dark")}
+      className={cx("mdv-stage relative h-screen overflow-hidden font-sans text-ink outline-none", dark && "dark")}
     >
-      <div className="flex min-h-0 flex-1 flex-col">
-        {/* The workspace's controls sit in the pill above the devices; compare brings its own bar here.
-            All devices keeps the same bar, with All as its view, and shows in place of the devices. */}
-        {compare && !viewMode && (
-          <CompareBar
-            tabs={slots.map((slot) => ({ slotId: slot.id, label: shortName(findDevice(slot.deviceId).name), hasDesign: Boolean(designReferences[slot.id]) }))}
-            activeSlotId={compareSlotId}
-            mode={compareMode}
-            onSelect={(slotId) => { setCompareSlotId(slotId); setActiveSlot(slotId); setDesignScrollTop(0); }}
-            onModeChange={setCompareMode}
-            onBack={() => setCompare(false)}
-          />
-        )}
-
-        {!viewMode && !compare && !galleryBar?.viewMode && (
-          <WorkspaceDock
-            allOpen={galleryOpen}
-            gallery={galleryOpen ? galleryBar : null}
-            slotCount={slots.length}
+        {/* The controls: one chip per device and the tools, down the side or along the top. All devices brings its own. */}
+        {!viewMode && !galleryOpen && (
+          <WorkspaceRail
+            narrow={narrowLayout}
+            width={size.width}
+            height={size.height}
+            devices={slots.map((slot) => { const device = findDevice(slot.deviceId); return { slotId: slot.id, name: shortName(device.name), width: slotSizeStable(slot.id).width, kind: glyphKindFor(device) }; })}
+            leadSlotId={compare ? compareSlotId : focusedSlotId}
+            onDevice={(slotId) => {
+              if (!compare) return toggleEnlarged(slotId);
+              setCompareSlotId(slotId);
+              setActiveSlot(slotId);
+              setDesignScrollTop(0);
+            }}
             catalogCount={devices.length}
-            canAdd={slots.length < maxPreviewSlots}
-            addRef={addRef}
-            addOpen={popover === "picker" && pickerTarget.kind === "add" && pickerAnchor === "add"}
-            workspaceRef={workspaceRef}
-            workspaceOpen={popover === "picker" && pickerTarget.kind === "add" && pickerAnchor === "workspace"}
-            showingOne={focusMode}
             scrollSync={display.scrollSync}
             navigationSync={display.navigationSync}
             compare={compare}
             capturing={capturing}
             recordingActive={recording || flowRecording}
-            fixRef={fixRef}
-            fixOpen={popover === "fix"}
-            layoutOpen={layoutCheck.view.open}
-            layoutChecking={layoutCheck.view.checking}
-            layoutCount={layoutCheck.view.totals.problems}
-            onLayoutCheck={() => { if (layoutCheck.view.open) layoutCheck.close(); else { problems.close(); layoutCheck.run(); } }}
-            problemsOpen={problemsShown}
-            problemsCount={problems.total}
-            onProblems={toggleProblems}
             tracking={tracking}
-            captureRef={captureRef}
+            problemsCount={problems.total + layoutProblems}
+            problemsOpen={problemsOpen}
+            checking={layoutCheck.view.checking}
+            addOpen={popover === "picker" && pickerTarget.kind !== "replace"}
             captureOpen={popover === "capture"}
-            settingsRef={settingsRef}
             settingsOpen={popover === "settings"}
-            onAllDevices={() => { if (!galleryOpen) openAllDevices(); }}
-            onAdd={() => {
-              if (hoverMenu.current.opened === "picker") { pinHoverMenu(); setPickerAnchor("add"); openPicker({ kind: "add" }); return; }
-              toggleAddPicker("add");
-            }}
-            onWorkspace={() => { if (galleryOpen) { closeAllDevices(); exitFocus(); } else if (focusMode) exitFocus(); else toggleAddPicker("workspace"); }}
-            onShowOne={() => { if (galleryOpen) { closeAllDevices(); focusSlot(activeSlotId); } else if (focusMode) exitFocus(); else focusSlot(activeSlotId); }}
+            menuOpen={popover !== null}
+            addRef={addRef}
+            captureRef={captureRef}
+            problemsRef={fixRef}
+            settingsRef={settingsRef}
+            onAdd={toggleAddPicker}
+            onReloadAll={reloadAllSlots}
             onScrollSyncChange={(enabled) => updateDisplay((current) => ({ ...current, scrollSync: enabled }))}
             onNavigationSyncChange={(enabled) => updateDisplay((current) => ({ ...current, navigationSync: enabled }))}
-            floatingRef={floatingRef}
-            floatingOpen={popover === "picker" && pickerTarget.kind === "floating"}
-            onOpenFloating={slots.length && (openFloating || (typeof chrome !== "undefined" && chrome.runtime?.id)) ? () => {
-              pinHoverMenu();
-              if (popover === "picker" && pickerTarget.kind === "floating") closePicker();
-              else openPicker({ kind: "floating", onSelect: openFloatingDevice });
-            } : undefined}
-            onReloadAll={reloadAllSlots}
-            onCompare={() => { setPopover(null); setFocusedSlotId(null); setCompare((value) => !value); if (!compare) setCompareSlotId(activeSlotId); }}
-            onCapture={() => clickDockMenu("capture", () => togglePopover("capture"))}
-            onFixPrompt={() => popover === "fix" ? setPopover(null) : openFixPrompt()}
-            onViewMode={enterViewMode}
-            onSettings={() => clickDockMenu("settings", () => togglePopover("settings"))}
-            onMenuHover={hoverDockMenu}
-            menuOpen={popover !== null}
-            onInnerMenuOpen={yieldDockMenu}
-            focusPosition={focusNavigation?.position}
-            canStepFocus={focusNavigation?.canStep}
-            onFocusPrevious={focusPrevious}
-            onFocusNext={focusNext}
-            end={
-              // In All devices it goes back to the workspace; only the workspace closes the viewer.
-              <button type="button" aria-label={t(galleryOpen ? "backToWorkspace" : "closeViewer")} title={t(galleryOpen ? "tipBackToWorkspace" : "closeViewer")}
-                onClick={galleryOpen ? closeAllDevices : closeViewer}
-                className="absolute end-3 top-4 grid size-11 place-items-center rounded-full bg-surface text-ink-2 shadow-[0_0_0_1px_var(--color-line-soft),0_10px_28px_rgb(20_23_26/0.08)] outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-accent">
-                <CloseIcon size={16} />
-              </button>
-            }
+            onCapture={() => togglePopover("capture")}
+            onCompare={toggleCompare}
+            onProblems={toggleProblems}
+            onAllDevices={openAllDevices}
+            onHide={enterViewMode}
+            onSettings={() => togglePopover("settings")}
+            onClose={closeViewer}
+            onInnerMenuOpen={closePopover}
           />
         )}
 
-        <div className="relative flex min-h-0 flex-1 flex-col">
-        <main className={cx("group/focusmode relative flex min-h-0 flex-1 flex-col overflow-hidden", galleryOpen && "invisible")} inert={galleryOpen} aria-hidden={galleryOpen || undefined}>
-          {/* The Problems and Layout check panels float over the devices instead of pushing them aside. */}
-          <div className="relative flex min-h-0 flex-1">
-          <div
-            ref={boardRef}
-            data-capture-board
-            className={cx(
-              "isolate flex min-h-0 min-w-0 flex-1",
-              narrowLayout && "flex-col",
-              viewMode ? "px-6 pb-[100px] pt-6" : compare ? "gap-16 px-6 pb-[88px] pt-3" : "px-3 pb-6 pt-2",
-            )}
-          >
+        <main className={cx("absolute inset-0", galleryOpen && "invisible")} inert={galleryOpen} aria-hidden={galleryOpen || undefined}>
+          <div ref={boardRef} data-capture-board className="absolute inset-0 isolate overflow-hidden">
             {ready && slots.map((slot, index) => {
-              const shown = singleSlotId === null || singleSlotId === slot.id;
-              const comparing = compare && !viewMode && slot.id === compareSlotId;
+              const isCompared = comparing && slot.id === compareSlotId;
+              const shown = comparing ? isCompared : !layout.devices[index].hidden;
               const layer = stack.indexOf(slot.id) + 1;
+              const place = placeOf(index);
               return (
                 <div
                   key={slot.id}
@@ -1015,26 +998,15 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
                   onPointerDownCapture={canvas ? () => bringToFront(slot.id) : undefined}
                   // A click inside a preview's page never reaches this document, but its frame takes focus.
                   onFocusCapture={canvas ? () => bringToFront(slot.id) : undefined}
-                  className={cx("relative flex h-full min-w-0 shrink-0 flex-col", canvas ? "pointer-events-none" : "hover:z-30 focus-within:z-30", !shown && "hidden", singleSlotId !== null && "flex-1")}
-                  style={singleSlotId === null
-                    ? (narrowLayout ? { height: `${100 / slots.length}%`, width: "100%" } : { width: `${100 / slots.length}%` })
-                    : undefined}
+                  className={cx("mdv-place absolute flex flex-col", canvas && "pointer-events-none", !shown && "hidden")}
+                  style={{ insetInlineStart: place.rect.x, top: place.rect.y, width: place.rect.width, height: place.rect.height }}
                 >
-                  {comparing && (compareMode === "side-by-side"
-                    ? <CompareLabel tone="live" title={t("livePage")} detail={slot.url} />
-                    : <CompareLabel tone="live" title={t("livePage")}>
-                        {compareImage && <>
-                          <span className="text-xs text-muted">{t("under")}</span>
-                          <span className="flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full bg-design" /><span className="font-semibold">{t("design")}</span></span>
-                          {designNames[slot.id] && <span className="font-mono text-xs text-muted">{designNames[slot.id]}</span>}
-                        </>}
-                      </CompareLabel>)}
                   <PreviewCard
                     slot={slot}
                     device={findDevice(slot.deviceId)}
                     display={workspaceDisplay}
-                    showToolbar={showChrome || focusMode}
-                    showCaption={showChrome || focusMode}
+                    place={place}
+                    onPeek={togglePeek}
                     align="bottom"
                     sessionControls
                     onFloat={canFloat ? floatSlot : undefined}
@@ -1043,7 +1015,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
                     removable={slots.length > 1}
                     onCapture={captureSlot}
                     capturePending={capturing && capturingSlotId === slot.id}
-                    focused={focusMode}
+                    focused={singleSlotId !== null}
                     first={index === 0}
                     last={index === slots.length - 1}
                     revealToolbar={showFirstRun && index === 0}
@@ -1055,12 +1027,12 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
                     previousDevice={neighbours.get(slot.id)?.previous}
                     nextDevice={neighbours.get(slot.id)?.next}
                     onSwitchDevice={switchSlotDevice}
-                    positionKey={singleSlotId === null ? "all" : "one"}
+                    positionKey={singleSlotId === null && !focusMode ? "all" : "one"}
                     canvas={canvas}
                     layer={canvas ? layer : undefined}
                     toolbarHovered={toolbarSlotId === slot.id}
                     onToolbarHover={hoverToolbar}
-                    onExpand={focusSlot}
+                    onExpand={viewMode ? undefined : toggleEnlarged}
                     onFixPrompt={fixPromptForSlot}
                     layoutStatus={FEATURES.layoutCheck ? layoutCheck.statusBySlot.get(slot.id) : undefined}
                     onLayoutCheck={FEATURES.layoutCheck ? layoutCheckSlot : undefined}
@@ -1068,10 +1040,9 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
                     onPageReady={FEATURES.layoutCheck ? layoutCheck.onPageReady : undefined}
                     onCompareIdentities={inViewer ? openIdentities : undefined}
                     tracking={tracking}
-                    focusNavigation={focusNavigation}
                     onScaleChange={updateScale}
-                    onPageScroll={comparing && compareMode === "side-by-side" && designScrollLinked ? onComparePageScroll : undefined}
-                    designOverlay={comparing && overlayShown && compareImage ? {
+                    onPageScroll={isCompared && compareMode === "side-by-side" && designScrollLinked ? onComparePageScroll : undefined}
+                    designOverlay={isCompared && overlayShown && compareImage ? {
                       image: compareImage,
                       opacity: overlayOpacity,
                       adjusting: overlayAdjusting,
@@ -1083,30 +1054,25 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
                 </div>
               );
             })}
-            {compare && !viewMode && compareMode === "side-by-side" && compareDevice && (
-              <div className="flex min-w-0 flex-1 flex-col">
-                <DesignPane
-                  image={compareImage}
-                  fileName={designNames[compareSlotId]}
-                  deviceName={compareDevice.name}
-                  width={comparePaneWidth}
-                  height={comparePaneHeight}
-                  scrollTop={designScrollLinked ? designScrollTop * compareScale : undefined}
-                  onImage={(image, name) => setDesign(compareSlotId, image, name)}
-                  onRemove={() => setDesign(compareSlotId)}
-                  onMarkUp={(image) => {
-                    setAnnotationImage(image);
-                    setAnnotationMeta(captureMetaForSlot(compareSlotId));
-                    setAnnotationOpen(true);
-                    reviewPrompt.noteSuccessfulAction();
-                  }}
-                />
-              </div>
+            {compareLayout?.design && compareDevice && compareSlot && (
+              <DesignPane
+                image={compareImage}
+                device={compareDevice}
+                viewport={compareSize}
+                orientation={compareSlot.orientation}
+                framed={compareSlot.showFrame && !freeView}
+                dark={dark}
+                rect={compareLayout.design}
+                scrollTop={designScrollLinked ? designScrollTop : undefined}
+                onImage={(image, name) => setDesign(compareSlotId, image, name)}
+                onAdd={() => overlayFileInput.current?.click()}
+              />
             )}
           </div>
           {problemsShown && (
             <ProblemsPanel
               view={problems}
+              kinds={problemKinds("errors")}
               onClose={problems.close}
               onFix={(group) => { const { deviceIds, prefill } = problems.fixPromptFor([group]); openFixPrompt(deviceIds, prefill); }}
               onFixAll={() => { const { deviceIds, prefill } = problems.fixPromptFor(problems.groups); openFixPrompt(deviceIds, prefill); }}
@@ -1115,6 +1081,8 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
           {layoutPanelShown && (
             <LayoutCheckPanel
               view={layoutCheck.view}
+              kinds={problemKinds("layout")}
+              marks={layoutMarks}
               onClose={layoutCheck.close}
               onCheckAgain={() => layoutCheck.run()}
               onSelect={layoutCheck.select}
@@ -1123,40 +1091,48 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
               onAfterReloadChange={layoutCheck.setAfterReload}
             />
           )}
-          </div>
 
-          {compare && !viewMode && compareSlot && (
+          {compareLayout && (
             <>
-              <CompareControls
+              <ComparePanel
+                rect={compareLayout.panel}
+                bottom={compareLayout.beside ? 10 : undefined}
                 mode={compareMode}
                 opacity={overlayOpacity}
                 blend={overlayBlend}
                 adjusting={overlayAdjusting}
                 scrollLinked={designScrollLinked}
-                zoomLabel={`${Math.round(compareScale * 100)}%`}
-                hasDesign={Boolean(compareImage)}
+                image={compareImage}
+                fileName={designNames[compareSlotId]}
+                onModeChange={setCompareMode}
                 onOpacityChange={setOverlayOpacity}
                 onBlendChange={setOverlayBlend}
                 onAdjustingChange={setOverlayAdjusting}
                 onScrollLinkedChange={setDesignScrollLinked}
-                onZoomOut={() => zoomSlot(compareSlotId, "out")}
-                onZoomIn={() => zoomSlot(compareSlotId, "in")}
-                onZoomReset={() => setSlotZoomMode(compareSlotId, "fit")}
                 onAddDesign={() => overlayFileInput.current?.click()}
-              />
+                onMarkUp={(image) => {
+                  setAnnotationImage(image);
+                  setAnnotationMeta(captureMetaForSlot(compareSlotId));
+                  setAnnotationOpen(true);
+                  reviewPrompt.noteSuccessfulAction();
+                }}
+                onRemove={() => setDesign(compareSlotId)}
+                onClose={() => setCompare(false)}
+              >
+                {overlayShown && overlayAdjusting && compareFrame && compareImageSize && (
+                  <DesignAdjustPanel
+                    frame={compareFrame}
+                    screen={compareSize}
+                    canReset={designFrames[compareFrameKey] !== undefined}
+                    onFrameChange={setCompareFrame}
+                    onFit={(fit) => setCompareFrame(fitDesign(compareImageSize, compareSize, fit))}
+                    onReset={resetCompareFrame}
+                    onClose={() => setOverlayAdjusting(false)}
+                  />
+                )}
+              </ComparePanel>
               <input ref={overlayFileInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" tabIndex={-1}
                 onChange={(event) => { readDesignFile(event.target.files?.[0], (image, name) => setDesign(compareSlotId, image, name)); event.target.value = ""; }} />
-              {overlayShown && overlayAdjusting && compareFrame && compareImageSize && (
-                <DesignAdjustPanel
-                  frame={compareFrame}
-                  screen={compareSize}
-                  canReset={designFrames[compareFrameKey] !== undefined}
-                  onFrameChange={setCompareFrame}
-                  onFit={(fit) => setCompareFrame(fitDesign(compareImageSize, compareSize, fit))}
-                  onReset={resetCompareFrame}
-                  onClose={() => setOverlayAdjusting(false)}
-                />
-              )}
             </>
           )}
 
@@ -1189,18 +1165,22 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
             onStateChange={reportGalleryState}
             onBarChange={setGalleryBar}
             menuOpen={popover !== null}
+            narrow={narrowLayout}
+            size={size}
+            sync={{ scroll: display.scrollSync, navigation: display.navigationSync }}
+            onSyncChange={(sync) => updateDisplay((current) => ({ ...current, scrollSync: sync.scroll, navigationSync: sync.navigation }))}
+            settingsRef={settingsRef}
+            onSettings={() => togglePopover("settings")}
+            onCloseViewer={closeViewer}
           />
         )}
-        </div>
 
-      </div>
-
-      <HoverZone onEnter={keepHoverMenu} onLeave={leaveHoverMenu} onUse={pinHoverMenu}>
       <DevicePicker
         open={popover === "picker"}
-        anchorRef={pickerTarget.kind === "replace" && replaceAnchorRef.current ? replaceAnchorRef : dockPickerRef}
+        anchorRef={pickerTarget.kind === "replace" && replaceAnchorRef.current ? replaceAnchorRef : addRef}
         target={pickerTarget}
         placement={pickerTarget.kind === "floating" ? floatingPlacement : undefined}
+        onOpenFloating={slots.length && canFloat ? () => openPicker({ kind: "floating", onSelect: openFloatingDevice }) : undefined}
         slots={slots}
         maxSlots={maxPreviewSlots}
         sets={deviceSets}
@@ -1214,13 +1194,15 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       <SettingsPopover
         open={popover === "settings"}
         anchorRef={settingsRef}
-        dark={dark}
+        theme={display.theme ?? "system"}
         browserBar={browserBar}
-        freeView={display.previewStyle === "free"}
+        freeView={freeView}
         autoReload={autoReload}
         onAutoReloadChange={setAutoReload}
+        solidControls={display.solidControls ?? false}
+        onSolidControlsChange={(solidControls) => updateDisplay((current) => ({ ...current, solidControls }))}
         onClose={closePopover}
-        onThemeChange={(nextDark) => updateDisplay((current) => ({ ...current, darkMode: nextDark }))}
+        onThemeChange={(theme) => updateDisplay((current) => ({ ...current, theme, darkMode: theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)").matches : theme === "dark" }))}
         onBrowserBarChange={changeBrowserBar}
         onFreeViewChange={(free) => updateDisplay((current) => ({ ...current, previewStyle: free ? "free" : "device" }))}
         onHelp={() => setShowHelp(true)}
@@ -1273,8 +1255,6 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
         initialDeviceIds={fixDeviceIds}
         initialIssue={fixPrefill}
       />
-      </HoverZone>
-
 
       {annotationOpen && (
         <AnnotationOverlay
@@ -1316,6 +1296,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
         />
       )}
     </div>
+    </PanelSlotContext.Provider>
   );
 }
 

@@ -17,9 +17,9 @@ import {
   FloatingPreviewIcon,
   PopOutIcon,
 } from "../icons";
-import { DeviceGlyph, glyphKindFor } from "./DeviceGlyph";
+import { DeviceGlyph, DeviceSilhouette, glyphKindFor } from "./DeviceGlyph";
 import { shortName } from "./PreviewCard";
-import { cx, focusRing, positionStyle, popoverPanel, SectionLabel, Segmented, useAnchoredPosition, useDismiss } from "./ui";
+import { barIcon, cx, focusRing, positionStyle, popoverPanel, SectionLabel, Segmented, useAnchoredPosition, useDismiss } from "./ui";
 
 export type PickerTarget = { kind: "add" } | { kind: "replace"; slotId: string } | { kind: "floating"; onSelect: (deviceId: string) => void };
 
@@ -34,11 +34,13 @@ function customDeviceType(width: number): DeviceType {
 interface Slot { id: string; deviceId: string }
 
 export function DevicePicker({
-  open, anchorRef, target, slots, maxSlots, sets, placement,
+  open, anchorRef, target, slots, maxSlots, sets, placement, onOpenFloating,
   onClose, onAdd, onRemove, onReplace, onApplySet, onDeleteCustom,
 }: {
   /** For a floating preview: whether the chosen device opens over this page or in its own window above every app. */
   placement?: { value: FloatingPlacement; onChange: (value: FloatingPlacement) => void };
+  /** Chooses a device to float over the page instead of adding one here. */
+  onOpenFloating?: () => void;
   open: boolean;
   anchorRef: RefObject<HTMLElement | null>;
   target: PickerTarget;
@@ -196,8 +198,8 @@ export function DevicePicker({
     >
       {view === "devices" && <>
         {floating && <div className="flex shrink-0 items-center justify-between px-3.5 pt-2">
-          <span className="text-[13px] font-semibold text-ink">{title}</span>
-          <button type="button" aria-label={t("close")} onClick={onClose} className={cx("grid size-7 place-items-center rounded-full text-muted hover:bg-sunken hover:text-ink", focusRing)}><CloseIcon size={14}/></button>
+          <span className="text-lg font-bold text-ink">{title}</span>
+          <button type="button" aria-label={t("close")} onClick={onClose} className={cx("grid size-7 place-items-center rounded-full text-muted hover:bg-press hover:text-ink", focusRing)}><CloseIcon size={14}/></button>
         </div>}
         {/* Where the next device opens. The choice is kept, so a device is one click either way. */}
         {placement && <div data-floating-placement={placement.value} className="flex shrink-0 px-3 pt-2">
@@ -208,9 +210,9 @@ export function DevicePicker({
             ]}/>
         </div>}
         {/* Typing filters straight away; the line stays quiet until then. */}
-        <div className="flex shrink-0 items-center px-3.5">
-          <label className="flex h-11 min-w-0 flex-1 items-center gap-2">
-            <SearchIcon size={15} className="shrink-0 text-faint" />
+        <div className={cx("flex shrink-0 items-center gap-1 border-line-soft pb-2 pe-2.5 ps-4 pt-2.5", upward ? "border-t" : "border-b")}>
+          <label className="flex h-9 min-w-0 flex-1 items-center gap-2">
+            <SearchIcon size={18} className="shrink-0" />
             <span className="sr-only">{t("searchDevice")}</span>
             <input
               ref={searchRef}
@@ -225,15 +227,16 @@ export function DevicePicker({
                 // Enter adds the best match; it never removes a device already on screen.
                 if (event.key === "Enter") { event.preventDefault(); listRef.current?.querySelector<HTMLButtonElement>("[data-device-pick]:not(:disabled):not([data-added])")?.click(); }
               }}
-              className="h-8 min-w-0 flex-1 bg-transparent text-[13.5px] font-medium text-ink outline-none placeholder:font-normal placeholder:text-faint"
+              className="h-9 min-w-0 flex-1 bg-transparent text-base font-medium text-ink outline-none placeholder:text-muted"
             />
           </label>
+          {!floating && <button type="button" aria-label={t("close")} title={t("close")} onClick={onClose} className={barIcon}><CloseIcon size={19} /></button>}
         </div>
 
         <div
           role="tablist"
           aria-label={t("deviceType")}
-          className="flex shrink-0 gap-0.5 overflow-x-auto border-y border-line-soft px-2 [scrollbar-width:none]"
+          className="flex shrink-0 gap-0.5 overflow-x-auto px-2.5 pb-1 pt-2 [scrollbar-width:none]"
           onKeyDown={event => {
             if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
             event.preventDefault();
@@ -257,8 +260,8 @@ export function DevicePicker({
                 tabIndex={selected ? 0 : -1}
                 onClick={() => chooseTab(id)}
                 className={cx(
-                  "-mb-px h-9 shrink-0 whitespace-nowrap border-b-2 px-2.5 text-[13px] transition-colors",
-                  selected ? "border-ink font-semibold text-ink" : "border-transparent font-medium text-muted hover:text-ink",
+                  "h-8 shrink-0 whitespace-nowrap rounded-[11px] px-[11px] text-sm font-semibold",
+                  selected ? "bg-primary text-on-primary" : "text-ink hover:bg-press",
                   focusRing,
                 )}
               >
@@ -268,37 +271,15 @@ export function DevicePicker({
           })}
         </div>
 
-        {!floating && !replacing && sets.allSets.length > 0 && (
-          // Presets apply in one click; the footer opens them for saving and editing.
-          <div className={cx("flex shrink-0 items-center gap-1.5 overflow-x-auto border-line-soft px-3.5 py-2 [scrollbar-width:none]", upward ? "border-t" : "border-b")}>
-            <SectionLabel className="me-1 shrink-0">{t("sets")}</SectionLabel>
-            {sets.allSets.map(set => {
-              const same = set.deviceIds.join() === slots.map(slot => slot.deviceId).join();
-              return (
-                <button key={set.id} type="button" data-preset-chip={set.id} aria-pressed={same}
-                  title={set.deviceIds.map(id => findDevice(id).name).join(" · ")}
-                  onClick={() => onApplySet(set.deviceIds)}
-                  className={cx("flex h-7 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 text-xs font-semibold",
-                    same ? "border-primary bg-primary text-on-primary" : "border-line bg-surface text-ink hover:bg-sunken", focusRing)}>
-                  <span aria-hidden="true" className="flex h-3.5 items-end gap-px opacity-70">
-                    {set.deviceIds.map((id, index) => <DeviceGlyph key={`${id}-${index}`} kind={glyphKindFor(findDevice(id))} small />)}
-                  </span>
-                  {set.name}
-                </button>
-              );
-            })}
-          </div>
-        )}
-
         {(swapping || (!replacing && full)) && (
-          <p role="status" className={cx("mx-2 mt-1.5 shrink-0 rounded-full px-3 py-1 text-xs font-medium", swapping ? "bg-accent-soft text-accent-strong" : "bg-warn-soft text-warn")}>
+          <p role="status" className={cx("mx-2.5 mt-1.5 shrink-0 rounded-xl px-3 py-1.5 text-[13.5px] font-semibold", swapping ? "bg-accent-soft text-accent-strong" : "bg-warn-soft text-warn")}>
             {swapping ? t("replacingNamed", { name: swapping.name }) : t("maxDevicesReached", { count: maxSlots })}
           </p>
         )}
 
         <div
           ref={listRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1.5 pb-2 pt-0.5"
+          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2.5 pb-2 pt-0.5"
           onKeyDown={event => {
             if (!["ArrowDown", "ArrowUp"].includes(event.key)) return;
             const rows = Array.from(listRef.current?.querySelectorAll<HTMLButtonElement>("[data-device-pick]:not(:disabled)") ?? []);
@@ -316,10 +297,10 @@ export function DevicePicker({
                 {title && (
                   <div className="flex items-baseline gap-1.5 px-2.5 pb-1 pt-3">
                     <SectionLabel>{title}</SectionLabel>
-                    {section.key === "onScreen" && !floating && <span dir="ltr" className="font-mono text-[11px] text-faint">{slots.length}/{maxSlots}</span>}
+                    {section.key === "onScreen" && !floating && <span dir="ltr" className="font-condensed text-[13.5px] font-medium tabular-nums text-muted">{slots.length}/{maxSlots}</span>}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-0.5">
+                <div className="grid grid-cols-[repeat(auto-fill,minmax(230px,1fr))]">
                   {section.devices.map(device => (
                     <DeviceRow
                       key={device.id}
@@ -335,13 +316,14 @@ export function DevicePicker({
               </section>
             );
           })}
-          {sections.length === 0 && <p className="px-4 py-6 text-center text-[12.5px] text-muted">{t("noDevicesMatch", { query })}</p>}
+          {sections.length === 0 && <p className="px-4 py-6 text-center text-[14px] text-muted">{t("noDevicesMatch", { query })}</p>}
         </div>
 
-        {!floating && <div className={cx("flex shrink-0 items-center gap-0.5 border-line-soft bg-surface-2 px-1.5 py-1", upward ? "border-b" : "border-t")}>
-          <FooterLink icon={<SetsIcon size={15} />} label={t("sets")} onClick={() => setView("sets")} />
+        {!floating && <div className={cx("flex shrink-0 items-center gap-0.5 border-line-soft px-2.5 py-2", upward ? "border-b" : "border-t")}>
+          <FooterLink icon={<SetsIcon size={17} />} label={t("sets")} onClick={() => setView("sets")} />
           <span className="flex-1" />
-          <FooterLink icon={<CustomSizeIcon size={15} />} label={t("customSize")} onClick={() => setView("custom")} />
+          {onOpenFloating && !replacing && <FooterLink attr="data-open-floating" icon={<FloatingPreviewIcon size={17} />} label={t("openFloatingPreview")} onClick={onOpenFloating} />}
+          <FooterLink icon={<CustomSizeIcon size={17} />} label={t("customSize")} onClick={() => setView("custom")} />
         </div>}
       </>}
 
@@ -365,22 +347,24 @@ export function DevicePicker({
                     <div key={set.id} className="flex items-center">
                       <button
                         type="button"
+                        data-preset-chip={set.id}
+                        aria-pressed={same}
                         title={set.deviceIds.map(id => findDevice(id).name).join(" · ")}
                         onClick={() => onApplySet(set.deviceIds)}
-                        className={cx("flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-full px-2 text-start text-[13px] font-medium text-ink", same ? "bg-accent-soft" : "hover:bg-sunken", focusRing)}
+                        className={cx("flex h-10 min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2 text-start text-[15px] font-semibold text-ink", same ? "bg-accent-soft" : "hover:bg-press", focusRing)}
                       >
                         <span className="flex h-4 shrink-0 items-end gap-0.5 text-ink-2">
                           {set.deviceIds.map((id, index) => <DeviceGlyph key={`${id}-${index}`} kind={glyphKindFor(findDevice(id))} small />)}
                         </span>
                         <span className="min-w-0 flex-1 truncate">{set.name}</span>
-                        <span aria-hidden="true" className="shrink-0 text-xs text-faint">{same ? t("inUse") : t(set.deviceIds.length === 1 ? "deviceCount" : "devicesCount", { count: set.deviceIds.length })}</span>
+                        <span aria-hidden="true" className="shrink-0 text-[13px] text-muted">{same ? t("inUse") : t(set.deviceIds.length === 1 ? "deviceCount" : "devicesCount", { count: set.deviceIds.length })}</span>
                       </button>
                       <button
                         type="button"
                         aria-label={t("deleteNamed", { name: set.name })}
                         title={t("deleteNamed", { name: set.name })}
                         onClick={() => sets.deleteSet(set)}
-                        className={cx("grid size-7 shrink-0 place-items-center rounded-md text-faint hover:bg-sunken hover:text-ink", focusRing)}
+                        className={cx("grid size-7 shrink-0 place-items-center rounded-md text-faint hover:bg-press hover:text-ink", focusRing)}
                       >
                         <CloseIcon size={13} strokeWidth={2.4} />
                       </button>
@@ -389,7 +373,7 @@ export function DevicePicker({
                 })}
               </section>
             ))}
-          {sets.allSets.length === 0 && <p className="px-4 py-6 text-center text-[12.5px] text-muted">{t("noSavedSets")}</p>}
+          {sets.allSets.length === 0 && <p className="px-4 py-6 text-center text-[14px] text-muted">{t("noSavedSets")}</p>}
         </div>
         <form
           className="flex shrink-0 items-center gap-1.5 border-t border-line-soft p-2"
@@ -401,9 +385,9 @@ export function DevicePicker({
             value={setName}
             onChange={event => setSetName(event.target.value)}
             placeholder={t("saveSetAs", { count: slots.length })}
-            className="h-8 min-w-0 flex-1 rounded-full bg-sunken px-2.5 text-[13px] text-ink outline-none placeholder:text-faint focus:border-accent"
+            className="h-9 min-w-0 flex-1 rounded-xl bg-press px-3 text-[15px] text-ink outline-none placeholder:text-faint focus:border-accent"
           />
-          <button type="submit" className={cx("h-8 shrink-0 rounded-full bg-primary px-3 text-[12.5px] font-semibold text-on-primary", focusRing)}>{t("save")}</button>
+          <button type="submit" className={cx("h-9 shrink-0 rounded-xl bg-primary px-3.5 text-[15px] font-semibold text-on-primary", focusRing)}>{t("save")}</button>
         </form>
       </>}
 
@@ -412,13 +396,13 @@ export function DevicePicker({
         <form className="flex shrink-0 items-center gap-1.5 px-2 pb-2" onSubmit={event => { event.preventDefault(); createCustomSize(); }}>
           <label className="sr-only" htmlFor="mdv-custom-width">{t("customWidth")}</label>
           <input id="mdv-custom-width" inputMode="numeric" value={customWidth} onChange={event => setCustomWidth(event.target.value)}
-            className="h-8 w-[70px] rounded-full bg-sunken px-2 text-center font-mono text-[13px] text-ink outline-none focus:border-accent" />
+            className="h-9 w-[78px] rounded-xl bg-press px-2 text-center font-condensed text-[15px] tabular-nums text-ink outline-none focus:border-accent" />
           <span className="text-faint">×</span>
           <label className="sr-only" htmlFor="mdv-custom-height">{t("customHeight")}</label>
           <input id="mdv-custom-height" inputMode="numeric" value={customHeight} onChange={event => setCustomHeight(event.target.value)}
-            className="h-8 w-[70px] rounded-full bg-sunken px-2 text-center font-mono text-[13px] text-ink outline-none focus:border-accent" />
+            className="h-9 w-[78px] rounded-xl bg-press px-2 text-center font-condensed text-[15px] tabular-nums text-ink outline-none focus:border-accent" />
           <span className="flex-1" />
-          <button type="submit" disabled={!replaceSlot && full} className={cx("h-8 rounded-full bg-primary px-3 text-[12.5px] font-semibold text-on-primary disabled:opacity-40", focusRing)}>{t("add")}</button>
+          <button type="submit" disabled={!replaceSlot && full} className={cx("h-9 rounded-xl bg-primary px-3.5 text-[15px] font-semibold text-on-primary disabled:opacity-40", focusRing)}>{t("add")}</button>
         </form>
         {customError && <p role="alert" className="mx-2 mb-2 rounded-lg bg-danger/10 px-2.5 py-1.5 text-xs font-medium text-danger">{customError}</p>}
         <div className="min-h-0 flex-1 overflow-y-auto border-t border-line-soft px-1 pb-1.5">
@@ -446,7 +430,7 @@ export function DevicePicker({
                   aria-label={t("deleteNamed", { name: device.name })}
                   title={t("deleteNamed", { name: device.name })}
                   onClick={() => onDeleteCustom(device.id)}
-                  className={cx("grid size-7 shrink-0 place-items-center rounded-md text-faint hover:bg-sunken hover:text-ink", focusRing)}
+                  className={cx("grid size-7 shrink-0 place-items-center rounded-md text-faint hover:bg-press hover:text-ink", focusRing)}
                 >
                   <CloseIcon size={13} strokeWidth={2.4} />
                 </button>
@@ -468,17 +452,17 @@ const isSelected = (state: RowState, replacing: boolean) => replacing ? state.cu
 function rowFrame(state: RowState, replacing: boolean) {
   const selected = isSelected(state, replacing);
   return cx(
-    "my-px flex items-center rounded-[10px] border transition-colors",
-    selected ? "border-transparent bg-sunken" : "border-transparent",
+    "my-px flex items-center rounded-xl border transition-colors",
+    selected ? "border-transparent bg-press" : "border-transparent",
   );
 }
 
 function rowButton(state: RowState, replacing: boolean) {
   return cx(
-    "flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] px-2.5 text-start text-[13px] font-medium",
+    "flex min-h-[38px] min-w-0 flex-1 items-center gap-2.5 rounded-xl px-2.5 text-start text-[15px] font-semibold",
     isSelected(state, replacing) ? "text-ink"
       : state.disabled ? "cursor-default text-faint"
-      : "text-ink hover:bg-sunken",
+      : "text-ink hover:bg-press",
     focusRing,
   );
 }
@@ -507,9 +491,9 @@ function DeviceRow({ device, state, singlePick, favorite, onPick, onToggleFavori
   const isNew = device.tags.includes("new");
   return (
     <div className={cx(
-      "group relative flex min-w-0 items-center rounded-[10px] transition-colors",
-      ticked && "bg-sunken",
-      !ticked && !state.disabled && "hover:bg-sunken",
+      "group relative flex min-w-0 items-center rounded-xl transition-colors",
+      ticked && "bg-press",
+      !ticked && !state.disabled && "hover:bg-press",
     )}>
       <button
         type="button"
@@ -522,20 +506,20 @@ function DeviceRow({ device, state, singlePick, favorite, onPick, onToggleFavori
         disabled={state.disabled}
         onClick={onPick}
         className={cx(
-          "flex min-h-9 min-w-0 flex-1 items-center gap-2.5 rounded-[10px] py-1 ps-2.5 text-start text-[13px] font-medium",
-          favorite ? "pe-9" : "pe-2.5",
+          "flex min-h-[38px] min-w-0 flex-1 items-center gap-2.5 rounded-xl py-1 ps-1.5 text-start text-[15px] font-semibold",
+          favorite ? "pe-9" : "pe-3",
           state.disabled && !ticked ? "cursor-default text-faint" : "text-ink",
           focusRing,
         )}
       >
-        <span aria-hidden="true" className={cx("relative grid w-5 shrink-0 place-items-center", ticked ? "text-ink" : state.disabled ? "text-faint" : "text-ink-2")}>
-          <DeviceGlyph kind={glyphKindFor(device)} />
-          {isNew && <span data-device-new className="absolute -end-0.5 -top-0.5 size-[7px] rounded-full bg-design ring-2 ring-surface" />}
+        <span aria-hidden="true" className={cx("relative grid w-7 shrink-0 place-items-center", ticked ? "text-ink" : state.disabled ? "text-faint" : "text-ink-2")}>
+          <span className="scale-[0.85]"><DeviceSilhouette kind={glyphKindFor(device)} /></span>
+          {isNew && <span data-device-new className="absolute end-0.5 top-0 size-[7px] rounded-full bg-design" />}
         </span>
         <span className="min-w-0 truncate">{pickerName(device.name)}</span>
         <span className="flex-1" />
         {ticked && <CheckIcon size={14} strokeWidth={2.6} className="shrink-0 text-ink" />}
-        <span dir="ltr" aria-hidden="true" className={cx("shrink-0 font-mono text-[11.5px] font-medium text-muted", !favorite && "group-hover:opacity-0")}>{device.cssViewport.width}</span>
+        <span dir="ltr" aria-hidden="true" className={cx("shrink-0 font-condensed text-sm font-medium tabular-nums text-muted", !favorite && "group-hover:opacity-0")}>{device.cssViewport.width}</span>
       </button>
       <button
         type="button"
@@ -556,10 +540,10 @@ function DeviceRow({ device, state, singlePick, favorite, onPick, onToggleFavori
   );
 }
 
-function FooterLink({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
+function FooterLink({ icon, label, onClick, attr }: { icon: React.ReactNode; label: string; onClick: () => void; attr?: string }) {
   return (
-    <button type="button" onClick={onClick} className={cx("flex h-8 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] font-semibold text-ink hover:bg-sunken", focusRing)}>
-      {icon}{label}
+    <button type="button" {...(attr ? { [attr]: "" } : {})} onClick={onClick} title={label} className={cx("flex h-9 min-w-0 items-center gap-2 rounded-xl px-[11px] text-[15px] font-semibold text-ink hover:bg-press [&>svg]:shrink-0", focusRing)}>
+      {icon}<span className="truncate">{label}</span>
     </button>
   );
 }
@@ -567,10 +551,10 @@ function FooterLink({ icon, label, onClick }: { icon: React.ReactNode; label: st
 function SubviewHeader({ title, backLabel, onBack, children }: { title: string; backLabel: string; onBack: () => void; children?: React.ReactNode }) {
   return (
     <div className="flex shrink-0 items-center gap-1 p-1.5">
-      <button type="button" aria-label={backLabel} title={backLabel} onClick={onBack} className={cx("grid size-[30px] place-items-center rounded-full text-ink hover:bg-sunken", focusRing)}>
+      <button type="button" aria-label={backLabel} title={backLabel} onClick={onBack} className={cx("grid size-9 place-items-center rounded-[14px] text-ink hover:bg-press", focusRing)}>
         <ChevronLeftIcon size={16} />
       </button>
-      <span className="text-[13px] font-semibold">{title}</span>
+      <span className="text-lg font-bold">{title}</span>
       <span className="flex-1" />
       {children}
     </div>
@@ -580,7 +564,7 @@ function SubviewHeader({ title, backLabel, onBack, children }: { title: string; 
 function TextButton({ accent = false, disabled = false, onClick, children }: { accent?: boolean; disabled?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
     <button type="button" disabled={disabled} onClick={onClick}
-      className={cx("h-7 rounded-full px-2.5 text-xs font-semibold hover:bg-sunken disabled:opacity-40", accent ? "text-accent" : "text-ink-2", focusRing)}>
+      className={cx("h-9 rounded-xl px-2.5 text-[14px] font-semibold hover:bg-press disabled:opacity-40", accent ? "text-accent" : "text-ink-2", focusRing)}>
       {children}
     </button>
   );

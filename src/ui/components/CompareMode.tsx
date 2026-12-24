@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState, type DragEvent, type ReactNode } from "react";
 import { useI18n } from "../../app/i18n";
 import { getViewerEventTarget } from "../../app/viewer-context";
-import { AdjustIcon, BackIcon, LinkIcon, MinusIcon, OverlayIcon, PencilIcon, PlusIcon, SideBySideIcon, UploadIcon, CloseIcon } from "../icons";
+import type { Device, Orientation, Size } from "../../domain/device/device.types";
+import type { LayoutRect } from "../../domain/simulator/workspace-layout";
+import { AdjustIcon, CloseIcon, LinkIcon, PencilIcon, UploadIcon } from "../icons";
 import { placeDesign, sizeDesign, type DesignFit, type DesignFrame, type DesignSize } from "../interactions/design-frame";
-import { barButton, barClose, barDivider, barOff, barOn, barPill, barRow, cx, focusRing, IconButton, Segmented, softButton, Switch, Tooltip } from "./ui";
+import { DeviceFrame, deviceSides, estimateDeviceFrameSize } from "./DeviceFrame";
+import { tapeStyle } from "./DeviceTools";
+import { barIcon, cx, focusRing, IconButton, PanelHeader, popoverPanel, primaryButton, Segmented, softButton, Switch } from "./ui";
 
 export type CompareMode = "side-by-side" | "overlay";
 export type CompareBlend = "normal" | "difference";
-
-export interface CompareTab {
-  slotId: string;
-  label: string;
-  hasDesign: boolean;
-}
 
 export function readDesignFile(file: File | undefined, onLoad: (image: string, name: string) => void) {
   if (!file || !file.type.startsWith("image/")) return;
@@ -21,86 +19,26 @@ export function readDesignFile(file: File | undefined, onLoad: (image: string, n
   reader.readAsDataURL(file);
 }
 
-// Compare replaces the main header: one bar with the way back on both ends.
-export function CompareBar({ tabs, activeSlotId, mode, onSelect, onModeChange, onBack }: {
-  tabs: CompareTab[];
-  activeSlotId: string;
-  mode: CompareMode;
-  onSelect: (slotId: string) => void;
-  onModeChange: (mode: CompareMode) => void;
-  onBack: () => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <header data-compare-toolbar className={cx(barRow, "px-14")}>
-      <div className={barPill}>
-      <button type="button" onClick={onBack} aria-label={t("backToWorkspace")} title={t("backToWorkspace")} className={cx(barButton, barOff, "ps-2.5")}>
-        <BackIcon size={15} className="rtl:rotate-180" />{t("workspace")}
-      </button>
-      <span aria-hidden="true" className={barDivider} />
-      <div role="tablist" aria-label={t("deviceToCompare")} className="flex min-w-0 items-center gap-1 overflow-x-auto [scrollbar-width:none]">
-        {tabs.map(tab => {
-          const active = tab.slotId === activeSlotId;
-          return (
-            <button
-              key={tab.slotId}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => onSelect(tab.slotId)}
-              title={tab.hasDesign ? t("hasDesign") : t("noDesign")}
-              className={cx(barButton, active ? barOn : barOff)}
-            >
-              {tab.label}
-              {/* A purple dot once the device has a design to compare with. */}
-              <span aria-hidden="true" className={cx("size-1.5 rounded-full", tab.hasDesign ? "bg-design" : active ? "bg-on-primary/35" : "bg-line")} />
-            </button>
-          );
-        })}
-      </div>
-      <span aria-hidden="true" className={barDivider} />
-      <Segmented
-        label={t("comparisonMode")}
-        value={mode}
-        onChange={onModeChange}
-        options={[
-          { value: "side-by-side", label: t("sideBySide"), icon: <SideBySideIcon size={15} /> },
-          { value: "overlay", label: t("overlay"), icon: <OverlayIcon size={15} /> },
-        ]}
-      />
-      </div>
-      <button type="button" aria-label={t("backToWorkspace")} title={t("backToWorkspace")} onClick={onBack} className={cx(barClose, "absolute end-3 top-4")}><CloseIcon size={16} /></button>
-    </header>
-  );
-}
-
-// Labels above the live page and the design, so each side is obvious.
-export function CompareLabel({ tone, title, detail, children }: { tone: "live" | "design"; title: string; detail?: string; children?: ReactNode }) {
-  return (
-    <div className="flex h-7 shrink-0 items-center justify-center gap-2 text-[13px]">
-      <span aria-hidden="true" className={cx("size-2 rounded-full", tone === "live" ? "bg-accent" : "bg-design")} />
-      <span className="font-semibold">{title}</span>
-      {detail && <span className="max-w-60 truncate font-mono text-xs text-muted">{detail}</span>}
-      {children}
-    </div>
-  );
-}
-
-export function DesignPane({ image, fileName, deviceName, width, height, scrollTop, onImage, onRemove, onMarkUp }: {
+/** The design, in the same device beside the live page; empty, it takes one by click, drop or paste. */
+export function DesignPane({ image, device, viewport, orientation, framed, dark, rect, scrollTop, onImage, onAdd }: {
   image?: string;
-  fileName?: string;
-  deviceName: string;
-  width: number;
-  height: number;
+  device: Device;
+  viewport: Size;
+  orientation: Orientation;
+  framed: boolean;
+  dark: boolean;
+  rect: LayoutRect;
+  /** Where the live page is scrolled to, in its own CSS pixels. */
   scrollTop?: number;
   onImage: (image: string, name: string) => void;
-  onRemove: () => void;
-  onMarkUp: (image: string) => void;
+  onAdd: () => void;
 }) {
   const { t } = useI18n();
-  const fileInput = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [dragging, setDragging] = useState(false);
+  const frame = estimateDeviceFrameSize({ device, showFrame: framed, showStatusBar: false, showUrlBar: false, viewportSize: viewport });
+  const scale = rect.width / frame.width;
+  const { corner, inset } = deviceSides(device, frame, viewport, orientation, framed);
 
   useEffect(() => {
     if (image) return;
@@ -124,117 +62,103 @@ export function DesignPane({ image, fileName, deviceName, width, height, scrollT
   }
 
   return (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col items-center gap-3">
-      <CompareLabel tone="design" title={t("design")} detail={image ? fileName : undefined}>
-        {image && <>
-          <button type="button" onClick={() => fileInput.current?.click()} className={cx(softButton, "h-[26px] px-2.5 text-xs")}>{t("replaceDesign")}</button>
-          <button type="button" onClick={() => onMarkUp(image)} aria-label={t("markFeedback")} title={t("markFeedback")} className={cx("grid size-[26px] place-items-center rounded-full text-ink-2 hover:bg-sunken", focusRing)}><PencilIcon size={14} /></button>
-          <button type="button" onClick={onRemove} aria-label={t("removeDesign")} title={t("removeDesign")} className={cx("grid size-[26px] place-items-center rounded-full text-ink-2 hover:bg-sunken", focusRing)}><CloseIcon size={13} strokeWidth={2.4} /></button>
-        </>}
-      </CompareLabel>
-      <input ref={fileInput} type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="sr-only" tabIndex={-1}
-        onChange={event => { readDesignFile(event.target.files?.[0], onImage); event.target.value = ""; }} />
-      <div className="flex min-h-0 w-full flex-1 items-end justify-center">
-        {image ? (
-          <div
-            ref={scrollRef}
-            className="overflow-y-auto overflow-x-hidden rounded-lg bg-surface shadow-[0_12px_30px_rgb(20_23_26/0.14)] [scrollbar-width:none]"
-            style={{ width, height }}
-          >
-            <img src={image} alt={t("importedDesignReference")} draggable={false} className="block w-full" />
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            onDragEnter={event => { event.preventDefault(); setDragging(true); }}
-            onDragOver={event => event.preventDefault()}
-            onDragLeave={() => setDragging(false)}
-            onDrop={onDrop}
-            className={cx(
-              "flex min-h-[220px] min-w-[220px] flex-col items-center justify-center gap-2.5 rounded-[14px] border-[1.5px] border-dashed p-4 text-center text-[13px] font-semibold text-ink",
-              dragging ? "border-design bg-design-soft" : "border-faint bg-sunken",
-              focusRing,
-            )}
-            style={{ width, height }}
-          >
-            <UploadIcon size={22} />
-            {t("addDesignFor", { name: deviceName })}
-            <span className="text-xs font-medium text-muted">{t("dropDesignHint")}</span>
-          </button>
-        )}
+    <div data-design-pane className="mdv-place absolute" style={{ insetInlineStart: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
+      <div dir="ltr" className="absolute left-0 top-0" style={{ width: frame.width, height: frame.height, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
+        <DeviceFrame device={device} showFrame={framed} showStatusBar={false} showBattery={false} showUrlBar={false} darkMode={dark} url="" viewportSize={viewport} orientation={orientation}>
+          {image ? (
+            <div ref={scrollRef} className="size-full overflow-y-auto overflow-x-hidden bg-white [scrollbar-width:none]">
+              <img src={image} alt={t("importedDesignReference")} draggable={false} className="block w-full" />
+            </div>
+          ) : <div className="size-full bg-surface" />}
+        </DeviceFrame>
+      </div>
+      {!image && (
+        <button type="button" data-add-design onClick={onAdd}
+          onDragEnter={event => { event.preventDefault(); setDragging(true); }}
+          onDragOver={event => event.preventDefault()}
+          onDragLeave={() => setDragging(false)}
+          onDrop={onDrop}
+          className={cx("absolute inset-0 grid place-content-center justify-items-center gap-2 rounded-3xl p-8 text-center text-[15px] font-[650] text-ink", dragging && "bg-press", focusRing)}>
+          <UploadIcon size={24} />
+          <span>{t("addDesignFor", { name: device.name })}</span>
+          <span className="text-[13.5px] font-medium text-muted">{t("dropDesignHint")}</span>
+        </button>
+      )}
+      <div className="absolute" style={{ insetInlineStart: inset * scale - 25, top: inset >= 40 ? 4 : Math.min(46, corner * scale + 8) }}>
+        <span style={tapeStyle("paper")} className="block whitespace-nowrap rounded-[7px] pt-[9px] pb-[9px] font-condensed text-[13.5px] font-[650] leading-[22px] [writing-mode:vertical-rl]">{t("theDesign")}</span>
       </div>
     </div>
   );
 }
 
-export function CompareControls({ mode, opacity, blend, adjusting, scrollLinked, zoomLabel, hasDesign,
-  onOpacityChange, onBlendChange, onAdjustingChange, onScrollLinkedChange, onZoomOut, onZoomIn, onZoomReset, onAddDesign }: {
+/** Everything the comparison needs, in one panel that never covers the page or the design. */
+export function ComparePanel({ rect, bottom, mode, opacity, blend, adjusting, scrollLinked, image, fileName,
+  onModeChange, onOpacityChange, onBlendChange, onAdjustingChange, onScrollLinkedChange, onAddDesign, onMarkUp, onRemove, onClose, children }: {
+  /** The room it may use; it stands on the floor beside the devices, or hangs below them. */
+  rect: LayoutRect;
+  /** Distance from the window's lower edge, where it stands on the floor. */
+  bottom?: number;
   mode: CompareMode;
   opacity: number;
   blend: CompareBlend;
   adjusting: boolean;
   scrollLinked: boolean;
-  zoomLabel: string;
-  hasDesign: boolean;
+  image?: string;
+  fileName?: string;
+  onModeChange: (mode: CompareMode) => void;
   onOpacityChange: (opacity: number) => void;
   onBlendChange: (blend: CompareBlend) => void;
   onAdjustingChange: (adjusting: boolean) => void;
   onScrollLinkedChange: (linked: boolean) => void;
-  onZoomOut: () => void;
-  onZoomIn: () => void;
-  onZoomReset: () => void;
   onAddDesign: () => void;
+  onMarkUp: (image: string) => void;
+  onRemove: () => void;
+  onClose: () => void;
+  /** The exact position and size, while the design is being adjusted. */
+  children?: ReactNode;
 }) {
   const { t } = useI18n();
   return (
-    <div role="toolbar" aria-label={t("comparisonControls")}
-      className={cx(barPill, "absolute bottom-5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap")}>
-      {mode === "overlay" && (hasDesign ? <>
-        <label className="flex items-center gap-2 ps-2 text-[12.5px] font-semibold">
-          {t("opacity")}
-          <input type="range" min={0} max={100} step={5} value={opacity} aria-label={t("designOverlayOpacity")}
-            onChange={event => onOpacityChange(Number(event.target.value))} className="w-[120px] accent-design" />
-        </label>
-        <span className="w-10 font-mono text-xs text-ink-2">{opacity}%</span>
-        <Divider />
-        <Segmented label={t("blend")} value={blend} onChange={onBlendChange}
-          options={[{ value: "normal", label: t("normal") }, { value: "difference", label: t("difference"), title: t("differenceHint") }]} />
-        <Divider />
-        <Tooltip title={t("adjustDesign")} description={t("adjustDesignHint")}>
-          <button type="button" aria-pressed={adjusting} onClick={() => onAdjustingChange(!adjusting)}
-            className={cx(barButton, adjusting ? barOn : barOff)}>
-            <AdjustIcon size={15} />
-            {t("adjustDesign")}
-          </button>
-        </Tooltip>
-        <Divider />
-      </> : <>
-        <button type="button" onClick={onAddDesign} className={cx(barButton, barOn)}>{t("addDesignToOverlay")}</button>
-        <Divider />
-      </>)}
-      {mode === "side-by-side" && <>
-        <label className="flex h-[34px] cursor-pointer items-center gap-2 rounded-full px-3 text-[12.5px] font-semibold hover:bg-sunken">
-          {t("scrollDesignWithPage")}
-          <Switch size="sm" checked={scrollLinked} onChange={onScrollLinkedChange} label={t("scrollDesignWithPage")} />
-        </label>
-        <Divider />
-      </>}
-      <button type="button" aria-label={t("zoomOut")} title={t("zoomOut")} onClick={onZoomOut} className={cx("grid size-[30px] place-items-center rounded-full text-ink hover:bg-sunken", focusRing)}><MinusIcon size={14} /></button>
-      <button type="button" title={t("resetFit")} onClick={onZoomReset} className={cx("h-7 min-w-12 rounded-full bg-sunken font-mono text-xs text-ink", focusRing)}>{zoomLabel}</button>
-      <button type="button" aria-label={t("zoomIn")} title={t("zoomIn")} onClick={onZoomIn} className={cx("grid size-[30px] place-items-center rounded-full text-ink hover:bg-sunken", focusRing)}><PlusIcon size={14} strokeWidth={2.4} /></button>
-    </div>
+    <section data-compare-panel aria-label={t("comparisonControls")} className={cx(popoverPanel, "absolute z-40")}
+      style={{ insetInlineStart: rect.x, width: rect.width, maxHeight: rect.height, ...(bottom === undefined ? { top: rect.y } : { bottom }) }}>
+      <PanelHeader title={t("compareTitle")} closeLabel={t("backToWorkspace")} onClose={onClose} />
+      <div className="flex min-h-0 flex-col gap-3.5 overflow-y-auto px-[18px] pb-[18px] pt-1">
+        <Segmented label={t("comparisonMode")} value={mode} onChange={onModeChange}
+          options={[{ value: "side-by-side", label: t("sideBySide") }, { value: "overlay", label: t("overlay") }]} />
+        {mode === "side-by-side" && (
+          <div className="flex items-center justify-between gap-3 text-base font-semibold">
+            <span>{t("scrollDesignWithPage")}</span>
+            <Switch checked={scrollLinked} onChange={onScrollLinkedChange} label={t("scrollDesignWithPage")} />
+          </div>
+        )}
+        {mode === "overlay" && image && <>
+          <label className="flex items-center gap-3 text-base font-semibold">
+            {t("opacity")}
+            <input type="range" min={0} max={100} step={5} value={opacity} aria-label={t("designOverlayOpacity")}
+              onChange={event => onOpacityChange(Number(event.target.value))} className="mdv-range min-w-0 flex-1" />
+            <span className="w-11 text-end font-condensed text-[15px] font-medium tabular-nums">{opacity}%</span>
+          </label>
+          <Segmented size="sm" label={t("blend")} value={blend} onChange={onBlendChange}
+            options={[{ value: "normal", label: t("normal") }, { value: "difference", label: t("difference"), title: t("differenceHint") }]} />
+          {!adjusting && <button type="button" aria-pressed={false} title={t("adjustDesignHint")} onClick={() => onAdjustingChange(true)} className={softButton}><AdjustIcon size={16} />{t("adjustDesign")}</button>}
+          {children}
+        </>}
+        {image ? (
+          <div className="flex items-center gap-1">
+            <span title={fileName} className="line-clamp-2 min-w-0 flex-1 text-[15px] font-medium leading-5 text-muted [overflow-wrap:anywhere]">{fileName}</span>
+            <button type="button" onClick={() => onMarkUp(image)} aria-label={t("markFeedback")} title={t("markFeedback")} className={barIcon}><PencilIcon size={17} /></button>
+            <button type="button" onClick={onRemove} aria-label={t("removeDesign")} title={t("removeDesign")} className={barIcon}><CloseIcon size={17} /></button>
+            <button type="button" onClick={onAddDesign} className={cx(softButton, "ms-1")}><UploadIcon size={16} />{t("replaceDesign")}</button>
+          </div>
+        ) : mode === "overlay" && <button type="button" onClick={onAddDesign} className={primaryButton}><UploadIcon size={16} />{t("addDesignToOverlay")}</button>}
+      </div>
+    </section>
   );
-}
-
-function Divider() {
-  return <span aria-hidden="true" className={barDivider} />;
 }
 
 /**
  * Exact control over the overlaid design while it is being adjusted: fit
- * presets, position and size in CSS pixels of the screen, and a reset. It
- * floats beside the device so the handles stay reachable.
+ * presets, position and size in CSS pixels of the screen, and a reset.
  */
 export function DesignAdjustPanel({ frame, screen, canReset, onFrameChange, onFit, onReset, onClose }: {
   frame: DesignFrame;
@@ -254,35 +178,35 @@ export function DesignAdjustPanel({ frame, screen, canReset, onFrameChange, onFi
   ];
   return (
     <section role="group" aria-label={t("adjustDesign")} title={t("designDragHint")} data-design-adjust-panel
-      className="absolute end-5 top-10 z-30 w-[280px] max-w-[calc(100%-40px)] rounded-2xl bg-surface p-3.5 shadow-popover">
+      className="rounded-2xl bg-press p-3">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-[13px] font-semibold">{t("adjustDesign")}</h2>
+        <h3 className="text-[15px] font-[650]">{t("adjustDesign")}</h3>
         <IconButton size="sm" label={t("done")} onClick={onClose}><CloseIcon size={14} /></IconButton>
       </div>
       <div className="grid grid-cols-3 gap-1.5">
         {fits.map(({ fit, label, hint }) => (
           <button key={fit} type="button" data-design-fit={fit} title={hint} onClick={() => onFit(fit)}
-            className={cx(softButton, "h-[30px] px-1 text-xs")}>
+            className={cx(softButton, "h-8 px-1 text-[13px]")}>
             {label}
           </button>
         ))}
       </div>
       <div title={t("designFrameUnits")} className="mt-3 grid grid-cols-[56px_1fr_1fr_28px] items-center gap-x-1.5 gap-y-2">
-        <span className="text-xs font-semibold text-ink-2">{t("designPosition")}</span>
+        <span className="text-[13px] font-semibold">{t("designPosition")}</span>
         <NumberField name={`${t("designPosition")} X`} prefix="X" value={frame.x} onChange={x => onFrameChange(placeDesign(frame, { x }, screen))} />
         <NumberField name={`${t("designPosition")} Y`} prefix="Y" value={frame.y} onChange={y => onFrameChange(placeDesign(frame, { y }, screen))} />
         <span />
-        <span className="text-xs font-semibold text-ink-2">{t("designSize")}</span>
+        <span className="text-[13px] font-semibold">{t("designSize")}</span>
         <NumberField name={`${t("designSize")} W`} prefix="W" value={frame.width} onChange={width => onFrameChange(sizeDesign(frame, { width }, keepRatio))} />
         <NumberField name={`${t("designSize")} H`} prefix="H" value={frame.height} onChange={height => onFrameChange(sizeDesign(frame, { height }, keepRatio))} />
         <IconButton size="sm" label={t("keepProportions")} pressed={keepRatio} onClick={() => setKeepRatio(value => !value)}><LinkIcon size={13} /></IconButton>
       </div>
       <div className="mt-3 flex items-center justify-between">
         <button type="button" onClick={onReset} disabled={!canReset} title={t("resetOverlayHint")}
-          className={cx("h-[30px] rounded-full px-3 text-xs font-semibold text-ink hover:bg-sunken disabled:cursor-not-allowed disabled:opacity-40", focusRing)}>
+          className={cx("h-8 rounded-xl px-3 text-[14px] font-semibold text-ink hover:bg-press disabled:cursor-not-allowed disabled:opacity-40", focusRing)}>
           {t("reset")}
         </button>
-        <button type="button" onClick={onClose} className={cx("h-[30px] rounded-full bg-primary px-3.5 text-xs font-semibold text-on-primary hover:opacity-90", focusRing)}>{t("done")}</button>
+        <button type="button" onClick={onClose} className={cx("h-8 rounded-xl bg-primary px-3.5 text-[14px] font-semibold text-on-primary hover:opacity-90", focusRing)}>{t("done")}</button>
       </div>
     </section>
   );
@@ -292,8 +216,8 @@ export function DesignAdjustPanel({ frame, screen, canReset, onFrameChange, onFi
 function NumberField({ name, prefix, value, onChange }: { name: string; prefix: string; value: number; onChange: (value: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <label className="flex h-[30px] min-w-0 items-center gap-1 rounded-full bg-sunken px-2.5 focus-within:ring-2 focus-within:ring-line">
-      <span aria-hidden="true" className="font-mono text-[11px] text-muted">{prefix}</span>
+    <label className="flex h-8 min-w-0 items-center gap-1 rounded-[10px] bg-press px-2.5 focus-within:ring-2 focus-within:ring-line">
+      <span aria-hidden="true" className="text-[13px] text-muted">{prefix}</span>
       <input
         type="number"
         step={1}
@@ -306,7 +230,7 @@ function NumberField({ name, prefix, value, onChange }: { name: string; prefix: 
           if (event.target.value.trim() !== "" && Number.isFinite(next)) onChange(next);
         }}
         onBlur={() => setDraft(null)}
-        className="w-full min-w-0 bg-transparent font-mono text-xs text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        className="w-full min-w-0 bg-transparent font-condensed text-[14px] tabular-nums text-ink outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
       />
     </label>
   );

@@ -1,15 +1,15 @@
 import { useCallback, useRef, type ReactNode, type RefObject } from "react";
 import { useI18n } from "../../app/i18n";
 import { CameraIcon, GridIcon, ReloadIcon } from "../icons";
-import { cx, focusRing, popoverPanel, positionStyle, SectionLabel, Switch, useAnchoredPosition, useDismiss } from "./ui";
+import { cx, focusRing, PanelHeader, popoverPanel, positionStyle, SectionLabel, Switch, useAnchoredPosition, useDismiss } from "./ui";
 
 // Each choice is named for what it makes.
 function Item({ icon, label, onClick, attr }: { icon: ReactNode; label: string; onClick: () => void; attr: string }) {
   return (
     <button type="button" {...{ [attr]: "" }} onClick={onClick}
-      className={cx("flex h-9 w-full items-center gap-2.5 rounded-[10px] px-2.5 text-start text-ink hover:bg-sunken", focusRing)}>
-      <span className="grid w-4 shrink-0 place-items-center text-ink-2">{icon}</span>
-      <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{label}</span>
+      className={cx("flex h-[38px] w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-ink hover:bg-press", focusRing)}>
+      <span className="grid w-5 shrink-0 place-items-center">{icon}</span>
+      <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{label}</span>
     </button>
   );
 }
@@ -40,16 +40,18 @@ export function CaptureMenu({ open, anchorRef, onClose, deviceName, onDevice, on
   if (!open) return null;
   const run = (action: () => void) => { onClose(); action(); };
   return (
-    <div ref={panelRef} role="dialog" aria-label={t("captureMenu")} data-capture-menu className={cx(popoverPanel, "fixed overflow-y-auto p-1.5")} style={positionStyle(position)}>
-      <p className="flex h-8 items-center px-2.5 text-[13px] font-semibold">{t("captureMenu")}</p>
+    <div ref={panelRef} role="dialog" aria-label={t("captureMenu")} data-capture-menu className={cx(popoverPanel, "fixed")} style={positionStyle(position)}>
+      <PanelHeader title={t("captureMenu")} closeLabel={t("close")} onClose={onClose} />
+      <div className="min-h-0 flex-1 overflow-y-auto px-2 pb-2">
       <SectionLabel className="px-2.5 pb-1 pt-1">{t("captureScreenshotHeading")}</SectionLabel>
-      {deviceName && <Item attr="data-capture-device" icon={<CameraIcon size={15} />} label={t("screenshotNamed", { name: deviceName })} onClick={() => run(onDevice)} />}
-      <Item attr="data-capture-workspace" icon={<GridIcon size={15} />} label={t("screenshotAllDevices")} onClick={() => run(onWorkspace)} />
+      {deviceName && <Item attr="data-capture-device" icon={<CameraIcon size={18} />} label={t("screenshotNamed", { name: deviceName })} onClick={() => run(onDevice)} />}
+      <Item attr="data-capture-workspace" icon={<GridIcon size={18} />} label={t("screenshotAllDevices")} onClick={() => run(onWorkspace)} />
       {children && <div className="mt-1 border-t border-line-soft pt-1">{children}</div>}
-      <div data-track-toggle={tracking ? "on" : "off"} className="mt-1 flex h-10 items-center gap-2.5 border-t border-line-soft px-2.5 pt-1">
-        <span aria-hidden="true" className="grid w-4 shrink-0 place-items-center text-ink-2"><ReloadIcon size={15} /></span>
-        <span className="min-w-0 flex-1 truncate text-[13px] font-medium">{t("trackOnReload")}</span>
-        <Switch size="sm" checked={tracking} onChange={onTracking} label={t("trackChanges")} />
+      <div data-track-toggle={tracking ? "on" : "off"} className="mt-1 flex h-12 items-center gap-2.5 border-t border-line-soft px-2.5 pt-1">
+        <span aria-hidden="true" className="grid w-5 shrink-0 place-items-center"><ReloadIcon size={18} /></span>
+        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{t("trackOnReload")}</span>
+        <Switch checked={tracking} onChange={onTracking} label={t("trackChanges")} />
+      </div>
       </div>
     </div>
   );

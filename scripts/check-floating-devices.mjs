@@ -192,7 +192,8 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
     const { url } = await chrome.tabs.get(tabId);
     await chrome.tabs.sendMessage(tabId, { type: "OPEN_SIMULATOR", mode: "workspace", url, sourceTabId: tabId }, { frameId: 0 });
   }, tabId);
-  await expect.poll(() => bounds('[data-open-floating]')).toBeTruthy();
+  const addButton = '[data-tour="add-viewport"]';
+  await expect.poll(() => bounds(addButton)).toBeTruthy();
   await expect.poll(() => frames().length).toBe(4);
   // A development reload can update the toolbar before the background worker.
   // Keep the established preview commands working while the new one gets no reply.
@@ -200,6 +201,7 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
     const send = chrome.runtime.sendMessage.bind(chrome.runtime);
     chrome.runtime.sendMessage = (...args) => args[0]?.type === "MDV_OPEN_FLOATING" ? Promise.resolve(undefined) : send(...args);
   } }), tabId);
+  await click(addButton);
   await click("[data-open-floating]");
   const launchDialog = '[role="dialog"][aria-label="Choose a device for floating preview"]';
   await expect.poll(() => bounds(launchDialog)).toBeTruthy();
@@ -219,10 +221,14 @@ export async function checkFloatingDevices({ page, worker, pageUrl }) {
   assert.equal(await bounds("[data-preset-chip]"), null);
   await page.keyboard.press("Escape");
   await expect.poll(() => bounds(launchDialog)).toBeNull();
-  await expect.poll(() => bounds("[data-open-floating]:focus")).toBeTruthy();
+  await expect.poll(() => bounds(addButton + ":focus")).toBeTruthy();
   assert.equal(frames().length, 4);
   const workspaceBeforePick = await workspace();
   await page.keyboard.press("Enter");
+  // The panel slides in; click once it is still.
+  await expect.poll(() => bounds("[data-open-floating]")).toBeTruthy();
+  await page.waitForTimeout(400);
+  await click("[data-open-floating]");
   await expect.poll(() => bounds(launchDialog)).toBeTruthy();
   await page.screenshot({ path: "output/playwright/floating-device-picker.png", clip: await bounds(launchDialog), scale: "css" });
   await choose("Galaxy S24", selected);

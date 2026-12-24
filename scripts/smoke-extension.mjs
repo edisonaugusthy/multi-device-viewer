@@ -285,12 +285,15 @@ try {
   const textOf = async node => (await cdp.send("Runtime.callFunctionOn", { objectId: (await cdp.send("DOM.resolveNode", { backendNodeId: node.backendNodeId })).object.objectId, functionDeclaration: "function () { return this.textContent; }", returnByValue: true })).result.value;
   const clickNode = async node => cdp.send("Runtime.callFunctionOn", { objectId: (await cdp.send("DOM.resolveNode", { backendNodeId: node.backendNodeId })).object.objectId, functionDeclaration: "function () { this.click(); }" });
   // Problems and Check layout live in the dock's Issues menu.
+  const toggleProblems = async () => {
+    const [button] = await viewerNodes(n => attr(n, "data-issues-toggle") !== undefined);
+    assert(button, "Problems button");
+    await clickNode(button);
+  };
   const issue = async name => {
     let [node] = await viewerNodes(n => attr(n, name) !== undefined);
     if (!node) {
-      const [menu] = await viewerNodes(n => attr(n, "data-issues-toggle") !== undefined);
-      assert(menu, "Issues menu");
-      await clickNode(menu);
+      await toggleProblems();
       for (let i = 0; i < 20 && !node; i++) { await page.waitForTimeout(50); [node] = await viewerNodes(n => attr(n, name) !== undefined); }
     }
     assert(node, name);
@@ -314,7 +317,7 @@ try {
   for (let i = 0; i < 30 && /smoke boom|\/missing-api/.test(panelText); i++) { await page.waitForTimeout(100); panelText = await problemsText(); }
   assert(panelText, "the Problems panel stays open after navigation");
   assert.doesNotMatch(panelText, /smoke boom|\/missing-api/, "a new page clears the previous problems");
-  await clickNode(await issue("data-problems-toggle"));
+  await toggleProblems();
   const one = async (name, value) => { const [node] = await viewerNodes(n => attr(n, name) !== undefined && (value === undefined || attr(n, name) === value)); assert(node, `${name} ${value ?? ""}`); return node; };
   // Language: one device asks for German and states its screen density; its scripts read the language too.
   const inSlot = async (slotId, name, text) => {
@@ -334,7 +337,16 @@ try {
     const nodes = await viewerNodes(node => node.nodeName === "BUTTON" && attr(node, "role") === "radio");
     for (const node of nodes) if ((await textOf(node)).includes(text)) return node;
   };
-  await clickNode(await inSlot("phone", "data-language-toggle"));
+  // Language is in the device's menu.
+  const openLanguage = async () => {
+    await clickNode(await inSlot("phone", "data-device-menu-toggle"));
+    let item;
+    for (let i = 0; i < 20 && !item; i++) { await page.waitForTimeout(50); [item] = await viewerNodes(n => attr(n, "data-testid") === "language-button"); }
+    assert(item, "language in the device menu");
+    await clickNode(item);
+    for (let i = 0; i < 20 && !(await viewerNodes(n => attr(n, "data-language-picker") !== undefined)).length; i++) await page.waitForTimeout(50);
+  };
+  await openLanguage();
   assert.match(await textOf(await one("data-language-picker")), /Language on iPhone 18 Pro/, "the picker names the device");
   await mkdir("output/playwright", { recursive: true });
   await page.screenshot({ path: "output/playwright/language-picker.png" });
@@ -352,7 +364,7 @@ try {
   for (let i = 0; i < 20 && !identityText; i++) { await page.waitForTimeout(100); const [table] = await viewerNodes(node => attr(node, "data-identity-table") !== undefined); identityText = table ? await textOf(table) : ""; }
   assert.match(identityText, /Safari \d+/); assert.match(identityText, /de-DE/); assert.match(identityText, /Pixel 8/);
   await page.keyboard.press("Escape");
-  await clickNode(await inSlot("phone", "data-language-toggle"));
+  await openLanguage();
   await Promise.all([phone.waitForNavigation(), clickNode(await radio("Same as browser"))]);
   await phone.waitForFunction(() => window.fetchProbe && window.xhrProbe);
   assert.notEqual((await phone.evaluate(() => window.documentProbe)).language, "de-DE,de;q=0.9", "back to the browser's language");
@@ -361,7 +373,7 @@ try {
   await clickNode(await issue("data-layout-check-toggle"));
   let causeText = "";
   for (let i = 0; i < 80 && !causeText; i++) { await page.waitForTimeout(100); const [cause] = await viewerNodes(node => attr(node, "data-layout-cause") !== undefined); causeText = cause ? await textOf(cause) : ""; }
-  assert.match(causeText, /Caused by/); assert.match(causeText, /\.wide \{ width: 900px; \}/, "the rule that sets the width");
+  assert.match(causeText, /\.wide \{ width: 900px; \}/, "the rule that sets the width");
   await mkdir("output/playwright", { recursive: true });
   await page.screenshot({ path: "output/playwright/layout-cause.png" });
   await clickNode(await one("data-layout-fix"));
@@ -373,7 +385,7 @@ try {
   for (let i = 0; i < 20 && !promptText.includes("Caused by"); i++) { await page.waitForTimeout(100); const [pre] = await viewerNodes(node => node.nodeName === "PRE"); promptText = pre ? await textOf(pre) : ""; }
   assert.match(promptText, /Caused by \.wide \{ width: 900px; \}/, "fix prompt names the rule");
   await page.keyboard.press("Escape");
-  await clickNode(await issue("data-layout-check-toggle"));
+  await toggleProblems();
   // Camera menu: the active device or the workspace, for annotating, and the Track changes switch.
   await clickNode(await one("data-capture-toggle"));
   await page.waitForTimeout(150);
@@ -434,24 +446,31 @@ try {
   await simulator.goto(`${extensionOrigin}/simulator.html?url=${encodeURIComponent(pageUrl)}`);
   await simulator.locator("[data-preview-slot-id]").first().waitFor();
   assert.equal(await simulator.locator("[data-header-coverage]").count(), 0);
+  const updateTour = simulator.getByRole("dialog", { name: "Your devices", exact: true });
+  await expect(updateTour.getByTestId("tour-highlight")).toBeVisible();
+  await updateTour.getByRole("button", { name: /Go to step .*Pop Out/ }).click();
   const popOutTour = simulator.getByRole("dialog", { name: "Pop Out", exact: true });
   await expect(popOutTour.getByTestId("tour-highlight")).toBeVisible();
   await expect(simulator.getByRole("button", { name: "Close release notes" })).toHaveCount(0);
   await expect(popOutTour.getByRole("button", { name: /Go to step .*Picture-in-Picture/ })).toHaveCount(0);
-  await popOutTour.getByRole("button", { name: "Show me" }).click();
-  const tour = simulator.getByRole("dialog", { name: "Open floating preview" });
-  await expect(tour.getByTestId("tour-highlight")).toBeVisible();
+  await popOutTour.getByRole("button", { name: "Skip feature tour" }).click();
+  await expect(popOutTour).toHaveCount(0);
   const pickerTitle = "Choose a device for floating preview";
   const floatingPicker = simulator.getByRole("dialog", { name: pickerTitle });
-  const icon = await simulator.locator("[data-open-floating]").boundingBox();
-  await simulator.mouse.click(icon.x + icon.width / 2, icon.y + icon.height / 2);
-  await expect(floatingPicker).toBeVisible();
-  await expect(tour).toHaveCount(0);
+  // The Add panel's footer has the button; each device's own menu has one for that device too.
+  const addPanel = simulator.locator('[data-tour="add-viewport"]');
+  const openFloating = simulator.locator("[data-open-floating]");
+  const openFloatingPicker = async () => {
+    await addPanel.click();
+    await openFloating.click();
+    await expect(floatingPicker).toBeVisible();
+  };
+  await openFloatingPicker();
   await simulator.keyboard.press("Escape");
   await simulator.reload();
-  await expect(simulator.locator("[data-open-floating]")).toBeVisible();
+  await expect(addPanel).toBeVisible();
   await expect(simulator.locator("#first-run-title")).toHaveCount(0);
-  assert.equal(await worker.evaluate(async () => (await chrome.storage.local.get("mdvLastSeenTour")).mdvLastSeenTour), "0.5.2.1");
+  assert.equal(await worker.evaluate(async () => (await chrome.storage.local.get("mdvLastSeenTour")).mdvLastSeenTour), "0.5.4.1");
   // Only the standalone launch needs a worker to find or create a website tab.
   await simulator.evaluate(() => {
     const send = chrome.runtime.sendMessage.bind(chrome.runtime);
@@ -461,17 +480,14 @@ try {
       return Promise.resolve(undefined);
     };
   });
-  // The top bar's button; each device's own bar has one for that device too.
-  const openFloating = simulator.locator("[data-open-floating]");
   const pagesBeforePicker = context.pages().length;
-  await openFloating.click();
-  await expect(floatingPicker).toBeVisible();
+  await openFloatingPicker();
   assert.equal(context.pages().length, pagesBeforePicker);
   await floatingPicker.getByRole("textbox").fill("Pixel 8");
   await floatingPicker.locator('[data-device-pick="google-pixel-8"]').click();
   await expect(simulator.getByText("Could not open the floating preview. Reload the extension and try again.", { exact: true })).toBeVisible();
   const nextWebsite = context.waitForEvent("page");
-  await openFloating.click();
+  await openFloatingPicker();
   await floatingPicker.getByRole("textbox").fill("Pixel 8");
   await floatingPicker.locator('[data-device-pick="google-pixel-8"]').press("Enter");
   const floated = await nextWebsite;

@@ -64,7 +64,8 @@ export function DesignPane({ image, device, viewport, orientation, framed, dark,
   return (
     <div data-design-pane className="mdv-place absolute" style={{ insetInlineStart: rect.x, top: rect.y, width: rect.width, height: rect.height }}>
       <div dir="ltr" className="absolute left-0 top-0" style={{ width: frame.width, height: frame.height, transform: `scale(${scale})`, transformOrigin: "0 0" }}>
-        <DeviceFrame device={device} showFrame={framed} showStatusBar={false} showBattery={false} showUrlBar={false} darkMode={dark} url="" viewportSize={viewport} orientation={orientation}>
+        <DeviceFrame device={device} showFrame={framed} showStatusBar={false} showBattery={false} showUrlBar={false} darkMode={dark} url="" viewportSize={viewport} orientation={orientation}
+          pageSurfaces={image ? undefined : { top: "var(--mdv-surface)", bottom: "var(--mdv-surface)", topIsDark: dark, bottomIsDark: dark }}>
           {image ? (
             <div ref={scrollRef} className="size-full overflow-y-auto overflow-x-hidden bg-white [scrollbar-width:none]">
               <img src={image} alt={t("importedDesignReference")} draggable={false} className="block w-full" />

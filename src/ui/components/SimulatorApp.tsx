@@ -926,6 +926,11 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     target.addEventListener("keydown", runShortcut);
     return () => target.removeEventListener("keydown", runShortcut);
   }, [runShortcut]);
+  // Over a page, the keyboard starts out on that page: take it, so the keys work at once.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (root && !(root.getRootNode() as Document | ShadowRoot).activeElement?.closest("[data-interface-layout], [role='dialog']")) root.focus({ preventScroll: true });
+  }, []);
 
   return (
     <PanelSlotContext.Provider value={panelSlot}>

@@ -1,3 +1,4 @@
+import { randomId } from "../domain/random-id";
 import { consoleProblem, errorProblem, requestProblem, type PreviewProblem } from "../domain/simulator/preview-diagnostics";
 import { untagPreviewRequest } from "../domain/simulator/preview-request";
 
@@ -15,14 +16,14 @@ const TEXT_RESPONSE = /json|text|xml|javascript/;
 
 export function setupPreviewProblems(slotId: string | undefined) {
   if (!slotId) return;
-  const documentId = crypto.randomUUID();
+  const documentId = randomId();
   let sent = 0;
   const post = (message: Record<string, unknown>) => { try { window.parent.postMessage({ slotId, documentId, ...message }, "*"); } catch { /* the viewer is gone */ } };
   const report = (problem: Problem) => { if (sent++ < MAX_MESSAGES) post({ type: "MDV_PAGE_PROBLEM", problem }); };
   // A new page starts its list again.
   post({ type: "MDV_PAGE_PROBLEMS_START" });
   const page = () => location.href;
-  const show = (url: string) => untagPreviewRequest(new URL(url, document.baseURI).href);
+  const show = (url: string) => { try { return untagPreviewRequest(new URL(url, document.baseURI).href); } catch { return url; } };
 
   window.addEventListener("error", event => {
     if (event instanceof ErrorEvent) {

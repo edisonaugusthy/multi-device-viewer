@@ -53,7 +53,7 @@ export function hidesPageScrollbars(device: Pick<Device, "type" | "tags">): bool
 
 export function createCustomDevice(input: CustomDeviceInput): Device {
   const safeName = input.name.trim() || `${input.width} x ${input.height}`;
-  const id = `${CUSTOM_PREFIX}${safeName.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${input.width}x${input.height}`;
+  const id = `${CUSTOM_PREFIX}${safeName.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "-")}-${input.width}x${input.height}`;
 
   return {
     id,
@@ -75,8 +75,8 @@ export function createCustomDevice(input: CustomDeviceInput): Device {
 }
 
 export function validateCustomDevice(input: CustomDeviceInput): string | null {
-  if (input.width < 120 || input.width > 4000) return "Width must be between 120 and 4000.";
-  if (input.height < 120 || input.height > 4000) return "Height must be between 120 and 4000.";
-  if (input.pixelRatio < 1 || input.pixelRatio > 5) return "Pixel ratio must be between 1 and 5.";
+  if (!(input.width >= 120 && input.width <= 4000)) return "Width must be between 120 and 4000.";
+  if (!(input.height >= 120 && input.height <= 4000)) return "Height must be between 120 and 4000.";
+  if (!(input.pixelRatio >= 1 && input.pixelRatio <= 5)) return "Pixel ratio must be between 1 and 5.";
   return null;
 }

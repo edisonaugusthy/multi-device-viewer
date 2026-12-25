@@ -1,3 +1,4 @@
+import { randomId } from "../domain/random-id";
 import { getViewerRoot } from "./viewer-context";
 import { slotIdFromFrameName } from "./preview-frame";
 import { addProblem, emptyDiagnostics, type PreviewDiagnostics, type PreviewProblem } from "../domain/simulator/preview-diagnostics";
@@ -73,7 +74,7 @@ export const diagnosticsStore = {
 export function askPreview<T extends Record<string, unknown>>(slotId: string, type: string, reply: string, extra: Record<string, unknown> = {}): Promise<T | null> {
   const target = previewFrame(slotId)?.contentWindow;
   if (!target) return Promise.resolve(null);
-  const requestId = crypto.randomUUID();
+  const requestId = randomId();
   return new Promise(resolve => {
     const done = (value: T | null) => { clearTimeout(timer); window.removeEventListener("message", onReply); resolve(value); };
     const onReply = (event: MessageEvent) => {

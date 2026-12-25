@@ -107,8 +107,8 @@ try {
 
   // Turned on in Settings, it is remembered.
   await click('button[aria-label="Settings"]');
-  await click('[role="switch"][aria-label="Auto reload"]');
-  await expect.poll(async () => (await bounds('[role="switch"][aria-label="Auto reload"]'))?.checked).toBe("true");
+  await click('[role="switch"][aria-label="Auto reload on local sites"]');
+  await expect.poll(async () => (await bounds('[role="switch"][aria-label="Auto reload on local sites"]'))?.checked).toBe("true");
   await expect.poll(() => worker.evaluate(async () => (await chrome.storage.local.get("mdvAutoReload")).mdvAutoReload)).toBe(true);
   await page.keyboard.press("Escape");
   await watching();

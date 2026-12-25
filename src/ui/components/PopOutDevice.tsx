@@ -155,7 +155,7 @@ function PopOutDevice({ slot, device, display, win }: {
   return <div data-popout-device={device.id} className={cx("flex h-full items-center justify-center bg-stage", display.darkMode && "dark")}>
     <div className="shrink-0" style={{ width: Math.round(frame.width * scale), height: Math.round(frame.height * scale) }}>
       <PreviewCard slot={slot} device={device} display={display} focused={false} first={false} last={false}
-        showToolbar={false} floatingScale={scale} removable={false}/>
+        floatingScale={scale} removable={false}/>
     </div>
   </div>;
 }

@@ -1,5 +1,5 @@
 import {
-  baselineKey, MAX_BASELINE_BYTES, MAX_BASELINES, VisualRegressionError,
+  baselineKey, isTracked, MAX_BASELINE_BYTES, MAX_BASELINES, VisualRegressionError,
   type BaselineIdentity, type BaselineMeta,
 } from "../../domain/visual-regression/visual-regression.types";
 
@@ -79,12 +79,29 @@ export function writeBaseline(identity: BaselineIdentity, record?: BaselineRecor
     totals.onsuccess = () => {
       const current: Totals = totals.result ?? { count: 0, bytes: 0 };
       const previous = old.result as BaselineMeta | undefined;
-      const count = current.count + (meta ? 1 : 0) - (previous ? 1 : 0);
-      const bytes = current.bytes + (meta?.bytes ?? 0) - (previous?.bytes ?? 0);
-      if (count > MAX_BASELINES || bytes > MAX_BASELINE_BYTES) { transaction.abort(); return; }
-      if (meta) { metas.put(meta, key); images.put(record!.images, key); }
-      else { metas.delete(key); images.delete(key); }
-      stats.put({ count, bytes }, "totals");
+      let count = current.count + (meta ? 1 : 0) - (previous ? 1 : 0);
+      let bytes = current.bytes + (meta?.bytes ?? 0) - (previous?.bytes ?? 0);
+      const save = () => {
+        if (count > MAX_BASELINES || bytes > MAX_BASELINE_BYTES) { transaction.abort(); return; }
+        if (meta) { metas.put(meta, key); images.put(record!.images, key); }
+        else { metas.delete(key); images.delete(key); }
+        stats.put({ count, bytes }, "totals");
+      };
+      if (count <= MAX_BASELINES && bytes <= MAX_BASELINE_BYTES) { save(); return; }
+      const all = metas.getAll();
+      all.onsuccess = () => {
+        const tracked = (all.result as BaselineMeta[])
+          .filter(item => isTracked(item.identity) && baselineKey(item.identity) !== key).sort((a, b) => a.savedAt - b.savedAt);
+        for (const item of tracked) {
+          if (count <= MAX_BASELINES && bytes <= MAX_BASELINE_BYTES) break;
+          const itemKey = baselineKey(item.identity);
+          metas.delete(itemKey);
+          images.delete(itemKey);
+          count--;
+          bytes -= item.bytes;
+        }
+        save();
+      };
     };
     return () => meta;
   });

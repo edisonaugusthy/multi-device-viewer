@@ -24,4 +24,4 @@ Scope: This MIT License covers the application source code and documentation,
 including general build tools and generated viewport geometry. Project-owned
 images and brand artwork are excluded and licensed separately under
 ARTWORK-LICENSE.txt. Third-party components retain their respective licenses,
-including the Geist fonts under public/fonts/OFL.txt.
+including the Sofia Sans and Geist fonts under public/fonts/OFL.txt.

@@ -1,3 +1,4 @@
+import { randomId } from "../domain/random-id";
 import { pageMatchedStyles, pickLayoutCause } from "../domain/layout-check/layout-cause";
 import { snapshotLayout } from "../domain/capture/layout-snapshot";
 import { hasVerificationChallenge } from "../domain/flow/challenge-detection";
@@ -16,7 +17,7 @@ export function setupPreviewBridge() {
   const frameNameMatch = window.name.match(/^mdv-(?:mobile-)?preview-(.+)$/);
   if (!frameNameMatch) return;
   let slotId: string | undefined = frameNameMatch?.[1];
-  const documentId = crypto.randomUUID();
+  const documentId = randomId();
   let scrollRaf: number | undefined;
   const pendingScrollTargets = new Set<Element>();
   const scrollPositions = new WeakMap<Element, { left: number; top: number }>();
@@ -25,6 +26,7 @@ export function setupPreviewBridge() {
   let scrollActivity = new WeakSet<Element>();
   let flowRecordingEnabled = false;
   let applyingRemoteInteraction = false;
+  let mirroredFocus: HTMLElement | null = null;
   let activeEditable: HTMLElement | null = null;
   let keyboardBlurTimer: number | undefined;
   let keyboardVisibilityTimer: number | undefined;
@@ -165,7 +167,7 @@ export function setupPreviewBridge() {
     if (!style) {
       style = document.createElement("style");
       style.id = "mdv-preview-viewport-style";
-      document.head.appendChild(style);
+      (document.head ?? document.documentElement).appendChild(style);
     }
     style.textContent = `
       html, body, * {
@@ -214,6 +216,10 @@ export function setupPreviewBridge() {
       cur = cur.parentElement;
     }
     return parts.join(" > ");
+  }
+
+  function isSecretField(target: Element) {
+    return target instanceof HTMLInputElement && (target.type === "password" || /password/i.test(target.autocomplete)) || undefined;
   }
 
   function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement, value: string) {
@@ -382,9 +388,9 @@ export function setupPreviewBridge() {
         const start = target.selectionStart ?? end;
         if (start === end && start > 0) {
           try {
-            target.setSelectionRange(start - 1, end);
+            target.setSelectionRange(start - (/[\uD800-\uDBFF][\uDC00-\uDFFF]$/.test(value.slice(0, start)) ? 2 : 1), end);
           } catch {
-            setNativeValue(target, value.slice(0, -1));
+            setNativeValue(target, Array.from(value).slice(0, -1).join(""));
             dispatchKeyboardInput(target, "deleteContentBackward", null);
             return;
           }
@@ -510,6 +516,16 @@ export function setupPreviewBridge() {
     target.dispatchEvent(new MouseEvent("click", init as MouseEventInit));
   }
 
+  function moveMirroredFocus(target: HTMLElement) {
+    const next = target.matches("a[href], button, input, select, textarea, [tabindex], [contenteditable]") ? target : null;
+    if (next === mirroredFocus) return;
+    mirroredFocus?.dispatchEvent(new FocusEvent("blur", { composed: true, relatedTarget: next }));
+    mirroredFocus?.dispatchEvent(new FocusEvent("focusout", { bubbles: true, composed: true, relatedTarget: next }));
+    next?.dispatchEvent(new FocusEvent("focus", { composed: true, relatedTarget: mirroredFocus }));
+    next?.dispatchEvent(new FocusEvent("focusin", { bubbles: true, composed: true, relatedTarget: mirroredFocus }));
+    mirroredFocus = next;
+  }
+
   function applyRemoteInteraction(payload: Record<string, unknown>, force = false) {
     if ((!scrollSyncEnabled && !force) || applyingRemoteInteraction) return;
     applyingRemoteInteraction = true;
@@ -519,7 +535,8 @@ export function setupPreviewBridge() {
 
       if (payload.kind === "click") {
         if (target instanceof HTMLElement) {
-          target.focus?.();
+          if (force) target.focus?.();
+          else moveMirroredFocus(target);
           target.click();
         } else {
           dispatchMouseSequence(target, payload);
@@ -528,7 +545,8 @@ export function setupPreviewBridge() {
       }
 
       if (payload.kind === "input" || payload.kind === "change") {
-        const value = typeof payload.value === "string" ? payload.value : "";
+        if (typeof payload.value !== "string" || (target instanceof HTMLInputElement && target.type === "file")) return;
+        const value = payload.value;
         const checked = Boolean(payload.checked);
         if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) {
           setNativeValue(target, value);
@@ -733,7 +751,8 @@ export function setupPreviewBridge() {
     postInteraction("input", {
       selector: buildSelector(target),
       ...targetMetadata(target),
-      value: target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement ? target.value : target.textContent ?? "",
+      value: target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement ? target.value : target.textContent ?? "",
+      secret: isSecretField(target),
       checked: target instanceof HTMLInputElement ? target.checked : undefined,
       inputType: e instanceof InputEvent ? e.inputType : undefined,
     });
@@ -747,6 +766,7 @@ export function setupPreviewBridge() {
       selector: buildSelector(target),
       ...targetMetadata(target),
       value: target.value,
+      secret: isSecretField(target),
       checked: target instanceof HTMLInputElement ? target.checked : undefined,
     });
   }, { capture: true, passive: true });

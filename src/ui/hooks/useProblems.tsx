@@ -14,8 +14,10 @@ const COUNTED: readonly ProblemKind[] = ["error", "request"];
 export function useProblems({ slots, deviceName }: { slots: PreviewSlot[]; deviceName: (slot: PreviewSlot) => string }) {
   const all = useSyncExternalStore(diagnosticsStore.subscribe, diagnosticsStore.get);
   const [open, setOpen] = useState(false);
-  const [device, setDevice] = useState<string | null>(null);
+  const [chosenDevice, setDevice] = useState<string | null>(null);
   const [kinds, setKinds] = useState<ReadonlySet<ProblemKind>>(() => new Set(COUNTED));
+
+  const device = slots.some(slot => slot.id === chosenDevice) ? chosenDevice : null;
 
   const bySlot = useMemo(() => {
     const map = new Map<string, PreviewDiagnostics>();

@@ -226,7 +226,7 @@ function FloatingDevice({ slot, device, display, bounds, index, active, onClose,
       setSlotCanvasPosition(slot.id, clampPosition(at.x + delta[0], at.y + delta[1]));
     }}>
     <PreviewCard slot={slot} device={device} display={display} focused={false} first={false} last={false}
-      showToolbar={false} floatingScale={scale} removable={false}/>
+      floatingScale={scale} removable={false}/>
     {/* A small tab above the screen: the dots drag the device, the window icon keeps it on top of other apps, the × closes it. */}
     <div data-floating-tab className={`${floatingControl} flex -translate-x-1/2 items-center rounded-full bg-surface ps-[3px] pe-px text-muted shadow-[0_0_0_1px_var(--mdv-line),0_1px_4px_rgb(20_23_26/0.12)]`}
       style={{ left: (panel.left + panel.width / 2) * scale, top: panel.top * scale - tabGap - tabHeight, height: tabHeight }}>

@@ -656,6 +656,16 @@ export function framedDisplayRect(device: Device, frame: Size, viewport: Size, o
   return { ...rect, top: rect.top - menuHeight, height: rect.height + menuHeight };
 }
 
+const LID_BEZEL = 28;
+
+export function deviceSides(device: Device, frame: Size, viewport: Size, orientation: Orientation, framed: boolean): { corner: number; inset: number } {
+  if (!framed) return { corner: 6, inset: 0 };
+  const asset = device.brand === "Custom" ? undefined : device.mockupAssets.find(item => item.localPath && item.width && item.height);
+  const corner = asset ? getMockupViewport(asset, orientation)?.cornerRadius ?? 0 : 8;
+  const screen = framedDisplayRect(device, frame, viewport, orientation);
+  return { corner, inset: screen ? Math.max(0, screen.left - LID_BEZEL) : 0 };
+}
+
 // Offset the centre of a corner control just outside the live display, in CSS pixels.
 export const displayControlGap = 8;
 

@@ -27,6 +27,8 @@ export interface DisplaySettings {
   scrollSync: boolean;
   navigationSync: boolean;
   darkMode: boolean;
+  theme?: "light" | "dark" | "system";
+  solidControls?: boolean;
   previewStyle?: "device" | "free";
 }
 

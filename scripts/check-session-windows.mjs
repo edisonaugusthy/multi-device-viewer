@@ -36,7 +36,7 @@ const profile = await mkdtemp(join(tmpdir(), "mdv-session-"));
 let context;
 try {
   context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium", headless: true, viewport: { width: 1440, height: 1000 },
+    channel: "chromium", headless: false, viewport: { width: 1440, height: 1000 },
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
@@ -118,7 +118,7 @@ try {
       return x > outline.x && x < outline.x + outline.width && y > outline.y && y < outline.y + outline.height;
     }, { message: `the ${title} tour highlights its toolbar button` }).toBe(true);
   };
-  const popOutStep = () => showTourStep("Pop Out", '[data-testid="float-button"]');
+  const popOutStep = () => showTourStep("Pop Out", "[data-device-menu-toggle]");
   const pictureInPictureStep = () => showTourStep("Picture-in-Picture", '[data-testid="pop-out-button"]');
   // The tour card moves to its highlighted control. Activate its tiny step
   // buttons by keyboard so a coordinate sampled mid-transition cannot miss.
@@ -130,6 +130,8 @@ try {
   const dismissTour = () => pressTourButton('[aria-label="Skip feature tour"]');
 
   // An older, unfinished tour resumes on the website even in a silent update.
+  await expect.poll(() => inViewer(tourTitle, "text")).toBe("Your devices");
+  await goToStep("Pop Out");
   await popOutStep();
   assert.equal(await bounds('[aria-label="Close release notes"]'), null);
   await goToStep("Picture-in-Picture");
@@ -143,7 +145,7 @@ try {
     await chrome.storage.local.set({ mdvUseCount: 0, responsiveTesterFirstRunComplete: false, mdvLastSeenTour: null });
     await chrome.tabs.sendMessage(tabId, { type: "OPEN_SIMULATOR", url, sourceTabId: tabId }, { frameId: 0 });
   }, { tabId, url: pageUrl });
-  await expect.poll(() => inViewer(tourTitle, "text")).toBe("Workspace, One and All");
+  await expect.poll(() => inViewer(tourTitle, "text")).toBe("Your devices");
   await goToStep("Pop Out");
   await popOutStep();
   await goToStep("Picture-in-Picture");
@@ -185,11 +187,10 @@ try {
   assert(!(await page.evaluate(() => document.cookie)).includes("guestOnly"), "the tab does not get the guest's cookies");
   assert.equal(await page.evaluate(() => localStorage.getItem("mdv-probe")), "logged-in", "the tab keeps its own storage");
 
-  // The device's dropdown holds the guest switch, not the window or floating options.
   await showToolbar("phone");
   await click(`${card("phone")} [data-device-menu-toggle]`);
   const menuText = await inViewer(`${card("phone")} [data-viewport-actions]`, "text");
-  assert(menuText.includes("Guest session") && !menuText.includes("on top") && !menuText.includes("floating"), `dropdown: ${menuText}`);
+  assert(menuText.includes("Guest session") && menuText.includes("Open floating preview") && !menuText.includes("on top"), `menu: ${menuText}`);
   await page.keyboard.press("Escape");
 
   // ---- The floating preview picker offers both places; "on top" opens the window in that one click.
@@ -208,7 +209,7 @@ try {
     await worker.evaluate(({ tabId, url }) => chrome.tabs.sendMessage(tabId, { type: "OPEN_SIMULATOR", mode: "workspace", url, sourceTabId: tabId }, { frameId: 0 }), { tabId, url: pageUrl });
     await probe(page, "phone");
   };
-  // ---- A device's own bar takes it out of the workspace in one click: above every app, or onto the page.
+  // ---- A device's own tools take it out of the workspace: above every app in one click, or onto the page from its menu.
   await showToolbar("phone");
   const fromBar = context.waitForEvent("page");
   await click(`${card("phone")} [data-testid="pop-out-button"]`);
@@ -223,8 +224,9 @@ try {
   assert.equal(anyPreview(page), undefined, "no frame is left on the page");
   await backToWorkspace();
   await showToolbar("pixel");
+  await click(`${card("pixel")} [data-device-menu-toggle]`);
   await click(`${card("pixel")} [data-testid="float-button"]`);
-  await expect.poll(() => bounds(floating), { message: "the bar's other button floats the device on the page" }).toBeTruthy();
+  await expect.poll(() => bounds(floating), { message: "the menu floats the device on the page" }).toBeTruthy();
   await expect.poll(() => bounds(card("phone")), { message: "in place of the workspace" }).toBe(null);
   assert.equal(context.pages().length, 2, "without a window");
   // ---- The right-click menu has both entries; "on top" opens the page's picker set to it.
@@ -236,6 +238,7 @@ try {
   await page.keyboard.press("Escape");
   await backToWorkspace();
 
+  await click('[data-tour="add-viewport"]');
   await click("[data-open-floating]");
   await expect.poll(() => bounds('[data-floating-placement="page"]'), { message: "opens over the page unless told otherwise" }).toBeTruthy();
   await click('[data-floating-placement] button[aria-pressed="false"]');
@@ -261,7 +264,7 @@ try {
     const device = document.querySelector("[data-device-capture]").getBoundingClientRect();
     return { spareWidth: innerWidth - device.width, spareHeight: innerHeight - device.height, background: getComputedStyle(document.querySelector("[data-popout-device]")).backgroundColor };
   });
-  assert.equal(look.background, "rgb(245, 245, 242)", "the usual light background, no added colour");
+  assert.equal(look.background, "rgb(211, 218, 220)", "the workspace's own background, no added colour");
   assert(Math.min(look.spareWidth, look.spareHeight) < 2 && Math.min(look.spareWidth, look.spareHeight) > -1, `the device fills the window: ${JSON.stringify(look)}`);
   // The window's frame and the viewer talk both ways: the load check is asked and answered, so no warning shows.
   await popOut.waitForTimeout(6000);

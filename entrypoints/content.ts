@@ -30,6 +30,7 @@ export default defineContentScript({
 
     if (window.top === window) {
       window.addEventListener("pagehide", () => { unloading = true; });
+      window.addEventListener("pageshow", () => { unloading = false; });
       notifyOverlayState(false, true);
       const onMessage: Parameters<typeof chrome.runtime.onMessage.addListener>[0] = (message, _sender, sendResponse) => {
         if (message !== null && typeof message === "object") {
@@ -91,7 +92,7 @@ const overlayLifecycle = createOverlayLifecycle<ViewerLaunch & { mode: ViewerMod
       close: () => { void overlayLifecycle.close().catch(console.error); },
     });
   },
-  release: async () => { await chrome.runtime.sendMessage({ type: "MDV_PREVIEW_CLOSE" }); },
+  release: async () => { if (!unloading) await chrome.runtime.sendMessage({ type: "MDV_PREVIEW_CLOSE" }); },
   onState: notifyOverlayState,
 });
 

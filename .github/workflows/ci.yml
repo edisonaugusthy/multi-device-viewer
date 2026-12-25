@@ -67,7 +67,7 @@ jobs:
         run: npm run build
 
       - name: Smoke test the built extension
-        run: npm run test:extension
+        run: xvfb-run --auto-servernum --server-args="-screen 0 1600x1200x24" npm run test:extension
 
       - name: Package extension zip
         run: npm run zip
@@ -78,3 +78,70 @@ jobs:
           set -euo pipefail
           version="$(node -p "require('./package.json').version")"
           npm run validate:chrome-zip -- ".output/multi-device-viewer-${version}-chrome.zip"
+
+  look:
+    name: Record the look on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Provide stand-in device frames
+        run: npm run stand-in:mockups
+
+      - name: Install browser test runtimes
+        run: npx playwright install --with-deps chromium
+
+      - name: Build extension
+        run: npm run build
+
+      - name: Record the workspace
+        run: npm run test:same-look
+
+      - name: Keep the recording
+        uses: actions/upload-artifact@v4
+        with:
+          name: look-${{ matrix.os }}
+          path: output/same-look
+          retention-days: 7
+
+  same-look:
+    name: Compare Windows, macOS and Linux
+    needs: look
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Collect the recordings
+        uses: actions/download-artifact@v4
+        with:
+          pattern: look-*
+          path: output/looks
+
+      - name: Compare the recordings
+        run: npm run test:same-look -- --compare output/looks

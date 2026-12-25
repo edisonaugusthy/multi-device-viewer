@@ -10,7 +10,7 @@ function getRecordingMimeType() {
 }
 
 async function startRecording(streamId: string, filename?: string) {
-  if (activeRecorder) return;
+  if (activeRecorder || activeStream) throw new Error("A recording is already running.");
 
   activeFilename = filename || activeFilename;
   activeChunks = [];
@@ -58,13 +58,14 @@ async function startRecording(streamId: string, filename?: string) {
 function stopRecording() {
   if (activeRecorder && activeRecorder.state !== "inactive") {
     activeRecorder.stop();
-    return;
+    return true;
   }
 
   activeStream?.getTracks().forEach((track) => track.stop());
   activeStream = null;
   activeRecorder = null;
   activeChunks = [];
+  return false;
 }
 
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -75,13 +76,13 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       message.streamId,
       typeof message.filename === "string" ? message.filename : undefined,
     ).then(() => sendResponse({ ok: true }), (error) => {
-      stopRecording();
+      if (!activeRecorder) stopRecording();
       sendResponse({ ok: false, error: String(error) });
     });
     return true;
   }
 
   if (message.type === "OFFSCREEN_STOP_RECORDING") {
-    stopRecording();
+    sendResponse({ stopping: stopRecording() });
   }
 });

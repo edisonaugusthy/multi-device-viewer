@@ -1956,3 +1956,59 @@ test("walks the feature tour down the controls, then a device's tools, never cov
   await card.getByRole("button", { name: "Start testing" }).click();
   await expect(card).toHaveCount(0);
 });
+
+test("crops a screenshot to exactly the chosen part, without the selection lines", async ({ page }) => {
+  await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#0f766e";
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL();
+    Object.defineProperty(window, "chrome", {
+      configurable: true,
+      value: { runtime: { lastError: undefined, sendMessage: (_message: unknown, callback: (response: { dataUrl: string }) => void) => callback({ dataUrl }) } },
+    });
+  });
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Screenshot and annotate" }).click();
+  await page.getByRole("dialog", { name: "Capture", exact: true }).getByRole("button", { name: "Screenshot all devices", exact: true }).click();
+  const editor = page.locator("canvas");
+  await expect(editor).toBeVisible();
+  const before = await editor.evaluate((canvas: HTMLCanvasElement) => canvas.width);
+  const select = async () => {
+    await page.getByRole("button", { name: "Crop", exact: true }).click();
+    const box = (await editor.boundingBox())!;
+    await page.mouse.move(box.x + box.width * 0.25, box.y + box.height * 0.25);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.75, box.y + box.height * 0.75, { steps: 4 });
+    await page.mouse.up();
+  };
+  await select();
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.click();
+  await expect(page.getByRole("button", { name: "Apply crop" })).toHaveCount(0);
+  await select();
+  await page.getByRole("button", { name: "Apply crop" }).click();
+  const result = await editor.evaluate((canvas: HTMLCanvasElement) => {
+    const { data } = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
+    const colors = new Set<string>();
+    for (let i = 0; i < data.length; i += 4) colors.add(data.slice(i, i + 4).join());
+    return { width: canvas.width, colors: [...colors].slice(0, 5) };
+  });
+  expect(result.width).toBeLessThan(before * 0.6);
+  expect(result.colors).toEqual(["15,118,110,255"]);
+});
+
+test("brings the enlarged device back after a reload", async ({ page }) => {
+  const id = await page.locator("[data-preview-slot-id]").nth(1).getAttribute("data-preview-slot-id");
+  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("mdvSimulatorSession") ?? "{}").slots ?? []).length)).toBeGreaterThan(1);
+  await page.waitForTimeout(500);
+  await page.evaluate((id) => {
+    const view = JSON.parse(localStorage.getItem("mdvWorkspaceView") ?? "{}");
+    localStorage.setItem("mdvWorkspaceView", JSON.stringify({ ...view, focusedSlotId: id }));
+  }, id);
+  await page.reload();
+  await page.waitForTimeout(1200);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem("mdvWorkspaceView") ?? "{}").focusedSlotId)).toBe(id);
+});

@@ -1,3 +1,4 @@
+import { copyText } from "../../app/copy-text";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { useI18n } from "../../app/i18n";
 import { buildAiReviewPrompt, type ReviewDevice } from "../../domain/review/review-issue";
@@ -64,8 +65,8 @@ export function FixPromptForm({ pageUrl, devices, initialDeviceIds, initialIssue
   }), [devices, expected, initialIssue?.findings, initialIssue?.findingsTitle, notes, pageUrl, selected, selector, steps, wrong]);
 
   async function copy() {
-    await navigator.clipboard.writeText(prompt);
-    setCopied(true);
+    try { await copyText(prompt); setCopied(true); }
+    catch { setPreviewOpen(true); }
   }
 
   const field = "w-full bg-sunken px-3.5 text-[13px] text-ink outline-none placeholder:text-faint focus:ring-2 focus:ring-line";

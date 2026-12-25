@@ -1,3 +1,4 @@
+import { randomId } from "../../domain/random-id";
 import { usePointerDrag } from "../hooks/usePointerDrag";
 import { useVisualRegression } from "../hooks/useVisualRegression";
 import { LanguagePicker, languageName } from "./LanguagePicker";
@@ -537,7 +538,7 @@ export const PreviewCard = memo(function PreviewCard({
       onLoadStateChange?.(slot.id, "loaded");
       return;
     }
-    const requestId = crypto.randomUUID();
+    const requestId = randomId();
     healthRequest.current = requestId;
     postToPreview(frame, { type: "MDV_PREVIEW_HEALTH_REQUEST", slotId: slot.id, requestId });
     healthTimer.current = setTimeout(() => {
@@ -918,7 +919,7 @@ export const PreviewCard = memo(function PreviewCard({
   }, [flowRecording, slot.id]);
 
   useEffect(() => {
-    if (!flowReplay || bridgeStatus !== "ready" || blocked || sentFlowRunRef.current === flowReplay.runId) return;
+    if (!flowReplay || bridgeStatus !== "ready" || blocked || sentFlowRunRef.current === flowReplay.runId || !flowReplay.slotIds.includes(slot.id)) return;
     const startIndex = flowReplay.startIndexes?.[slot.id];
     if (flowReplay.startIndexes && startIndex === undefined) return;
     sentFlowRunRef.current = flowReplay.runId;

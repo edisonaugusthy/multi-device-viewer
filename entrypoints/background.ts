@@ -19,6 +19,7 @@ const UPDATE_BADGE_TEXT = "NEW";
 // comes back after Chrome restarts (Chrome forgets badges on restart).
 const UPDATE_BADGE_KEY = "mdvUpdateBadge";
 const OFFSCREEN_RECORDING_PATH = "/offscreen.html";
+const RECORDING_KEY = "mdvRecording";
 const UNSUPPORTED_PAGE_PATH = "/unsupported.html";
 
 const message = (key: string, fallback: string) =>
@@ -326,13 +327,30 @@ export default defineBackground(() => {
     });
   }
 
-  async function ensureOffscreenRecordingDocument(): Promise<void> {
+  let startingRecording = false;
+  let savingRecordings = 0;
+
+  async function recorderOpen(): Promise<boolean> {
     const contexts = await chrome.runtime.getContexts?.({
       contextTypes: ["OFFSCREEN_DOCUMENT"],
       documentUrls: [chrome.runtime.getURL(OFFSCREEN_RECORDING_PATH)],
     });
+    return Boolean(contexts?.length);
+  }
 
-    if (contexts && contexts.length > 0) return;
+  async function activeRecording(): Promise<{ tabId: number; startedAt: number } | undefined> {
+    const stored = await chrome.storage.session.get(RECORDING_KEY);
+    const recording = stored[RECORDING_KEY] as { tabId: number; startedAt: number } | undefined;
+    return recording && await recorderOpen() ? recording : undefined;
+  }
+
+  async function closeIdleRecorder(): Promise<void> {
+    if (startingRecording || savingRecordings || await activeRecording()) return;
+    await chrome.offscreen.closeDocument().catch(() => undefined);
+  }
+
+  async function ensureOffscreenRecordingDocument(): Promise<void> {
+    if (await recorderOpen()) return;
 
     await chrome.offscreen.createDocument({
       url: OFFSCREEN_RECORDING_PATH,
@@ -444,7 +462,12 @@ export default defineBackground(() => {
           sendResponse({ ok: false, error: "No source tab" });
           return;
         }
+        if (startingRecording || await activeRecording()) {
+          sendResponse({ ok: false, error: "A recording is already running." });
+          return;
+        }
 
+        startingRecording = true;
         try {
           await ensureOffscreenRecordingDocument();
           const streamId = await chrome.tabCapture.getMediaStreamId({ targetTabId: tab.id });
@@ -455,27 +478,35 @@ export default defineBackground(() => {
             filename: `multi-device-viewer-recording-${Date.now()}.webm`,
           }) as { ok?: boolean; error?: string } | undefined;
           if (!started?.ok) throw new Error(started?.error ?? "The recorder did not start.");
-          await chrome.storage.session.set({ mdvRecordingActive: true });
+          await chrome.storage.session.set({ [RECORDING_KEY]: { tabId: tab.id, startedAt: Date.now() } });
+          startingRecording = false;
           sendResponse({ ok: true });
         } catch (error) {
-          await chrome.storage.session.set({ mdvRecordingActive: false });
-          void chrome.offscreen.closeDocument().catch(() => undefined);
+          startingRecording = false;
+          await closeIdleRecorder();
           sendResponse({ ok: false, error: String(error) });
         }
       })();
       return true;
     }
 
+    if (message?.type === "RECORDING_STATE") {
+      const tabId = typeof message.tabId === "number" ? message.tabId : sender.tab?.id;
+      void activeRecording().then(recording => sendResponse(recording && recording.tabId === tabId ? { startedAt: recording.startedAt } : {}));
+      return true;
+    }
+
     if (message?.type === "STOP_RECORDING") {
-      void chrome.storage.session.set({ mdvRecordingActive: false }).then(() => {
-        chrome.runtime.sendMessage({ type: "OFFSCREEN_STOP_RECORDING" });
+      void chrome.runtime.sendMessage({ type: "OFFSCREEN_STOP_RECORDING" }).catch(() => undefined).then(async (reply: { stopping?: boolean } | undefined) => {
+        if (!reply?.stopping) await chrome.storage.session.remove(RECORDING_KEY);
         sendResponse({ ok: true });
       });
       return true;
     }
 
     if (message?.type === "OFFSCREEN_RECORDING_COMPLETE") {
-      void chrome.storage.session.set({ mdvRecordingActive: false }).then(async () => {
+      savingRecordings++;
+      void chrome.storage.session.remove(RECORDING_KEY).then(async () => {
         sendResponse({ ok: true });
         // The video lives in the recorder page, so it stays open until the
         // download, including the Save dialog, has finished.
@@ -484,7 +515,9 @@ export default defineBackground(() => {
             .then(downloadFinished)
             .catch(() => undefined);
         }
-        await chrome.offscreen.closeDocument().catch(() => undefined);
+      }).finally(() => {
+        savingRecordings--;
+        void closeIdleRecorder();
       });
       return true;
     }

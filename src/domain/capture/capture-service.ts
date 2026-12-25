@@ -1,3 +1,5 @@
+import { randomId } from "../random-id";
+
 /**
  * Capture the visible tab exactly as the user sees it — extension overlay included.
  * Used for the "Capture & Annotate" action so the annotator gets the full simulator view.
@@ -10,7 +12,7 @@ export interface TabCaptureResult {
 export async function captureTabWithOverlay(tabId?: number | null): Promise<TabCaptureResult> {
   // Let React dismiss capture menus, then let the browser paint the clean view.
   await new Promise<void>(resolve => window.requestAnimationFrame(() => window.requestAnimationFrame(() => resolve())));
-  const requestId = crypto.randomUUID();
+  const requestId = randomId();
 
   // The simulator normally runs in an extension iframe over the source page.
   // Route capture through that page's content script so the background worker
@@ -63,6 +65,12 @@ export async function startTabRecording(tabId?: number | null): Promise<boolean>
       resolve(Boolean(response?.ok) && !chrome.runtime.lastError);
     });
   });
+}
+
+export async function runningTabRecording(tabId?: number | null): Promise<number | null> {
+  if (typeof chrome === "undefined" || !chrome.runtime?.sendMessage) return null;
+  const reply = await Promise.resolve(chrome.runtime.sendMessage({ type: "RECORDING_STATE", tabId })).catch(() => undefined) as { startedAt?: number } | undefined;
+  return typeof reply?.startedAt === "number" ? reply.startedAt : null;
 }
 
 export async function stopTabRecording(): Promise<boolean> {

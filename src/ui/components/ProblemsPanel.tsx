@@ -1,3 +1,4 @@
+import { copyText } from "../../app/copy-text";
 import { useContext, useEffect, useState } from "react";
 import { useI18n, type TranslationKey } from "../../app/i18n";
 import type { ProblemKind } from "../../domain/simulator/preview-diagnostics";
@@ -104,7 +105,7 @@ export function ProblemsPanel({ view, kinds, onClose, onFix, onFixAll }: {
                 <div className="grid gap-2 pb-2 pe-2 ps-[46px]">
                   <pre dir="ltr" className="max-h-48 overflow-auto whitespace-pre-wrap rounded-lg bg-surface-2 px-2.5 py-2 font-mono text-[12px] leading-relaxed text-ink-2 [overflow-wrap:anywhere]">{[...group.stack ?? [], group.response ?? ""].filter(Boolean).join("\n")}</pre>
                   <button type="button" className={cx(softButton, "justify-self-start")}
-                    onClick={() => void navigator.clipboard.writeText([group.title, group.where, ...group.stack ?? [], group.response ?? ""].filter(Boolean).join("\n")).then(() => setCopied(group.key)).catch(() => undefined)}>
+                    onClick={() => void copyText([group.title, group.where, ...group.stack ?? [], group.response ?? ""].filter(Boolean).join("\n")).then(() => setCopied(group.key)).catch(() => undefined)}>
                     {copied === group.key ? <CheckIcon size={13} /> : <CopyIcon size={13} />}{copied === group.key ? t("copied") : t("problemsCopy")}
                   </button>
                 </div>

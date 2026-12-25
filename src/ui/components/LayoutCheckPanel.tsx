@@ -1,3 +1,4 @@
+import { copyText } from "../../app/copy-text";
 import { useContext, useEffect, useState } from "react";
 import { useI18n } from "../../app/i18n";
 import { formatOverflow, type LayoutProblemGroup } from "../../domain/layout-check/layout-check";
@@ -108,7 +109,7 @@ export function LayoutCheckPanel({ view, kinds, marks, onClose, onCheckAgain, on
                       <FixPromptIcon size={16} />{t("problemsFix")}
                     </button>
                     <button type="button" className={softButton}
-                      onClick={() => void navigator.clipboard.writeText(group.selector).then(() => setCopied(group.key)).catch(() => undefined)}>
+                      onClick={() => void copyText(group.selector).then(() => setCopied(group.key)).catch(() => undefined)}>
                       {copied === group.key ? <CheckIcon size={16} /> : <CopyIcon size={16} />}{copied === group.key ? t("copied") : t("layoutCopySelector")}
                     </button>
                   </span>

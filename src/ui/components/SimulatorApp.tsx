@@ -1,3 +1,4 @@
+import { randomId } from "../../domain/random-id";
 import { supportsOrientation, toLandscapeAwareSize } from "../../domain/device/device-service";
 import { getViewerContext, getViewerEventTarget, getViewerRoot } from "../../app/viewer-context";
 import { reportViewerState } from "../../app/viewer-state";
@@ -28,7 +29,7 @@ import {
 import {
   captureTabWithOverlay,
   startTabRecording,
-  stopTabRecording,
+  stopTabRecording, runningTabRecording,
   type TabCaptureResult,
 } from "../../domain/capture/capture-service";
 import { extractMatte, type PixelRect } from "../../domain/capture/capture-matte";
@@ -36,7 +37,7 @@ import { getFrameProfile } from "../../domain/device/frame-profiles";
 import { maxPreviewSlots } from "../../domain/simulator/simulator-service";
 import { defaultDeviceIds } from "../../domain/device/device-catalog";
 import { adjacentPickerDevices } from "../../domain/device/device-picker";
-import { appendRecordedStep } from "../../domain/flow/flow-service";
+import { appendRecordedStep, replayResults, withoutSecrets } from "../../domain/flow/flow-service";
 import type { FlowReplayRequest, FlowReplayResult, FlowStep } from "../../domain/flow/flow.types";
 import { readStore, writeStore } from "../../infrastructure/storage/local-store";
 import {
@@ -142,6 +143,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const [capturingSlotId, setCapturingSlotId] = useState<string | undefined>();
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
+  const recordingStartedAt = useRef<number | null>(null);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
   const [flowRecording, setFlowRecording] = useState(false);
   // A flow is recorded from whichever device is used first, then only that one.
@@ -245,16 +247,15 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
 
   useEffect(() => {
     if (!flowReplay || lastSuccessfulFlowRun.current === flowReplay.runId) return;
-    const results = Object.values(flowResults);
-    if (results.length !== slots.length || !results.every((result) => result.status === "passed")) return;
+    if (!replayResults(flowReplay, flowResults, slots.map((slot) => slot.id)).passed) return;
     lastSuccessfulFlowRun.current = flowReplay.runId;
     reviewPrompt.noteSuccessfulAction();
-  }, [flowReplay, flowResults, reviewPrompt.noteSuccessfulAction, slots.length]);
+  }, [flowReplay, flowResults, reviewPrompt.noteSuccessfulAction, slots]);
 
   useEffect(() => {
+    if (!ready) return;
     void readStore<SavedWorkspaceView | null>("mdvWorkspaceView", null).then((saved) => {
       if (saved?.focusedSlotId && slots.some((slot) => slot.id === saved.focusedSlotId)) setFocusedSlotId(saved.focusedSlotId);
-      // Read before the saved devices are back, so ids are kept as saved; one no longer on screen just has no layer.
       if (Array.isArray(saved?.stack)) setStack(saved.stack.filter((id): id is string => typeof id === "string"));
       if (saved?.showDesignReference) setCompare(true);
       if (saved?.referenceViewportId) setCompareSlotId(saved.referenceViewportId);
@@ -267,7 +268,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       if (typeof saved?.designScrollLinked === "boolean") setDesignScrollLinked(saved.designScrollLinked);
       setWorkspaceHydrated(true);
     });
-  }, []);
+  }, [ready]);
 
   // Dragging a design changes its frame many times a second, so the workspace
   // is written once that settles, and on the way out if a write is pending.
@@ -303,7 +304,8 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       setRecordingSeconds(0);
       return;
     }
-    const startedAt = Date.now();
+    const startedAt = recordingStartedAt.current ?? Date.now();
+    recordingStartedAt.current = null;
     const update = () => setRecordingSeconds(Math.floor((Date.now() - startedAt) / 1000));
     update();
     const timer = window.setInterval(update, 1000);
@@ -392,6 +394,16 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     return () => chrome.runtime.onMessage.removeListener(listener);
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    void runningTabRecording(sourceTabId).then((startedAt) => {
+      if (!active || startedAt === null) return;
+      recordingStartedAt.current = startedAt;
+      setRecording(true);
+    });
+    return () => { active = false; };
+  }, [sourceTabId]);
+
   // Shared by the workspace and the All devices popup: capture, then open the
   // annotation editor, or show why the capture failed.
   async function captureForAnnotation(makeImage: () => Promise<string>, meta: NonNullable<typeof annotationMeta>, slotId?: string, fixDevices?: FixPromptDevice[]) {
@@ -473,7 +485,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   function toggleFlowRecording() {
     if (flowRecording) {
       setFlowRecording(false);
-      void writeStore("mdvRecordedFlow", recordedFlow);
+      void writeStore("mdvRecordedFlow", withoutSecrets(recordedFlow));
       return;
     }
     setFlowReplay(null);
@@ -488,7 +500,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   function replayRecordedFlow() {
     if (!recordedFlow.length || flowRecording) return;
     setFlowResults({});
-    setFlowReplay({ runId: crypto.randomUUID(), steps: recordedFlow, startUrl: recordedFlow.find((step) => step.url)?.url });
+    setFlowReplay({ runId: randomId(), steps: recordedFlow, slotIds: slots.map((slot) => slot.id), startUrl: recordedFlow.find((step) => step.url)?.url });
   }
 
   function resumePausedFlow() {
@@ -497,9 +509,10 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     const pausedSlotIds = new Set(pausedResults.map((result) => result.slotId));
     setFlowResults((current) => Object.fromEntries(Object.entries(current).filter(([slotId]) => !pausedSlotIds.has(slotId))));
     setFlowReplay({
-      runId: crypto.randomUUID(),
+      runId: randomId(),
       steps: recordedFlow,
       startUrl: recordedFlow.find((step) => step.url)?.url,
+      slotIds: flowReplay?.slotIds ?? slots.map((slot) => slot.id),
       startIndexes: Object.fromEntries(pausedResults.map((result) => [result.slotId, result.nextStep ?? 0])),
     });
   }
@@ -574,7 +587,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       openGalleryDevice(deviceId, url);
       return;
     }
-    addSlot(deviceId);
+    addSlot(deviceId, undefined, url);
     closeAllDevices();
   }, [addSlot, closeAllDevices, openGalleryDevice, slots.length]);
 
@@ -618,22 +631,22 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     return supportsOrientation(device) ? toLandscapeAwareSize(device.cssViewport, slot.orientation) : device.cssViewport;
   }
 
-  const captureMeta = {
+  const captureMeta = () => ({
     title: `${PRODUCT_SHORT_NAME} QA capture`,
-    url: slots[0]?.url ?? "",
+    url: slots[0] ? getSlotUrl(slots[0].id) : "",
     devices: slots.map((slot) => {
       const device = findDevice(slot.deviceId);
       return `${device.name} (${device.cssViewport.width}x${device.cssViewport.height})`;
     }),
-  };
+  });
 
   function captureMetaForSlot(slotId?: string) {
-    if (!slotId) return captureMeta;
+    if (!slotId) return captureMeta();
     const slot = slots.find((item) => item.id === slotId);
-    if (!slot) return captureMeta;
+    if (!slot) return captureMeta();
     const device = findDevice(slot.deviceId);
     const { width, height } = slotSize(slotId);
-    return { title: `${PRODUCT_SHORT_NAME} · ${device.name}`, url: slot.url, devices: [`${device.name} (${width}x${height})`], includeBanner: false };
+    return { title: `${PRODUCT_SHORT_NAME} · ${device.name}`, url: getSlotUrl(slot.id), devices: [`${device.name} (${width}x${height})`], includeBanner: false };
   }
 
   const reviewDevices: FixPromptDevice[] = slots.map((slot) => {
@@ -644,14 +657,15 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
 
   const flowStatus = useMemo<FlowStatus | undefined>(() => {
     if (!flowReplay) return undefined;
-    const results = Object.values(flowResults);
-    const failed = results.find((result) => result.status === "failed");
-    const passed = results.filter((result) => result.status === "passed").length;
-    if (failed) return { tone: "error", text: t("flowFailed", { passed, count: slots.length, step: (failed.failedStep ?? 0) + 1 }) };
-    if (results.some((result) => result.status === "paused")) return { tone: "warning", text: t("flowVerificationPaused") };
-    if (results.length === slots.length && results.every((result) => result.status === "passed")) return { tone: "success", text: t("flowViewportsPassed", { count: slots.length }) };
-    return { tone: "neutral", text: t("flowRunning", { count: slots.length }) };
-  }, [flowReplay, flowResults, slots.length, t]);
+    const { count, shown, passed: allPassed } = replayResults(flowReplay, flowResults, slots.map((slot) => slot.id));
+    const failed = shown.find((result) => result.status === "failed");
+    const passed = shown.filter((result) => result.status === "passed").length;
+    if (count === 0) return undefined;
+    if (failed) return { tone: "error", text: t("flowFailed", { passed, count, step: (failed.failedStep ?? 0) + 1 }) };
+    if (shown.some((result) => result.status === "paused")) return { tone: "warning", text: t("flowVerificationPaused") };
+    if (allPassed) return { tone: "success", text: t("flowViewportsPassed", { count }) };
+    return { tone: "neutral", text: t("flowRunning", { count }) };
+  }, [flowReplay, flowResults, slots, t]);
 
   const iosPhoneSlots = slots.filter((slot) => {
     const device = findDevice(slot.deviceId);
@@ -1110,6 +1124,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
                 onMarkUp={(image) => {
                   setAnnotationImage(image);
                   setAnnotationMeta(captureMetaForSlot(compareSlotId));
+                  setAnnotationFixDevices(undefined);
                   setAnnotationOpen(true);
                   reviewPrompt.noteSuccessfulAction();
                 }}
@@ -1256,8 +1271,8 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       {annotationOpen && (
         <AnnotationOverlay
           imageUrl={annotationImage}
-          meta={annotationMeta ?? captureMeta}
-          fixPrompt={{ pageUrl: annotationMeta?.url ?? captureMeta.url, devices: annotationFixDevices ?? reviewDevices }}
+          meta={annotationMeta ?? captureMeta()}
+          fixPrompt={{ pageUrl: annotationMeta?.url ?? captureMeta().url, devices: annotationFixDevices ?? reviewDevices }}
           onClose={() => {
             setAnnotationOpen(false);
             setAnnotationMeta(undefined);

@@ -30,6 +30,7 @@ export default defineContentScript({
 
     if (window.top === window) {
       window.addEventListener("pagehide", () => { unloading = true; });
+      window.addEventListener("pageshow", () => { unloading = false; });
       notifyOverlayState(false, true);
       const onMessage: Parameters<typeof chrome.runtime.onMessage.addListener>[0] = (message, _sender, sendResponse) => {
         if (message !== null && typeof message === "object") {

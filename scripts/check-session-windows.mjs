@@ -36,7 +36,7 @@ const profile = await mkdtemp(join(tmpdir(), "mdv-session-"));
 let context;
 try {
   context = await chromium.launchPersistentContext(profile, {
-    channel: "chromium", headless: true, viewport: { width: 1440, height: 1000 },
+    channel: "chromium", headless: false, viewport: { width: 1440, height: 1000 },
     args: [`--disable-extensions-except=${extension}`, `--load-extension=${extension}`],
   });
   const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");

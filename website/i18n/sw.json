@@ -3,7 +3,7 @@
     "title": "Mobile View: Kipima tovuti sikivu na kiigaji cha vifaa kwa Chrome",
     "description": "Kiendelezi cha bure cha Chrome: jaribu tovuti sikivu kwenye fremu halisi za iPhone, Android na iPad, kusogeza kukisawazishwa. Hufanya kazi kwenye localhost.",
     "ogTitle": "Mobile View: ona tovuti yako kwenye kila skrini kwa wakati mmoja",
-    "ogImageAlt": "Mobile View ikionyesha ukurasa mmoja kwenye iPhone, simu inayokunjika, MacBook na Apple Watch kando kwa kando"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Ukurasa wa nyumbani wa Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "Maoni",
     "faq": "Maswali",
     "guides": "Miongozo",
-    "privacy": "Faragha",
-    "github": "Mobile View kwenye GitHub",
-    "leaveReview": "Toa maoni",
     "addToChrome": "Ongeza kwenye Chrome",
-    "skip": "Ruka hadi maudhui"
+    "skip": "Ruka hadi maudhui",
+    "menu": "Menyu"
   },
   "hero": {
-    "rating": "{rating} kwenye Chrome Web Store",
     "title": "Ona tovuti yako kwenye kila skrini kwa pamoja.",
     "lede": "Kiendelezi cha bure cha Chrome kinachoonyesha ukurasa wowote, hata localhost, kwenye simu, vifaa vinavyokunjika, tableti, kompyuta mpakato na saa halisi. Kando kwa kando, kwa usawazisho.",
     "install": "Ongeza kwenye Chrome, ni bure",
-    "review": "Toa maoni"
+    "scrollAll": "Sogeza skrini zote"
   },
   "demo": {
-    "label": "Onyesho la moja kwa moja",
-    "badge": "Moja kwa moja. Sogeza au gusa skrini yoyote.",
     "frameTitle": "Ukurasa wa onyesho la moja kwa moja kwenye {device}"
   },
-  "facts": {
-    "label": "Kwa ufupi",
-    "devicesValue": "{count}",
-    "devices": "vifaa halisi",
-    "atOnceValue": "4 kwa pamoja",
-    "atOnce": "kando kwa kando",
-    "syncValue": "Vimesawazishwa",
-    "sync": "kusogeza, kugusa na kurasa",
-    "privateValue": "Faragha",
-    "private": "bila akaunti, bila ufuatiliaji"
-  },
   "tour": {
-    "workspaceTitle": "Vifaa vinne. Eneo moja la kazi.",
     "workspaceText": "Chagua vifaa vyovyote vinne kati ya {count} halisi na uone ukurasa wako kwenye vyote kwa pamoja.",
-    "workspaceAlt": "Eneo la kazi la Mobile View likionyesha ukurasa kwenye iPhone 18 Pro, iPhone Duo iliyokunjwa, MacBook Pro 14 na Apple Watch kando kwa kando",
-    "syncTitle": "Sogeza mara moja. Kila skrini inafuata.",
-    "syncText": "Kusogeza, kubofya na urambazaji hubaki vimesawazishwa kwenye vifaa vyote.",
-    "syncAlt": "Vifaa vinne vimesogezwa hadi sehemu moja ya ukurasa, usawazishaji wa kusogeza na urambazaji ukiwa umewashwa",
     "allTitle": "Kila kifaa. Bofya mara moja.",
-    "allText": "Fungua kategoria nzima kwa mara moja, kila kifaa kikiwa kikubwa vya kutosha kusoma ukurasa wake.",
-    "allAlt": "Mwonekano wa vifaa vyote ukionyesha safu ya iPhone za sasa, kila moja ikipakia ukurasa uleule",
     "designTitle": "Linganisha na muundo.",
     "designText": "Weka mchoro wako kando ya ukurasa halisi kwenye kifaa chochote. Kando kwa kando au juu kwa juu, kila tofauti kati ya muundo na kilichojengwa inaonekana wazi.",
-    "designCaught": "Imegunduliwa katika ulinganisho huu",
-    "designItem1": "Maandishi ya kichwa yanatofautiana",
-    "designItem1Detail": "Halisi: \"Make room for your best work.\" Muundo: \"Room for your best work.\"",
-    "designItem2": "Mtindo wa kitufe unatofautiana",
-    "designItem2Detail": "Halisi: cheusi, pembe mraba. Muundo: kidonge cha samawati-kijani.",
-    "designAlt": "Linganisha na muundo: ukurasa halisi kwenye iPhone 18 Pro kando ya picha ya muundo, ukiwa na kichwa na mtindo wa kitufe tofauti",
     "fixTitle": "Weka alama kwenye hitilafu. Nakili suluhisho.",
     "fixText": "Chora juu ya picha ya skrini, kisha nakili maelekezo yaliyo tayari kwa zana yako ya kuandika msimbo ya AI. Hakuna kinachotoka kwenye kompyuta yako.",
-    "fixAlt": "Kihariri cha maelezo chenye mshale na kisanduku kinachoweka alama kwenye kichwa kwenye iPhone, kando ya paneli ya maelekezo ya suluhisho inayoorodhesha vifaa vilivyoathirika",
-    "alsoInside": "Pia ndani",
-    "chipRecord": "Rekodi na rudia mitiririko",
-    "chipFocus": "Hali ya umakini",
-    "chipRotate": "Zungusha na kuza",
-    "chipCustom": "Ukubwa maalum",
-    "chipSets": "Seti za vifaa zilizohifadhiwa"
+    "groupAndroid": "Simu za Android",
+    "groupTablets": "Kompyuta kibao",
+    "groupLaptops": "Kompyuta mpakato",
+    "groupDesktops": "Kompyuta za mezani na TV",
+    "groupCustom": "Maalum",
+    "groupWatches": "Saa",
+    "stepDevices": "Pitia vifaa vyote",
+    "fixCheck": "Ukaguzi wa mpangilio huweka alama kwenye chochote kinachofanya ukurasa wako usogee kando.",
+    "bugTitle": "Ratiba ni pana kuliko simu",
+    "bugText": "Ukurasa unasogea kando kwa 14 px.",
+    "fits": "Inatosha",
+    "copyPrompt": "Nakili maelekezo",
+    "copied": "Imenakiliwa",
+    "yourPage": "Ukurasa wako",
+    "design": "Muundo",
+    "diff1": "Kichwa ni kidogo zaidi",
+    "diff1Text": "Kwenye ukurasa wako ni saizi moja chini ya muundo.",
+    "diff2": "Kitufe ni tofauti",
+    "diff2Text": "Kwenye ukurasa wako ni cheusi chenye pembe kali. Kwenye muundo ni cha chungwa na cha mviringo.",
+    "diff3": "Ratiba inapita ukingo",
+    "diff3Text": "Kwenye muundo, safu wima zote nne zinatosha.",
+    "saveTitle": "Hifadhi faili. Ona kila skrini.",
+    "saveText": "Mobile View inafanya kazi kwenye localhost. Washa upakiaji upya kiotomatiki na kila kifaa kitasasishwa faili zako zinapobadilika. Au weka kifaa kimoja kielee juu ya kihariri chako."
   },
   "reviews": {
     "title": "Imekadiriwa na wanaozindua bidhaa.",
-    "outOf": "kati ya 5",
     "stars": "Nyota {rating} kati ya 5",
     "summary": "Ukadiriaji {count} · watumiaji {users} kwenye Chrome Web Store",
-    "leave": "Toa maoni",
     "readAll": "Soma yote",
-    "source": "Chrome Web Store",
     "empty": "Kuwa miongoni mwa wa kwanza kukadiria Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Bila akaunti",
     "item2": "Bila ufuatiliaji",
     "item3": "Kurasa zako hubaki kwenye kivinjari chako",
-    "item4": "Programu huria",
     "link": "Sera ya faragha"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Bidhaa",
     "guides": "Miongozo",
     "project": "Mradi",
-    "tour": "Ziara",
     "reviews": "Maoni",
     "changelog": "Kumbukumbu ya mabadiliko",
     "store": "Chrome Web Store",

@@ -196,7 +196,7 @@ npm run deploy:site        # refresh store data, build, validate and publish to 
 - Pages use clean URLs (`/privacy/`, `/guides/<slug>/`); old `.html` addresses redirect.
 - The homepage is translated into every store language from `website/i18n/<locale>.json`; guides and legal pages are English.
 - Guide and changelog text lives in `website/content/`.
-- The hero demo uses the extension's own frame art and screen geometry from `src/domain/device/device-art-frames.ts`, with `website/public/demo/` loaded live inside each device.
+- The devices use the extension's own frame art and screen geometry from `src/domain/device/device-art-frames.ts`. Their pages are the sample pictures in `website/public/screenshots/`. The device chart is drawn from the extension's catalog, and the build stops if `deviceCount` in `website/src/config.mjs` no longer matches it.
 - Publishing refreshes `website/public/data/store.json` from the Chrome Web Store; the page also re-reads it in the browser. If the store cannot be reached, the last saved data is kept.
 - To move to a custom domain, set `SITE_ORIGIN` and `SITE_BASE` (for example `https://example.com` and `/`) for the build and add a `CNAME` file to `website/public/`.
 

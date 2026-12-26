@@ -3,7 +3,7 @@
     "title": "Mobile View: Responsive-Tester & Geräte-Emulator für Chrome",
     "description": "Kostenlose Chrome-Erweiterung: Teste responsive Websites in echten Geräterahmen nebeneinander, mit synchronem Scrollen. Funktioniert auch auf localhost.",
     "ogTitle": "Mobile View: Deine Website auf allen Bildschirmen zugleich",
-    "ogImageAlt": "Mobile View zeigt eine Seite nebeneinander auf iPhone, Foldable, MacBook und Apple Watch"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View Startseite",
@@ -12,71 +12,55 @@
     "reviews": "Bewertungen",
     "faq": "FAQ",
     "guides": "Anleitungen",
-    "privacy": "Datenschutz",
-    "github": "Mobile View auf GitHub",
-    "leaveReview": "Bewertung schreiben",
     "addToChrome": "Zu Chrome hinzufügen",
-    "skip": "Zum Inhalt springen"
+    "skip": "Zum Inhalt springen",
+    "menu": "Menü"
   },
   "hero": {
-    "rating": "{rating} im Chrome Web Store",
     "title": "Deine Website auf allen Bildschirmen zugleich.",
     "lede": "Eine kostenlose Chrome-Erweiterung, die jede Seite, sogar localhost, auf echten Smartphones, Foldables, Tablets, Laptops und Smartwatches zeigt. Nebeneinander und synchron.",
     "install": "Zu Chrome hinzufügen – kostenlos",
-    "review": "Bewertung schreiben"
+    "scrollAll": "Alle Bildschirme scrollen"
   },
   "demo": {
-    "label": "Live-Demo",
-    "badge": "Live. Scrolle oder tippe auf einen Bildschirm.",
     "frameTitle": "Live-Demoseite auf {device}"
   },
-  "facts": {
-    "label": "Auf einen Blick",
-    "devicesValue": "{count}",
-    "devices": "echte Geräte",
-    "atOnceValue": "4 gleichzeitig",
-    "atOnce": "nebeneinander",
-    "syncValue": "Synchron",
-    "sync": "Scrollen, Tippen und Seitenwechsel",
-    "privateValue": "Privat",
-    "private": "kein Konto, kein Tracking"
-  },
   "tour": {
-    "workspaceTitle": "Vier Geräte. Ein Arbeitsbereich.",
     "workspaceText": "Wähle beliebige vier von {count} echten Geräten und sieh deine Seite auf allen zugleich.",
-    "workspaceAlt": "Mobile View-Arbeitsbereich mit einer Seite auf iPhone 18 Pro, zugeklapptem iPhone Duo, MacBook Pro 14 und Apple Watch nebeneinander",
-    "syncTitle": "Einmal scrollen. Alle Bildschirme folgen.",
-    "syncText": "Scrollen, Klicks und Navigation bleiben auf allen Geräten synchron.",
-    "syncAlt": "Vier Geräte, an dieselbe Stelle einer Seite gescrollt, mit aktivierter Scroll- und Navigationssynchronisierung",
     "allTitle": "Alle Geräte. Ein Klick.",
-    "allText": "Öffne eine ganze Kategorie auf einmal, jedes Gerät groß genug, um seine Seite zu lesen.",
-    "allAlt": "Ansicht aller Geräte mit einer Reihe aktueller iPhones, die alle dieselbe Seite laden",
     "designTitle": "Design abgleichen.",
     "designText": "Lege dein Mockup neben die Live-Seite auf einem beliebigen Gerät. Nebeneinander oder überlagert: Jede Abweichung zwischen Design und Umsetzung fällt sofort auf.",
-    "designCaught": "In diesem Vergleich entdeckt",
-    "designItem1": "Überschrift weicht ab",
-    "designItem1Detail": "Live: „Make room for your best work.“ Design: „Room for your best work.“",
-    "designItem2": "Button-Stil weicht ab",
-    "designItem2Detail": "Live: dunkel, eckig. Design: abgerundet in Petrol.",
-    "designAlt": "Design-Vergleich: die Live-Seite auf dem iPhone 18 Pro neben dem Designbild, mit abweichender Überschrift und anderem Button-Stil",
     "fixTitle": "Bug markieren. Fix kopieren.",
     "fixText": "Zeichne auf einem Screenshot und kopiere dann einen fertigen Prompt für dein KI-Coding-Tool. Nichts verlässt deinen Rechner.",
-    "fixAlt": "Anmerkungseditor mit Pfeil und Rahmen um eine Überschrift auf dem iPhone, daneben das Fix-Prompt-Panel mit den betroffenen Geräten",
-    "alsoInside": "Außerdem dabei",
-    "chipRecord": "Abläufe aufzeichnen und abspielen",
-    "chipFocus": "Fokusmodus",
-    "chipRotate": "Drehen und zoomen",
-    "chipCustom": "Eigene Größen",
-    "chipSets": "Gespeicherte Geräte-Sets"
+    "groupAndroid": "Android-Smartphones",
+    "groupTablets": "Tablets",
+    "groupLaptops": "Laptops",
+    "groupDesktops": "Desktops und TV",
+    "groupCustom": "Benutzerdefiniert",
+    "groupWatches": "Smartwatches",
+    "stepDevices": "Alle Geräte durchgehen",
+    "fixCheck": "Die Layout-Prüfung markiert alles, was deine Seite seitlich scrollen lässt.",
+    "bugTitle": "Der Fahrplan ist breiter als das Smartphone",
+    "bugText": "Die Seite scrollt um 14 px zur Seite.",
+    "fits": "Passt",
+    "copyPrompt": "Fix-Prompt kopieren",
+    "copied": "Kopiert",
+    "yourPage": "Deine Seite",
+    "design": "Das Design",
+    "diff1": "Die Überschrift ist kleiner",
+    "diff1Text": "Auf deiner Seite ist sie eine Stufe kleiner als im Design.",
+    "diff2": "Der Button ist anders",
+    "diff2Text": "Auf deiner Seite ist er dunkel und eckig. Im Design ist er orange und rund.",
+    "diff3": "Der Fahrplan ragt über den Rand",
+    "diff3Text": "Im Design passen alle vier Spalten.",
+    "saveTitle": "Datei speichern. Alle Bildschirme sehen.",
+    "saveText": "Mobile View funktioniert auf localhost. Schalte das automatische Neuladen ein, und jedes Gerät aktualisiert sich, wenn sich deine Dateien ändern. Oder lass ein Gerät über deinem Editor schweben."
   },
   "reviews": {
     "title": "Bewertet von Leuten, die liefern.",
-    "outOf": "von 5",
     "stars": "{rating} von 5 Sternen",
     "summary": "{count} Bewertungen · {users} Nutzer im Chrome Web Store",
-    "leave": "Bewertung schreiben",
     "readAll": "Alle lesen",
-    "source": "Chrome Web Store",
     "empty": "Gehöre zu den Ersten, die Mobile View bewerten."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Kein Konto",
     "item2": "Kein Tracking",
     "item3": "Deine Seiten bleiben in deinem Browser",
-    "item4": "Open Source",
     "link": "Datenschutzerklärung"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produkt",
     "guides": "Anleitungen",
     "project": "Projekt",
-    "tour": "Tour",
     "reviews": "Bewertungen",
     "changelog": "Änderungsprotokoll",
     "store": "Chrome Web Store",

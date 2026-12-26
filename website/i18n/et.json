@@ -3,7 +3,7 @@
     "title": "Mobile View: kohanduvustest ja seadmeemulaator Chrome'ile",
     "description": "Tasuta Chrome'i laiendus: testi saiti päris iPhone'i, Androidi, iPadi, Maci ja Apple Watchi raamides kõrvuti, sünkroonse kerimisega. Töötab localhostis.",
     "ogTitle": "Mobile View: vaata oma saiti kõigil ekraanidel korraga",
-    "ogImageAlt": "Mobile View näitab üht lehte kõrvuti iPhone'is, volditavas seadmes, MacBookis ja Apple Watchis"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View avaleht",
@@ -12,71 +12,55 @@
     "reviews": "Arvustused",
     "faq": "KKK",
     "guides": "Juhendid",
-    "privacy": "Privaatsus",
-    "github": "Mobile View GitHubis",
-    "leaveReview": "Kirjuta arvustus",
     "addToChrome": "Lisa Chrome'i",
-    "skip": "Liigu sisu juurde"
+    "skip": "Liigu sisu juurde",
+    "menu": "Menüü"
   },
   "hero": {
-    "rating": "{rating} Chrome Web Store'is",
     "title": "Sinu sait kõigil ekraanidel korraga.",
     "lede": "Tasuta Chrome'i laiendus, mis näitab mis tahes lehte, ka localhosti, päris telefonides, volditavates seadmetes, tahvlites, sülearvutites ja kellades. Kõrvuti ja sünkroonis.",
     "install": "Lisa Chrome'i, see on tasuta",
-    "review": "Kirjuta arvustus"
+    "scrollAll": "Keri kõiki ekraane"
   },
   "demo": {
-    "label": "Otsedemo",
-    "badge": "Otse. Keri või puuduta mis tahes ekraani.",
     "frameTitle": "Otsedemo leht seadmes {device}"
   },
-  "facts": {
-    "label": "Lühidalt",
-    "devicesValue": "{count}",
-    "devices": "päris seadet",
-    "atOnceValue": "4 korraga",
-    "atOnce": "kõrvuti",
-    "syncValue": "Sünkroonis",
-    "sync": "kerimine, puudutused ja lehed",
-    "privateValue": "Privaatne",
-    "private": "ei kontot ega jälgimist"
-  },
   "tour": {
-    "workspaceTitle": "Neli seadet. Üks tööruum.",
     "workspaceText": "Vali {count} päris seadme seast ükskõik millised neli ja näe oma lehte kõigis korraga.",
-    "workspaceAlt": "Mobile View tööruum, kus üht lehte näidatakse kõrvuti seadmetes iPhone 18 Pro, kokkuvolditud iPhone Duo, MacBook Pro 14 ja Apple Watch",
-    "syncTitle": "Keri korra. Kõik ekraanid järgnevad.",
-    "syncText": "Kerimine, klõpsud ja navigeerimine püsivad seadmete vahel sünkroonis.",
-    "syncAlt": "Neli seadet on keritud lehe samasse kohta, kerimise ja navigeerimise sünkroonimine on sisse lülitatud",
     "allTitle": "Kõik seadmed. Üks klõps.",
-    "allText": "Ava terve kategooria korraga, iga seade piisavalt suur, et selle lehte lugeda.",
-    "allAlt": "Kõigi seadmete vaade rea praeguste iPhone’idega, millest igaüks laadib sama lehte",
     "designTitle": "Täpselt nagu kujundus.",
     "designText": "Pane oma makett mis tahes seadmes päris lehe kõrvale. Kõrvuti või kattuvana on iga erinevus kujunduse ja teostuse vahel kohe näha.",
-    "designCaught": "Selles võrdluses leitud",
-    "designItem1": "Pealkirja tekst erineb",
-    "designItem1Detail": "Päris: „Make room for your best work.“ Kujundus: „Room for your best work.“",
-    "designItem2": "Nupu stiil erineb",
-    "designItem2Detail": "Päris: tume, teravad nurgad. Kujundus: sinakasroheline ümar nupp.",
-    "designAlt": "Võrdlus kujundusega: päris leht iPhone 18 Pro's kujunduspildi kõrval, erineva pealkirja ja nupustiiliga",
     "fixTitle": "Märgi viga. Kopeeri parandus.",
     "fixText": "Joonista kuvatõmmisele ja kopeeri valmis viip oma AI-kodeerimistööriista jaoks. Miski ei lahku sinu arvutist.",
-    "fixAlt": "Märkuste redaktor, kus nool ja kast märgivad iPhone'is pealkirja, kõrval paranduse viiba paneel koos mõjutatud seadmete loendiga",
-    "alsoInside": "Lisaks",
-    "chipRecord": "Salvesta ja korda töövooge",
-    "chipFocus": "Fookusrežiim",
-    "chipRotate": "Pööra ja suumi",
-    "chipCustom": "Kohandatud suurused",
-    "chipSets": "Salvestatud seadmekomplektid"
+    "groupAndroid": "Android-telefonid",
+    "groupTablets": "Tahvlid",
+    "groupLaptops": "Sülearvutid",
+    "groupDesktops": "Lauaarvutid ja teler",
+    "groupCustom": "Kohandatud",
+    "groupWatches": "Kellad",
+    "stepDevices": "Liigu läbi kõigi seadmete",
+    "fixCheck": "Paigutuse kontroll märgib kõik, mille tõttu sinu leht külgsuunas kerib.",
+    "bugTitle": "Sõiduplaan on telefonist laiem",
+    "bugText": "Leht kerib külgsuunas 14 px.",
+    "fits": "Mahub",
+    "copyPrompt": "Kopeeri viip",
+    "copied": "Kopeeritud",
+    "yourPage": "Sinu leht",
+    "design": "Kujundus",
+    "diff1": "Pealkiri on väiksem",
+    "diff1Text": "Sinu lehel on see kujundusest ühe suuruse võrra väiksem.",
+    "diff2": "Nupp on teistsugune",
+    "diff2Text": "Sinu lehel on see tume ja kandiline. Kujunduses on see oranž ja ümar.",
+    "diff3": "Sõiduplaan ulatub üle serva",
+    "diff3Text": "Kujunduses mahuvad kõik neli veergu ära.",
+    "saveTitle": "Salvesta fail. Näe kõiki ekraane.",
+    "saveText": "Mobile View töötab localhostis. Lülita automaatne uuesti laadimine sisse ja iga seade värskendab end, kui failid muutuvad. Või hoia üht seadet oma redaktori kohal hõljumas."
   },
   "reviews": {
     "title": "Tegijate hinnatud.",
-    "outOf": "5-st",
     "stars": "{rating} tärni 5-st",
     "summary": "{count} hinnangut · {users} kasutajat Chrome Web Store'is",
-    "leave": "Kirjuta arvustus",
     "readAll": "Loe kõiki",
-    "source": "Chrome Web Store",
     "empty": "Ole üks esimesi, kes Mobile View'd arvustab."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Kontot pole vaja",
     "item2": "Jälgimist pole",
     "item3": "Sinu lehed jäävad sinu brauserisse",
-    "item4": "Avatud lähtekood",
     "link": "Privaatsuspoliitika"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Toode",
     "guides": "Juhendid",
     "project": "Projekt",
-    "tour": "Ülevaade",
     "reviews": "Arvustused",
     "changelog": "Muudatuste logi",
     "store": "Chrome Web Store",

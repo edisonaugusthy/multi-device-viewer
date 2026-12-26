@@ -3,7 +3,7 @@
     "title": "Mobile View: adaptyvaus dizaino testeris ir emuliatorius Chrome",
     "description": "Nemokamas Chrome plėtinys adaptyvumui testuoti tikruose iPhone, Android, iPad, Mac ir Apple Watch rėmeliuose su sinchronišku slinkimu. Veikia su localhost.",
     "ogTitle": "Mobile View: jūsų svetainė visuose ekranuose iš karto",
-    "ogImageAlt": "Mobile View rodo tą patį puslapį greta iPhone, sulankstomojo telefono, MacBook ir Apple Watch ekranuose"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View pradžia",
@@ -12,71 +12,55 @@
     "reviews": "Atsiliepimai",
     "faq": "DUK",
     "guides": "Gidai",
-    "privacy": "Privatumas",
-    "github": "Mobile View GitHub platformoje",
-    "leaveReview": "Palikti atsiliepimą",
     "addToChrome": "Pridėti prie Chrome",
-    "skip": "Pereiti prie turinio"
+    "skip": "Pereiti prie turinio",
+    "menu": "Meniu"
   },
   "hero": {
-    "rating": "{rating} – Chrome Web Store įvertinimas",
     "title": "Jūsų svetainė visuose ekranuose iš karto.",
     "lede": "Nemokamas Chrome plėtinys, rodantis bet kurį puslapį, net localhost, tikruose telefonuose, sulankstomuosiuose įrenginiuose, planšetėse, nešiojamuosiuose kompiuteriuose ir laikrodžiuose. Greta ir sinchroniškai.",
     "install": "Pridėti prie Chrome nemokamai",
-    "review": "Palikti atsiliepimą"
+    "scrollAll": "Slinkti visus ekranus"
   },
   "demo": {
-    "label": "Tiesioginė demonstracija",
-    "badge": "Tiesiogiai. Slinkite ar bakstelėkite bet kurį ekraną.",
     "frameTitle": "Tiesioginės demonstracijos puslapis: {device}"
   },
-  "facts": {
-    "label": "Trumpai",
-    "devicesValue": "{count}",
-    "devices": "tikrų įrenginių",
-    "atOnceValue": "4 iš karto",
-    "atOnce": "greta vienas kito",
-    "syncValue": "Sinchroniškai",
-    "sync": "slinkimas, bakstelėjimai ir puslapiai",
-    "privateValue": "Privatu",
-    "private": "be paskyros, be sekimo"
-  },
   "tour": {
-    "workspaceTitle": "Keturi įrenginiai. Viena darbo erdvė.",
     "workspaceText": "Pasirinkite bet kuriuos keturis iš {count} tikrų įrenginių ir matykite puslapį visuose iš karto.",
-    "workspaceAlt": "Mobile View darbo erdvė, kurioje puslapis rodomas greta iPhone 18 Pro, sulenkto iPhone Duo, MacBook Pro 14 ir Apple Watch ekranuose",
-    "syncTitle": "Paslinkite kartą. Visi ekranai seka.",
-    "syncText": "Slinkimas, paspaudimai ir naršymas sinchronizuojami visuose įrenginiuose.",
-    "syncAlt": "Keturi įrenginiai, paslinkti į tą pačią puslapio vietą, įjungus slinkimo ir naršymo sinchronizavimą",
     "allTitle": "Visi įrenginiai. Vienas paspaudimas.",
-    "allText": "Atidarykite visą kategoriją iš karto – kiekvienas įrenginys pakankamai didelis, kad perskaitytumėte jo puslapį.",
-    "allAlt": "Visų įrenginių rodinys su dabartinių iPhone eile, kiekvienas įkelia tą patį puslapį",
     "designTitle": "Atitikite dizainą.",
     "designText": "Padėkite maketą šalia tiesioginio puslapio bet kuriame įrenginyje. Greta ar uždėjus vieną ant kito, kiekvienas dizaino ir įgyvendinimo neatitikimas iškart matomas.",
-    "designCaught": "Šiame palyginime aptikta",
-    "designItem1": "Skiriasi antraštės tekstas",
-    "designItem1Detail": "Tiesiogiai: „Make room for your best work.“ Dizainas: „Room for your best work.“",
-    "designItem2": "Skiriasi mygtuko stilius",
-    "designItem2Detail": "Tiesiogiai: tamsus, statūs kampai. Dizainas: žalsvai mėlyna piliulė.",
-    "designAlt": "Palyginimas su dizainu: tiesioginis puslapis iPhone 18 Pro šalia dizaino vaizdo, su kita antrašte ir mygtuko stiliumi",
     "fixTitle": "Pažymėkite klaidą. Nukopijuokite pataisymą.",
     "fixText": "Pieškite ant ekrano kopijos, tada nukopijuokite paruoštą užklausą savo AI programavimo įrankiui. Niekas nepalieka jūsų kompiuterio.",
-    "fixAlt": "Anotacijų redaktorius su rodykle ir rėmeliu, žyminčiais antraštę iPhone ekrane, šalia pataisymo užklausos skydelis su paveiktų įrenginių sąrašu",
-    "alsoInside": "Taip pat",
-    "chipRecord": "Eigų įrašymas ir atkūrimas",
-    "chipFocus": "Fokusavimo režimas",
-    "chipRotate": "Pasukimas ir mastelis",
-    "chipCustom": "Pasirinktiniai dydžiai",
-    "chipSets": "Išsaugoti įrenginių rinkiniai"
+    "groupAndroid": "Android telefonai",
+    "groupTablets": "Planšetės",
+    "groupLaptops": "Nešiojamieji",
+    "groupDesktops": "Stalo kompiuteriai ir TV",
+    "groupCustom": "Pasirinktiniai",
+    "groupWatches": "Laikrodžiai",
+    "stepDevices": "Peržiūrėti visus įrenginius",
+    "fixCheck": "Išdėstymo patikra pažymi viską, dėl ko puslapis slenka į šoną.",
+    "bugTitle": "Tvarkaraštis platesnis už telefoną",
+    "bugText": "Puslapis slenka į šoną 14 px.",
+    "fits": "Telpa",
+    "copyPrompt": "Kopijuoti užklausą",
+    "copied": "Nukopijuota",
+    "yourPage": "Jūsų puslapis",
+    "design": "Dizainas",
+    "diff1": "Antraštė mažesnė",
+    "diff1Text": "Jūsų puslapyje ji vienu dydžiu mažesnė nei dizaine.",
+    "diff2": "Mygtukas kitoks",
+    "diff2Text": "Jūsų puslapyje jis tamsus ir kampuotas. Dizaine jis oranžinis ir suapvalintas.",
+    "diff3": "Tvarkaraštis išeina už krašto",
+    "diff3Text": "Dizaine telpa visi keturi stulpeliai.",
+    "saveTitle": "Išsaugokite failą. Matykite visus ekranus.",
+    "saveText": "„Mobile View“ veikia su localhost. Įjunkite automatinį įkėlimą iš naujo ir visi įrenginiai atsinaujins, kai pasikeis failai. Arba laikykite vieną įrenginį virš savo redaktoriaus."
   },
   "reviews": {
     "title": "Vertina tie, kas kuria.",
-    "outOf": "iš 5",
     "stars": "{rating} iš 5 žvaigždučių",
     "summary": "Įvertinimų: {count} · Naudotojų Chrome Web Store: {users}",
-    "leave": "Palikti atsiliepimą",
     "readAll": "Skaityti visus",
-    "source": "Chrome Web Store",
     "empty": "Būkite vieni pirmųjų, įvertinusių Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Jokios paskyros",
     "item2": "Jokio sekimo",
     "item3": "Jūsų puslapiai lieka jūsų naršyklėje",
-    "item4": "Atvirasis kodas",
     "link": "Privatumo politika"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produktas",
     "guides": "Gidai",
     "project": "Projektas",
-    "tour": "Apžvalga",
     "reviews": "Atsiliepimai",
     "changelog": "Pakeitimų žurnalas",
     "store": "Chrome Web Store",

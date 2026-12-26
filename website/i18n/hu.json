@@ -3,7 +3,7 @@
     "title": "Mobile View: reszponzív tesztelő és eszközemulátor Chrome-hoz",
     "description": "Ingyenes Chrome-bővítmény reszponzív oldalak teszteléséhez valódi iPhone, Android, iPad, Mac és Apple Watch keretekben, szinkron görgetéssel, localhoston is.",
     "ogTitle": "Mobile View: az oldalad minden képernyőn egyszerre",
-    "ogImageAlt": "A Mobile View egy oldalt mutat egymás mellett iPhone-on, összecsukható telefonon, MacBookon és Apple Watchon"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View kezdőlap",
@@ -12,71 +12,55 @@
     "reviews": "Értékelések",
     "faq": "GYIK",
     "guides": "Útmutatók",
-    "privacy": "Adatvédelem",
-    "github": "Mobile View a GitHubon",
-    "leaveReview": "Értékelés írása",
     "addToChrome": "Hozzáadás a Chrome-hoz",
-    "skip": "Ugrás a tartalomra"
+    "skip": "Ugrás a tartalomra",
+    "menu": "Menü"
   },
   "hero": {
-    "rating": "{rating} a Chrome Web Store-ban",
     "title": "Az oldalad minden képernyőn, egyszerre.",
     "lede": "Ingyenes Chrome-bővítmény, amely bármely oldalt, akár a localhostot is, valódi telefonokon, összecsukható eszközökön, tableteken, laptopokon és órákon mutat meg. Egymás mellett, szinkronban.",
     "install": "Hozzáadás a Chrome-hoz – ingyenes",
-    "review": "Értékelés írása"
+    "scrollAll": "Minden képernyő görgetése"
   },
   "demo": {
-    "label": "Élő demó",
-    "badge": "Élő. Görgess vagy koppints bármelyik képernyőn.",
     "frameTitle": "Élő demóoldal: {device}"
   },
-  "facts": {
-    "label": "Röviden",
-    "devicesValue": "{count}",
-    "devices": "valódi eszköz",
-    "atOnceValue": "4 egyszerre",
-    "atOnce": "egymás mellett",
-    "syncValue": "Szinkronban",
-    "sync": "görgetés, koppintás, oldalak",
-    "privateValue": "Privát",
-    "private": "nincs fiók, nincs követés"
-  },
   "tour": {
-    "workspaceTitle": "Négy eszköz. Egy munkaterület.",
     "workspaceText": "{count} valódi eszközből bármelyik négyet kiválaszthatod, és egyszerre láthatod rajtuk az oldalad.",
-    "workspaceAlt": "A Mobile View munkaterülete egy oldalt mutat egymás mellett iPhone 18 Pro, összecsukott iPhone Duo, MacBook Pro 14 és Apple Watch eszközön",
-    "syncTitle": "Egyszer görgetsz. Minden képernyő követi.",
-    "syncText": "A görgetés, a kattintások és a navigáció minden eszközön szinkronban marad.",
-    "syncAlt": "Négy eszköz az oldal ugyanazon pontjára görgetve, bekapcsolt görgetés- és navigációszinkronnal",
     "allTitle": "Minden eszköz. Egy kattintás.",
-    "allText": "Nyiss meg egy teljes kategóriát egyszerre, minden eszköz elég nagy ahhoz, hogy elolvasd az oldalát.",
-    "allAlt": "Az összes eszköz nézet aktuális iPhone-ok sorával, mindegyik ugyanazt az oldalt tölti be",
     "designTitle": "Egyezzen a dizájnnal.",
     "designText": "Tedd a mockupot az élő oldal mellé bármelyik eszközön. Egymás mellett vagy egymásra fektetve a terv és a megvalósítás minden eltérése azonnal feltűnik.",
-    "designCaught": "Ebben az összevetésben kiszúrtuk",
-    "designItem1": "Eltér a címsor szövege",
-    "designItem1Detail": "Élő: „Make room for your best work.” Dizájn: „Room for your best work.”",
-    "designItem2": "Eltér a gomb stílusa",
-    "designItem2Detail": "Élő: sötét, szögletes sarkok. Dizájn: türkiz kapszula.",
-    "designAlt": "Összevetés a dizájnnal: az élő oldal iPhone 18 Pro-n a dizájnkép mellett, eltérő címsorral és gombstílussal",
     "fixTitle": "Jelöld a hibát. Másold a javítást.",
     "fixText": "Rajzolj a képernyőképre, majd másolj ki egy kész promptot az AI-kódolóeszközödhöz. Semmi sem hagyja el a gépedet.",
-    "fixAlt": "Jegyzetszerkesztő, amelyben nyíl és keret jelöl egy címsort az iPhone-on, mellette a javítási prompt panelje az érintett eszközök listájával",
-    "alsoInside": "Ezenkívül",
-    "chipRecord": "Folyamatok rögzítése és visszajátszása",
-    "chipFocus": "Fókusz mód",
-    "chipRotate": "Forgatás és nagyítás",
-    "chipCustom": "Egyéni méretek",
-    "chipSets": "Mentett eszközcsoportok"
+    "groupAndroid": "Android-telefonok",
+    "groupTablets": "Táblagépek",
+    "groupLaptops": "Laptopok",
+    "groupDesktops": "Asztali gépek és tévé",
+    "groupCustom": "Egyéni",
+    "groupWatches": "Órák",
+    "stepDevices": "Lépkedés az összes eszközön",
+    "fixCheck": "Az elrendezés-ellenőrzés megjelöl mindent, amitől az oldalad oldalra görgethető.",
+    "bugTitle": "A menetrend szélesebb a telefonnál",
+    "bugText": "Az oldal 14 px-t görgethető oldalra.",
+    "fits": "Elfér",
+    "copyPrompt": "Prompt másolása",
+    "copied": "Másolva",
+    "yourPage": "Az oldalad",
+    "design": "A dizájn",
+    "diff1": "A címsor kisebb",
+    "diff1Text": "Az oldaladon egy mérettel kisebb, mint a dizájnban.",
+    "diff2": "A gomb más",
+    "diff2Text": "Az oldaladon sötét és szögletes. A dizájnban narancssárga és lekerekített.",
+    "diff3": "A menetrend kilóg a szélén",
+    "diff3Text": "A dizájnban mind a négy oszlop elfér.",
+    "saveTitle": "Mentsd a fájlt. Láss minden képernyőt.",
+    "saveText": "A Mobile View localhoston is működik. Kapcsold be az automatikus újratöltést, és minden eszköz frissül, amikor a fájljaid változnak. Vagy tarts egy eszközt lebegve a szerkesztőd felett."
   },
   "reviews": {
     "title": "Fejlesztők értékelték.",
-    "outOf": "az 5-ből",
     "stars": "{rating} / 5 csillag",
     "summary": "{count} értékelés · {users} felhasználó a Chrome Web Store-ban",
-    "leave": "Értékelés írása",
     "readAll": "Az összes",
-    "source": "Chrome Web Store",
     "empty": "Légy az elsők között, aki értékeli a Mobile View-t."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Nincs fiók",
     "item2": "Nincs követés",
     "item3": "Az oldalaid a böngésződben maradnak",
-    "item4": "Nyílt forráskód",
     "link": "Adatvédelmi irányelvek"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Termék",
     "guides": "Útmutatók",
     "project": "Projekt",
-    "tour": "Bemutató",
     "reviews": "Értékelések",
     "changelog": "Változásnapló",
     "store": "Chrome Web Store",

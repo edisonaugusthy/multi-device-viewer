@@ -3,7 +3,7 @@
     "title": "Mobile View: test responsive et émulateur mobile pour Chrome",
     "description": "Extension Chrome gratuite : testez vos sites dans de vrais cadres iPhone, Android, iPad, Mac et Apple Watch, avec défilement synchronisé. Compatible localhost.",
     "ogTitle": "Mobile View : votre site sur tous les écrans à la fois",
-    "ogImageAlt": "Mobile View affichant une page côte à côte sur un iPhone, un pliable, un MacBook et une Apple Watch"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Accueil Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "Avis",
     "faq": "FAQ",
     "guides": "Guides",
-    "privacy": "Confidentialité",
-    "github": "Mobile View sur GitHub",
-    "leaveReview": "Laisser un avis",
     "addToChrome": "Ajouter à Chrome",
-    "skip": "Aller au contenu"
+    "skip": "Aller au contenu",
+    "menu": "Menu"
   },
   "hero": {
-    "rating": "{rating} sur le Chrome Web Store",
     "title": "Votre site sur tous les écrans à la fois.",
     "lede": "Une extension Chrome gratuite qui affiche n’importe quelle page, même en localhost, sur de vrais téléphones, pliables, tablettes, ordinateurs portables et montres. Côte à côte, synchronisés.",
     "install": "Ajouter à Chrome, c’est gratuit",
-    "review": "Laisser un avis"
+    "scrollAll": "Faire défiler tous les écrans"
   },
   "demo": {
-    "label": "Démo en direct",
-    "badge": "En direct. Faites défiler ou touchez n’importe quel écran.",
     "frameTitle": "Page de démo en direct sur {device}"
   },
-  "facts": {
-    "label": "En bref",
-    "devicesValue": "{count}",
-    "devices": "appareils réels",
-    "atOnceValue": "4 à la fois",
-    "atOnce": "côte à côte",
-    "syncValue": "Synchronisé",
-    "sync": "défilement, appuis et pages",
-    "privateValue": "Privé",
-    "private": "sans compte, sans pistage"
-  },
   "tour": {
-    "workspaceTitle": "Quatre appareils. Un seul espace de travail.",
     "workspaceText": "Choisissez quatre appareils parmi {count} modèles réels et voyez votre page sur tous à la fois.",
-    "workspaceAlt": "Espace de travail Mobile View affichant une page côte à côte sur iPhone 18 Pro, iPhone Duo plié, MacBook Pro 14 et Apple Watch",
-    "syncTitle": "Un seul défilement. Tous les écrans suivent.",
-    "syncText": "Défilement, clics et navigation restent synchronisés entre les appareils.",
-    "syncAlt": "Quatre appareils défilés au même endroit d’une page, avec la synchronisation du défilement et de la navigation activée",
     "allTitle": "Tous les appareils. Un clic.",
-    "allText": "Ouvrez toute une catégorie d’un coup, chaque appareil assez grand pour lire sa page.",
-    "allAlt": "Vue Tous les appareils avec une rangée d’iPhone actuels, chacun chargeant la même page",
     "designTitle": "Fidèle à la maquette.",
     "designText": "Placez votre maquette à côté de la page réelle sur n’importe quel appareil. Côte à côte ou en superposition, chaque écart entre design et intégration saute aux yeux.",
-    "designCaught": "Repéré dans cette comparaison",
-    "designItem1": "Le titre diffère",
-    "designItem1Detail": "En ligne : « Make room for your best work. » Maquette : « Room for your best work. »",
-    "designItem2": "Le style du bouton diffère",
-    "designItem2Detail": "En ligne : sombre, angles droits. Maquette : pilule bleu canard.",
-    "designAlt": "Comparaison avec la maquette : la page en ligne sur iPhone 18 Pro à côté de l’image de la maquette, avec un titre et un style de bouton différents",
     "fixTitle": "Signalez le bug. Copiez le correctif.",
     "fixText": "Annotez une capture d’écran, puis copiez un prompt prêt à l’emploi pour votre outil de code IA. Rien ne quitte votre machine.",
-    "fixAlt": "Éditeur d’annotations avec une flèche et un cadre signalant un titre sur l’iPhone, à côté du panneau du prompt de correction listant les appareils concernés",
-    "alsoInside": "Et aussi",
-    "chipRecord": "Enregistrer et rejouer des parcours",
-    "chipFocus": "Mode focus",
-    "chipRotate": "Rotation et zoom",
-    "chipCustom": "Tailles personnalisées",
-    "chipSets": "Groupes d’appareils enregistrés"
+    "groupAndroid": "Téléphones Android",
+    "groupTablets": "Tablettes",
+    "groupLaptops": "Ordinateurs portables",
+    "groupDesktops": "Ordinateurs fixes et TV",
+    "groupCustom": "Personnalisés",
+    "groupWatches": "Montres",
+    "stepDevices": "Parcourir tous les appareils",
+    "fixCheck": "La vérification de la mise en page signale tout ce qui fait défiler votre page sur le côté.",
+    "bugTitle": "L’horaire est plus large que le téléphone",
+    "bugText": "La page défile de 14 px sur le côté.",
+    "fits": "Tient",
+    "copyPrompt": "Copier le prompt",
+    "copied": "Copié",
+    "yourPage": "Votre page",
+    "design": "La maquette",
+    "diff1": "Le titre est plus petit",
+    "diff1Text": "Sur votre page, il fait une taille de moins que sur la maquette.",
+    "diff2": "Le bouton est différent",
+    "diff2Text": "Sur votre page, il est sombre à angles droits. Sur la maquette, il est orange et arrondi.",
+    "diff3": "L’horaire dépasse du bord",
+    "diff3Text": "Sur la maquette, les quatre colonnes tiennent.",
+    "saveTitle": "Enregistrez le fichier. Voyez tous les écrans.",
+    "saveText": "Mobile View fonctionne sur localhost. Activez le rechargement automatique et chaque appareil s’actualise quand vos fichiers changent. Ou gardez un appareil flottant au-dessus de votre éditeur."
   },
   "reviews": {
     "title": "Noté par ceux qui livrent.",
-    "outOf": "sur 5",
     "stars": "{rating} étoiles sur 5",
     "summary": "{count} notes · {users} utilisateurs sur le Chrome Web Store",
-    "leave": "Laisser un avis",
     "readAll": "Tout lire",
-    "source": "Chrome Web Store",
     "empty": "Soyez parmi les premiers à donner votre avis sur Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Aucun compte",
     "item2": "Aucun pistage",
     "item3": "Vos pages restent dans votre navigateur",
-    "item4": "Open source",
     "link": "Politique de confidentialité"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produit",
     "guides": "Guides",
     "project": "Projet",
-    "tour": "Visite",
     "reviews": "Avis",
     "changelog": "Journal des modifications",
     "store": "Chrome Web Store",

@@ -3,7 +3,7 @@
     "title": "Mobile View: test responzivnih stranica i emulator za Chrome",
     "description": "Besplatno Chrome proširenje: testirajte responzivne stranice u stvarnim okvirima uređaja, jedan uz drugi, uz sinkronizirano pomicanje. Radi i na localhostu.",
     "ogTitle": "Mobile View: vaša stranica na svim zaslonima odjednom",
-    "ogImageAlt": "Mobile View prikazuje istu stranicu usporedno na iPhoneu, preklopnom telefonu, MacBooku i Apple Watchu"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View početna",
@@ -12,71 +12,55 @@
     "reviews": "Recenzije",
     "faq": "Pitanja",
     "guides": "Vodiči",
-    "privacy": "Privatnost",
-    "github": "Mobile View na GitHubu",
-    "leaveReview": "Napišite recenziju",
     "addToChrome": "Dodaj u Chrome",
-    "skip": "Preskoči na sadržaj"
+    "skip": "Preskoči na sadržaj",
+    "menu": "Izbornik"
   },
   "hero": {
-    "rating": "{rating} u Chrome Web Storeu",
     "title": "Vaša stranica na svim zaslonima odjednom.",
     "lede": "Besplatno Chrome proširenje koje bilo koju stranicu, čak i localhost, prikazuje na stvarnim telefonima, preklopnim uređajima, tabletima, laptopima i satovima. Usporedno i sinkronizirano.",
     "install": "Dodaj u Chrome, besplatno je",
-    "review": "Napišite recenziju"
+    "scrollAll": "Pomiči sve zaslone"
   },
   "demo": {
-    "label": "Demo uživo",
-    "badge": "Uživo. Pomičite ili dodirnite bilo koji zaslon.",
     "frameTitle": "Demo stranica uživo na uređaju {device}"
   },
-  "facts": {
-    "label": "Ukratko",
-    "devicesValue": "{count}",
-    "devices": "stvarnih uređaja",
-    "atOnceValue": "4 odjednom",
-    "atOnce": "jedan uz drugi",
-    "syncValue": "Sinkronizirano",
-    "sync": "pomicanje, dodiri i stranice",
-    "privateValue": "Privatno",
-    "private": "bez računa, bez praćenja"
-  },
   "tour": {
-    "workspaceTitle": "Četiri uređaja. Jedan radni prostor.",
     "workspaceText": "Odaberite bilo koja četiri od {count} stvarnih uređaja i gledajte stranicu na svima odjednom.",
-    "workspaceAlt": "Radni prostor Mobile View prikazuje stranicu usporedno na iPhone 18 Pro, preklopljenom iPhone Duo, MacBook Pro 14 i Apple Watchu",
-    "syncTitle": "Pomaknite jednom. Svi zasloni prate.",
-    "syncText": "Pomicanje, klikovi i navigacija sinkronizirani su na svim uređajima.",
-    "syncAlt": "Četiri uređaja pomaknuta na isto mjesto na stranici uz uključenu sinkronizaciju pomicanja i navigacije",
     "allTitle": "Svi uređaji. Jedan klik.",
-    "allText": "Otvorite cijelu kategoriju odjednom, svaki uređaj dovoljno velik da pročitate njegovu stranicu.",
-    "allAlt": "Prikaz svih uređaja s nizom aktualnih iPhonea, od kojih svaki učitava istu stranicu",
     "designTitle": "Uskladite s dizajnom.",
     "designText": "Stavite svoj mockup uz stranicu uživo na bilo kojem uređaju. Usporedno ili preklopljeno, svaka razlika između dizajna i izvedbe odmah je vidljiva.",
-    "designCaught": "Uočeno u ovoj usporedbi",
-    "designItem1": "Tekst naslova se razlikuje",
-    "designItem1Detail": "Uživo: „Make room for your best work.“ Dizajn: „Room for your best work.“",
-    "designItem2": "Stil gumba se razlikuje",
-    "designItem2Detail": "Uživo: taman, oštri kutovi. Dizajn: tirkizna pilula.",
-    "designAlt": "Usporedba s dizajnom: stranica uživo na iPhone 18 Pro uz sliku dizajna, s drugačijim naslovom i stilom gumba",
     "fixTitle": "Označite grešku. Kopirajte popravak.",
     "fixText": "Crtajte po snimci zaslona, a zatim kopirajte gotov prompt za svoj AI alat za programiranje. Ništa ne napušta vaše računalo.",
-    "fixAlt": "Uređivač bilješki sa strelicom i okvirom koji označavaju naslov na iPhoneu, uz ploču s promptom za popravak i popisom zahvaćenih uređaja",
-    "alsoInside": "Također unutra",
-    "chipRecord": "Snimanje i ponavljanje tokova",
-    "chipFocus": "Način fokusa",
-    "chipRotate": "Rotacija i zumiranje",
-    "chipCustom": "Prilagođene veličine",
-    "chipSets": "Spremljeni skupovi uređaja"
+    "groupAndroid": "Android telefoni",
+    "groupTablets": "Tableti",
+    "groupLaptops": "Prijenosna računala",
+    "groupDesktops": "Stolna računala i TV",
+    "groupCustom": "Prilagođeno",
+    "groupWatches": "Satovi",
+    "stepDevices": "Prođi kroz sve uređaje",
+    "fixCheck": "Provjera izgleda označava sve zbog čega se vaša stranica pomiče u stranu.",
+    "bugTitle": "Vozni red je širi od telefona",
+    "bugText": "Stranica se pomiče u stranu za 14 px.",
+    "fits": "Stane",
+    "copyPrompt": "Kopiraj prompt",
+    "copied": "Kopirano",
+    "yourPage": "Vaša stranica",
+    "design": "Dizajn",
+    "diff1": "Naslov je manji",
+    "diff1Text": "Na vašoj je stranici za jednu veličinu manji nego u dizajnu.",
+    "diff2": "Gumb je drukčiji",
+    "diff2Text": "Na vašoj je stranici taman i uglat. U dizajnu je narančast i zaobljen.",
+    "diff3": "Vozni red prelazi rub",
+    "diff3Text": "U dizajnu stanu sva četiri stupca.",
+    "saveTitle": "Spremite datoteku. Vidite svaki zaslon.",
+    "saveText": "Mobile View radi na localhostu. Uključite automatsko učitavanje i svaki se uređaj osvježava kad se datoteke promijene. Ili ostavite jedan uređaj da lebdi iznad uređivača."
   },
   "reviews": {
     "title": "Ocjenjuju ga oni koji isporučuju.",
-    "outOf": "od 5",
     "stars": "{rating} od 5 zvjezdica",
     "summary": "{count} ocjena · {users} korisnika u Chrome Web Storeu",
-    "leave": "Napišite recenziju",
     "readAll": "Pročitaj sve",
-    "source": "Chrome Web Store",
     "empty": "Budite među prvima koji će recenzirati Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Bez računa",
     "item2": "Bez praćenja",
     "item3": "Vaše stranice ostaju u vašem pregledniku",
-    "item4": "Otvoreni kod",
     "link": "Pravila privatnosti"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Proizvod",
     "guides": "Vodiči",
     "project": "Projekt",
-    "tour": "Obilazak",
     "reviews": "Recenzije",
     "changelog": "Popis promjena",
     "store": "Chrome Web Store",

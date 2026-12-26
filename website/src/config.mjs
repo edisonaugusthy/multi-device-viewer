@@ -23,7 +23,7 @@ export const site = {
   analyticsId: "G-FH4XG3M4GV",
   version: JSON.parse(readFileSync("package.json", "utf8")).version,
   // Matches the "All devices" count in the extension's device library.
-  deviceCount: 111,
+  deviceCount: 119,
 };
 
 /** Path inside the site, e.g. url("privacy/") → "/multi-device-viewer/privacy/". */

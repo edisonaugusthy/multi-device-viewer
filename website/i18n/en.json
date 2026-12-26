@@ -3,7 +3,7 @@
     "title": "Mobile View: Mobile Simulator & Responsive Tester for Chrome",
     "description": "Test a website on up to four phone, tablet, and desktop viewports side by side. Free Chrome extension with synced scrolling, screenshots, and localhost support.",
     "ogTitle": "Mobile View: test your website on multiple devices at once",
-    "ogImageAlt": "Mobile View showing one page on iPhone, a foldable, a MacBook and an Apple Watch side by side"
+    "ogImageAlt": "Mobile View showing one page on an iPhone, an iPad and a MacBook side by side"
   },
   "nav": {
     "home": "Mobile View home",
@@ -12,71 +12,55 @@
     "reviews": "Reviews",
     "faq": "FAQ",
     "guides": "Guides",
-    "privacy": "Privacy",
-    "github": "Mobile View on GitHub",
-    "leaveReview": "Leave a review",
     "addToChrome": "Add to Chrome",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "menu": "Menu"
   },
   "hero": {
-    "rating": "{rating} on the Chrome Web Store",
     "title": "Test your website on multiple devices at once.",
-    "lede": "Preview mobile, tablet, and desktop layouts side by side in Chrome. Compare up to four synced viewports, even on localhost, with a free mobile simulator.",
+    "lede": "See phone, tablet and laptop layouts side by side in Chrome, even on localhost. Up to four live screens, in sync.",
     "install": "Add to Chrome, it's free",
-    "review": "Leave a review"
+    "scrollAll": "Scroll every screen"
   },
   "demo": {
-    "label": "Live demo",
-    "badge": "Live. Scroll or tap any screen.",
-    "frameTitle": "Live demo page on {device}"
-  },
-  "facts": {
-    "label": "At a glance",
-    "devicesValue": "{count}",
-    "devices": "real devices",
-    "atOnceValue": "4 at once",
-    "atOnce": "side by side",
-    "syncValue": "In sync",
-    "sync": "scroll, taps and pages",
-    "privateValue": "Private",
-    "private": "no account, no tracking"
+    "frameTitle": "Sample website on {device}"
   },
   "tour": {
-    "workspaceTitle": "Four devices. One workspace.",
-    "workspaceText": "Pick any four of {count} real devices and see your page on all of them at once.",
-    "workspaceAlt": "Mobile View workspace showing a page on iPhone 18 Pro, iPhone Duo folded, MacBook Pro 14 and Apple Watch side by side",
-    "syncTitle": "Scroll once. Every screen follows.",
-    "syncText": "Scrolling, clicks and navigation stay in sync across devices.",
-    "syncAlt": "Four devices scrolled to the same point of a page with scroll and navigation sync turned on",
+    "workspaceText": "All {count} screens Mobile View can show you, drawn to the same scale. Pick any four, or open a whole group at once.",
     "allTitle": "Every device. One click.",
-    "allText": "Open a whole category at once, each device large enough to read its page.",
-    "allAlt": "All devices view showing a row of current iPhones, each loading the same page",
     "designTitle": "Match the design.",
-    "designText": "Drop your mockup next to the live page on any device. Side by side or overlaid, every gap between design and build is easy to spot.",
-    "designCaught": "Caught in this comparison",
-    "designItem1": "Headline copy differs",
-    "designItem1Detail": "Live: \"Make room for your best work.\" Design: \"Room for your best work.\"",
-    "designItem2": "Button style differs",
-    "designItem2Detail": "Live: dark, square corners. Design: teal pill.",
-    "designAlt": "Compare with design: the live page on iPhone 18 Pro beside the design image, with a different headline and button style",
-    "fixTitle": "Mark the bug. Copy the fix.",
-    "fixText": "Draw on a screenshot, then copy a ready prompt for your AI coding tool. Nothing leaves your machine.",
-    "fixAlt": "Annotation editor with an arrow and box marking a heading on the iPhone, next to the fix prompt panel listing the affected devices",
-    "alsoInside": "Also inside",
-    "chipRecord": "Record and replay flows",
-    "chipFocus": "Focus mode",
-    "chipRotate": "Rotate and zoom",
-    "chipCustom": "Custom sizes",
-    "chipSets": "Saved device sets"
+    "designText": "Drop your mockup onto the live page, on any device. Every gap between design and build is easy to spot.",
+    "fixTitle": "Find the bug. Copy the fix.",
+    "fixText": "Then copy a ready prompt for your AI coding tool. Nothing leaves your machine.",
+    "groupAndroid": "Android phones",
+    "groupTablets": "Tablets",
+    "groupLaptops": "Laptops",
+    "groupDesktops": "Desktops and TV",
+    "groupCustom": "Custom",
+    "groupWatches": "Watches",
+    "stepDevices": "Step through all devices",
+    "fixCheck": "Layout check marks whatever makes your page scroll sideways, on the device where it happens.",
+    "bugTitle": "The timetable is wider than the phone",
+    "bugText": "The page scrolls sideways by 14 px.",
+    "fits": "Fits",
+    "copyPrompt": "Copy fix prompt",
+    "copied": "Copied",
+    "yourPage": "Your page",
+    "design": "The design",
+    "diff1": "The headline is smaller",
+    "diff1Text": "Your page sets it a size below the design.",
+    "diff2": "The button is different",
+    "diff2Text": "Your page has dark, square corners. The design has an orange pill.",
+    "diff3": "The timetable runs off the edge",
+    "diff3Text": "In the design, all four columns fit.",
+    "saveTitle": "Save the file. See every screen.",
+    "saveText": "Mobile View works on localhost. Turn on Auto reload and every device refreshes when your files change. Or keep one device floating on top of your editor."
   },
   "reviews": {
     "title": "Rated by people who ship.",
-    "outOf": "out of 5",
     "stars": "{rating} out of 5 stars",
     "summary": "{count} ratings · {users} users on the Chrome Web Store",
-    "leave": "Leave a review",
     "readAll": "Read all",
-    "source": "Chrome Web Store",
     "empty": "Be one of the first to review Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "No account",
     "item2": "No tracking",
     "item3": "Your pages stay in your browser",
-    "item4": "Open source",
     "link": "Privacy policy"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Product",
     "guides": "Guides",
     "project": "Project",
-    "tour": "Tour",
     "reviews": "Reviews",
     "changelog": "Changelog",
     "store": "Chrome Web Store",

@@ -3,7 +3,7 @@
     "title": "Mobile View: tester stron responsywnych i emulator dla Chrome",
     "description": "Darmowe rozszerzenie Chrome: testuj strony responsywne w prawdziwych ramkach iPhone, Android, iPad i Mac, z synchronizacją przewijania. Działa z localhost.",
     "ogTitle": "Mobile View: Twoja strona na wszystkich ekranach naraz",
-    "ogImageAlt": "Mobile View pokazuje jedną stronę obok siebie na iPhonie, składanym telefonie, MacBooku i Apple Watch"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Strona główna Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "Opinie",
     "faq": "FAQ",
     "guides": "Poradniki",
-    "privacy": "Prywatność",
-    "github": "Mobile View na GitHubie",
-    "leaveReview": "Wystaw opinię",
     "addToChrome": "Dodaj do Chrome",
-    "skip": "Przejdź do treści"
+    "skip": "Przejdź do treści",
+    "menu": "Menu"
   },
   "hero": {
-    "rating": "{rating} w Chrome Web Store",
     "title": "Twoja strona na wszystkich ekranach naraz.",
     "lede": "Darmowe rozszerzenie Chrome, które pokazuje dowolną stronę, nawet z localhost, na prawdziwych telefonach, składakach, tabletach, laptopach i zegarkach. Obok siebie, w pełnej synchronizacji.",
     "install": "Dodaj do Chrome, za darmo",
-    "review": "Wystaw opinię"
+    "scrollAll": "Przewiń wszystkie ekrany"
   },
   "demo": {
-    "label": "Demo na żywo",
-    "badge": "Na żywo. Przewiń lub dotknij dowolnego ekranu.",
     "frameTitle": "Strona demo na żywo na urządzeniu {device}"
   },
-  "facts": {
-    "label": "W skrócie",
-    "devicesValue": "{count}",
-    "devices": "prawdziwych urządzeń",
-    "atOnceValue": "4 naraz",
-    "atOnce": "obok siebie",
-    "syncValue": "Synchronizacja",
-    "sync": "przewijania, dotknięć i stron",
-    "privateValue": "Prywatnie",
-    "private": "bez konta, bez śledzenia"
-  },
   "tour": {
-    "workspaceTitle": "Cztery urządzenia. Jeden obszar roboczy.",
     "workspaceText": "Wybierz dowolne cztery z {count} prawdziwych urządzeń i zobacz swoją stronę na wszystkich naraz.",
-    "workspaceAlt": "Obszar roboczy Mobile View pokazujący stronę obok siebie na iPhonie 18 Pro, złożonym iPhonie Duo, MacBooku Pro 14 i Apple Watch",
-    "syncTitle": "Przewiń raz. Każdy ekran podąży.",
-    "syncText": "Przewijanie, kliknięcia i nawigacja są zsynchronizowane na wszystkich urządzeniach.",
-    "syncAlt": "Cztery urządzenia przewinięte do tego samego miejsca strony przy włączonej synchronizacji przewijania i nawigacji",
     "allTitle": "Każde urządzenie. Jedno kliknięcie.",
-    "allText": "Otwórz całą kategorię naraz, każde urządzenie na tyle duże, by przeczytać jego stronę.",
-    "allAlt": "Widok wszystkich urządzeń z rzędem obecnych iPhone’ów, z których każdy wczytuje tę samą stronę",
     "designTitle": "Zgodnie z projektem.",
     "designText": "Umieść makietę obok działającej strony na dowolnym urządzeniu. Obok siebie lub nałożone: każda różnica między projektem a wdrożeniem od razu rzuca się w oczy.",
-    "designCaught": "Wykryte w tym porównaniu",
-    "designItem1": "Inny tekst nagłówka",
-    "designItem1Detail": "Na żywo: „Make room for your best work.” Projekt: „Room for your best work.”",
-    "designItem2": "Inny styl przycisku",
-    "designItem2Detail": "Na żywo: ciemny, ostre rogi. Projekt: morska pigułka.",
-    "designAlt": "Porównanie z projektem: działająca strona na iPhonie 18 Pro obok obrazu projektu, z innym nagłówkiem i stylem przycisku",
     "fixTitle": "Zaznacz błąd. Skopiuj poprawkę.",
     "fixText": "Rysuj na zrzucie ekranu, a potem skopiuj gotowy prompt dla swojego narzędzia AI do kodowania. Nic nie opuszcza Twojego komputera.",
-    "fixAlt": "Edytor adnotacji ze strzałką i ramką zaznaczającą nagłówek na iPhonie, obok panelu promptu z poprawką i listą urządzeń, których dotyczy",
-    "alsoInside": "A do tego",
-    "chipRecord": "Nagrywanie i odtwarzanie ścieżek",
-    "chipFocus": "Tryb skupienia",
-    "chipRotate": "Obrót i powiększenie",
-    "chipCustom": "Własne rozmiary",
-    "chipSets": "Zapisane zestawy urządzeń"
+    "groupAndroid": "Telefony Android",
+    "groupTablets": "Tablety",
+    "groupLaptops": "Laptopy",
+    "groupDesktops": "Komputery stacjonarne i TV",
+    "groupCustom": "Niestandardowe",
+    "groupWatches": "Zegarki",
+    "stepDevices": "Przejrzyj wszystkie urządzenia",
+    "fixCheck": "Sprawdzanie układu zaznacza wszystko, przez co strona przewija się w bok.",
+    "bugTitle": "Rozkład jest szerszy niż telefon",
+    "bugText": "Strona przewija się w bok o 14 px.",
+    "fits": "Mieści się",
+    "copyPrompt": "Kopiuj prompt",
+    "copied": "Skopiowano",
+    "yourPage": "Twoja strona",
+    "design": "Projekt",
+    "diff1": "Nagłówek jest mniejszy",
+    "diff1Text": "Na Twojej stronie jest o jeden rozmiar mniejszy niż w projekcie.",
+    "diff2": "Przycisk jest inny",
+    "diff2Text": "Na Twojej stronie jest ciemny i kanciasty. W projekcie jest pomarańczowy i zaokrąglony.",
+    "diff3": "Rozkład wychodzi poza krawędź",
+    "diff3Text": "W projekcie mieszczą się wszystkie cztery kolumny.",
+    "saveTitle": "Zapisz plik. Zobacz każdy ekran.",
+    "saveText": "Mobile View działa z localhost. Włącz automatyczne odświeżanie, a każde urządzenie odświeży się po zmianie plików. Albo trzymaj jedno urządzenie nad swoim edytorem."
   },
   "reviews": {
     "title": "Oceniany przez tych, którzy wdrażają.",
-    "outOf": "na 5",
     "stars": "{rating} na 5 gwiazdek",
     "summary": "Oceny: {count} · użytkownicy: {users} w Chrome Web Store",
-    "leave": "Wystaw opinię",
     "readAll": "Zobacz wszystkie",
-    "source": "Chrome Web Store",
     "empty": "Bądź jedną z pierwszych osób, które ocenią Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Bez konta",
     "item2": "Bez śledzenia",
     "item3": "Twoje strony zostają w przeglądarce",
-    "item4": "Otwarte źródło",
     "link": "Polityka prywatności"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produkt",
     "guides": "Poradniki",
     "project": "Projekt",
-    "tour": "Przegląd",
     "reviews": "Opinie",
     "changelog": "Lista zmian",
     "store": "Chrome Web Store",

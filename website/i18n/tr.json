@@ -3,7 +3,7 @@
     "title": "Mobile View: Chrome için Duyarlı Site Testi ve Cihaz Emülatörü",
     "description": "Duyarlı siteleri gerçek iPhone, Android, iPad, Mac ve Apple Watch çerçevelerinde yan yana test edin. Ücretsiz Chrome eklentisi, eş kaydırma, localhost desteği.",
     "ogTitle": "Mobile View: sitenizi tüm ekranlarda aynı anda görün",
-    "ogImageAlt": "Mobile View, aynı sayfayı iPhone, katlanabilir telefon, MacBook ve Apple Watch üzerinde yan yana gösteriyor"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View ana sayfa",
@@ -12,71 +12,55 @@
     "reviews": "Yorumlar",
     "faq": "SSS",
     "guides": "Rehberler",
-    "privacy": "Gizlilik",
-    "github": "GitHub'da Mobile View",
-    "leaveReview": "Yorum yazın",
     "addToChrome": "Chrome'a ekle",
-    "skip": "İçeriğe geç"
+    "skip": "İçeriğe geç",
+    "menu": "Menü"
   },
   "hero": {
-    "rating": "Chrome Web Store'da {rating}",
     "title": "Sitenizi tüm ekranlarda aynı anda görün.",
     "lede": "Her sayfayı, localhost dahil, gerçek telefon, katlanabilir, tablet, dizüstü ve saat ekranlarında gösteren ücretsiz bir Chrome eklentisi. Yan yana ve eş zamanlı.",
     "install": "Chrome'a ekleyin, ücretsiz",
-    "review": "Yorum yazın"
+    "scrollAll": "Tüm ekranları kaydır"
   },
   "demo": {
-    "label": "Canlı demo",
-    "badge": "Canlı. Herhangi bir ekranı kaydırın veya dokunun.",
     "frameTitle": "{device} üzerinde canlı demo sayfası"
   },
-  "facts": {
-    "label": "Bir bakışta",
-    "devicesValue": "{count}",
-    "devices": "gerçek cihaz",
-    "atOnceValue": "Aynı anda 4",
-    "atOnce": "yan yana",
-    "syncValue": "Eş zamanlı",
-    "sync": "kaydırma, dokunma ve sayfalar",
-    "privateValue": "Gizli",
-    "private": "hesap yok, izleme yok"
-  },
   "tour": {
-    "workspaceTitle": "Dört cihaz. Tek çalışma alanı.",
     "workspaceText": "{count} gerçek cihaz arasından istediğiniz dördünü seçin, sayfanızı hepsinde aynı anda görün.",
-    "workspaceAlt": "Bir sayfayı iPhone 18 Pro, katlanmış iPhone Duo, MacBook Pro 14 ve Apple Watch üzerinde yan yana gösteren Mobile View çalışma alanı",
-    "syncTitle": "Bir kez kaydırın. Tüm ekranlar takip etsin.",
-    "syncText": "Kaydırma, tıklama ve gezinme tüm cihazlarda eş zamanlı kalır.",
-    "syncAlt": "Kaydırma ve gezinme eşitlemesi açıkken sayfanın aynı noktasına kaydırılmış dört cihaz",
     "allTitle": "Tüm cihazlar. Tek tık.",
-    "allText": "Bütün bir kategoriyi tek seferde açın; her cihaz sayfasını okuyabileceğiniz kadar büyük.",
-    "allAlt": "Tüm cihazlar görünümünde güncel iPhone’lardan oluşan bir sıra, her biri aynı sayfayı yüklüyor",
     "designTitle": "Tasarımla eşleştirin.",
     "designText": "Tasarım görselinizi herhangi bir cihazda canlı sayfanın yanına koyun. Yan yana ya da üst üste, tasarım ile uygulama arasındaki her fark kolayca göze çarpar.",
-    "designCaught": "Bu karşılaştırmada yakalananlar",
-    "designItem1": "Başlık metni farklı",
-    "designItem1Detail": "Canlı: “Make room for your best work.” Tasarım: “Room for your best work.”",
-    "designItem2": "Düğme stili farklı",
-    "designItem2Detail": "Canlı: koyu, köşeli. Tasarım: turkuaz, hap biçimli.",
-    "designAlt": "Tasarımla karşılaştırma: iPhone 18 Pro'daki canlı sayfa, farklı başlık ve düğme stiline sahip tasarım görselinin yanında",
     "fixTitle": "Hatayı işaretleyin. Çözümü kopyalayın.",
     "fixText": "Ekran görüntüsünün üzerine çizin, ardından AI kodlama aracınız için hazır bir istemi kopyalayın. Hiçbir şey bilgisayarınızdan çıkmaz.",
-    "fixAlt": "iPhone'daki bir başlığı ok ve kutuyla işaretleyen not düzenleyicisi; yanında etkilenen cihazları listeleyen düzeltme istemi paneli",
-    "alsoInside": "Ayrıca",
-    "chipRecord": "Akış kaydı ve tekrar oynatma",
-    "chipFocus": "Odak modu",
-    "chipRotate": "Döndürme ve yakınlaştırma",
-    "chipCustom": "Özel boyutlar",
-    "chipSets": "Kayıtlı cihaz setleri"
+    "groupAndroid": "Android telefonlar",
+    "groupTablets": "Tabletler",
+    "groupLaptops": "Dizüstüler",
+    "groupDesktops": "Masaüstüler ve TV",
+    "groupCustom": "Özel",
+    "groupWatches": "Saatler",
+    "stepDevices": "Tüm cihazları sırayla gez",
+    "fixCheck": "Yerleşim denetimi, sayfanızı yana kaydıran her şeyi işaretler.",
+    "bugTitle": "Sefer tablosu telefondan geniş",
+    "bugText": "Sayfa yana 14 px kayıyor.",
+    "fits": "Sığıyor",
+    "copyPrompt": "İstemi kopyala",
+    "copied": "Kopyalandı",
+    "yourPage": "Sayfanız",
+    "design": "Tasarım",
+    "diff1": "Başlık daha küçük",
+    "diff1Text": "Sayfanızda tasarımdakinden bir boy küçük.",
+    "diff2": "Düğme farklı",
+    "diff2Text": "Sayfanızda koyu ve köşeli. Tasarımda turuncu ve yuvarlak.",
+    "diff3": "Sefer tablosu kenardan taşıyor",
+    "diff3Text": "Tasarımda dört sütun da sığıyor.",
+    "saveTitle": "Dosyayı kaydedin. Her ekranı görün.",
+    "saveText": "Mobile View localhost'ta çalışır. Otomatik yeniden yüklemeyi açın, dosyalarınız değişince her cihaz yenilensin. Ya da bir cihazı düzenleyicinizin üzerinde tutun."
   },
   "reviews": {
     "title": "Ürün çıkaranların tercihi.",
-    "outOf": "5 üzerinden",
     "stars": "5 üzerinden {rating} yıldız",
     "summary": "{count} puan · Chrome Web Store'da {users} kullanıcı",
-    "leave": "Yorum yazın",
     "readAll": "Tümünü okuyun",
-    "source": "Chrome Web Store",
     "empty": "Mobile View'u ilk değerlendirenlerden biri olun."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Hesap yok",
     "item2": "İzleme yok",
     "item3": "Sayfalarınız tarayıcınızda kalır",
-    "item4": "Açık kaynak",
     "link": "Gizlilik politikası"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Ürün",
     "guides": "Rehberler",
     "project": "Proje",
-    "tour": "Tur",
     "reviews": "Yorumlar",
     "changelog": "Değişiklik günlüğü",
     "store": "Chrome Web Store",

@@ -3,7 +3,7 @@
     "title": "Mobile View: בדיקת אתרים רספונסיביים ואמולטור מכשירים ל-Chrome",
     "description": "תוסף חינמי ל-Chrome לבדיקת אתרים במסגרות אמיתיות של iPhone, Android, מתקפלים, iPad, Mac ו-Apple Watch זה לצד זה, עם גלילה מסונכרנת. עובד גם ב-localhost.",
     "ogTitle": "Mobile View: האתר שלכם בכל המסכים בבת אחת",
-    "ogImageAlt": "Mobile View מציג דף אחד זה לצד זה ב-iPhone, במכשיר מתקפל, ב-MacBook וב-Apple Watch"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "דף הבית של Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "ביקורות",
     "faq": "שאלות נפוצות",
     "guides": "מדריכים",
-    "privacy": "פרטיות",
-    "github": "Mobile View ב-GitHub",
-    "leaveReview": "כתבו ביקורת",
     "addToChrome": "הוספה ל-Chrome",
-    "skip": "דילוג לתוכן"
+    "skip": "דילוג לתוכן",
+    "menu": "תפריט"
   },
   "hero": {
-    "rating": "{rating} ב-Chrome Web Store",
     "title": "האתר שלכם בכל המסכים בבת אחת.",
     "lede": "תוסף חינמי ל-Chrome שמציג כל דף, גם localhost, בטלפונים, במכשירים מתקפלים, בטאבלטים, במחשבים ניידים ובשעונים אמיתיים. זה לצד זה, בסנכרון.",
     "install": "הוספה ל-Chrome, בחינם",
-    "review": "כתבו ביקורת"
+    "scrollAll": "גלילת כל המסכים"
   },
   "demo": {
-    "label": "הדגמה חיה",
-    "badge": "חי. גללו או הקישו על כל מסך.",
     "frameTitle": "דף הדגמה חי ב-{device}"
   },
-  "facts": {
-    "label": "במבט מהיר",
-    "devicesValue": "{count}",
-    "devices": "מכשירים אמיתיים",
-    "atOnceValue": "4 בבת אחת",
-    "atOnce": "זה לצד זה",
-    "syncValue": "בסנכרון",
-    "sync": "גלילה, הקשות ודפים",
-    "privateValue": "פרטי",
-    "private": "בלי חשבון, בלי מעקב"
-  },
   "tour": {
-    "workspaceTitle": "ארבעה מכשירים. סביבת עבודה אחת.",
     "workspaceText": "בחרו כל ארבעה מתוך {count} מכשירים אמיתיים וראו את הדף שלכם בכולם בבת אחת.",
-    "workspaceAlt": "סביבת העבודה של Mobile View מציגה דף זה לצד זה ב-iPhone 18 Pro, ב-iPhone Duo מקופל, ב-MacBook Pro 14 וב-Apple Watch",
-    "syncTitle": "גוללים פעם אחת. כל המסכים עוקבים.",
-    "syncText": "גלילה, לחיצות וניווט נשארים מסונכרנים בין המכשירים.",
-    "syncAlt": "ארבעה מכשירים שנגללו לאותה נקודה בדף, כשסנכרון הגלילה והניווט מופעל",
     "allTitle": "כל המכשירים. לחיצה אחת.",
-    "allText": "פתחו קטגוריה שלמה בבת אחת, כשכל מכשיר גדול מספיק כדי לקרוא את הדף שלו.",
-    "allAlt": "תצוגת כל המכשירים עם שורה של מכשירי iPhone עדכניים, שכל אחד מהם טוען את אותו הדף",
     "designTitle": "בדיוק כמו בעיצוב.",
     "designText": "הניחו את המוקאפ שלכם ליד הדף החי בכל מכשיר. זה לצד זה או בשכבה מעליו, כל פער בין העיצוב למימוש קופץ לעין.",
-    "designCaught": "נתפס בהשוואה הזו",
-    "designItem1": "טקסט הכותרת שונה",
-    "designItem1Detail": "חי: “Make room for your best work.” עיצוב: “Room for your best work.”",
-    "designItem2": "סגנון הכפתור שונה",
-    "designItem2Detail": "חי: כהה, פינות חדות. עיצוב: כפתור גלולה בטורקיז.",
-    "designAlt": "השוואה לעיצוב: הדף החי ב-iPhone 18 Pro לצד תמונת העיצוב, עם כותרת וסגנון כפתור שונים",
     "fixTitle": "סמנו את הבאג. העתיקו את התיקון.",
     "fixText": "ציירו על צילום מסך, ואז העתיקו פרומפט מוכן לכלי התכנות מבוסס ה-AI שלכם. שום דבר לא יוצא מהמחשב שלכם.",
-    "fixAlt": "עורך הערות עם חץ ומסגרת שמסמנים כותרת ב-iPhone, לצד חלונית פרומפט התיקון עם רשימת המכשירים המושפעים",
-    "alsoInside": "ועוד בפנים",
-    "chipRecord": "הקלטה והפעלה חוזרת של תהליכים",
-    "chipFocus": "מצב מיקוד",
-    "chipRotate": "סיבוב וזום",
-    "chipCustom": "גדלים מותאמים",
-    "chipSets": "ערכות מכשירים שמורות"
+    "groupAndroid": "טלפוני Android",
+    "groupTablets": "טאבלטים",
+    "groupLaptops": "מחשבים ניידים",
+    "groupDesktops": "מחשבים שולחניים וטלוויזיה",
+    "groupCustom": "מותאם אישית",
+    "groupWatches": "שעונים",
+    "stepDevices": "מעבר בין כל המכשירים",
+    "fixCheck": "בדיקת הפריסה מסמנת כל מה שגורם לדף שלכם לגלול הצידה.",
+    "bugTitle": "לוח הזמנים רחב יותר מהטלפון",
+    "bugText": "הדף נגלל 14 px הצידה.",
+    "fits": "מתאים",
+    "copyPrompt": "העתקת הפרומפט",
+    "copied": "הועתק",
+    "yourPage": "הדף שלכם",
+    "design": "העיצוב",
+    "diff1": "הכותרת קטנה יותר",
+    "diff1Text": "בדף שלכם היא קטנה במידה אחת מהעיצוב.",
+    "diff2": "הכפתור שונה",
+    "diff2Text": "בדף שלכם הוא כהה עם פינות ישרות. בעיצוב הוא כתום ומעוגל.",
+    "diff3": "לוח הזמנים חורג מהקצה",
+    "diff3Text": "בעיצוב כל ארבע העמודות נכנסות.",
+    "saveTitle": "שמרו את הקובץ. ראו כל מסך.",
+    "saveText": "Mobile View עובד ב-localhost. הפעילו טעינה מחדש אוטומטית וכל מכשיר יתרענן כשהקבצים שלכם משתנים. או השאירו מכשיר אחד צף מעל העורך שלכם."
   },
   "reviews": {
     "title": "מדורג על ידי מי שמשיקים מוצרים.",
-    "outOf": "מתוך 5",
     "stars": "{rating} מתוך 5 כוכבים",
     "summary": "{count} דירוגים · {users} משתמשים ב-Chrome Web Store",
-    "leave": "כתבו ביקורת",
     "readAll": "לכל הביקורות",
-    "source": "Chrome Web Store",
     "empty": "היו מהראשונים לכתוב ביקורת על Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "בלי חשבון",
     "item2": "בלי מעקב",
     "item3": "הדפים שלכם נשארים בדפדפן שלכם",
-    "item4": "קוד פתוח",
     "link": "מדיניות פרטיות"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "מוצר",
     "guides": "מדריכים",
     "project": "פרויקט",
-    "tour": "סיור",
     "reviews": "ביקורות",
     "changelog": "יומן שינויים",
     "store": "Chrome Web Store",

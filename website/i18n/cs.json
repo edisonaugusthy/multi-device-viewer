@@ -3,7 +3,7 @@
     "title": "Mobile View: Responzivní tester a emulátor zařízení pro Chrome",
     "description": "Bezplatné rozšíření pro Chrome: testujte responzivní weby ve skutečných rámečcích zařízení vedle sebe se synchronním posouváním. Funguje i na localhost.",
     "ogTitle": "Mobile View: váš web na všech obrazovkách najednou",
-    "ogImageAlt": "Mobile View zobrazuje jednu stránku vedle sebe na zařízeních iPhone, skládacím telefonu, MacBook a Apple Watch"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View – úvod",
@@ -12,71 +12,55 @@
     "reviews": "Recenze",
     "faq": "Časté dotazy",
     "guides": "Návody",
-    "privacy": "Soukromí",
-    "github": "Mobile View na GitHubu",
-    "leaveReview": "Napsat recenzi",
     "addToChrome": "Přidat do Chrome",
-    "skip": "Přejít na obsah"
+    "skip": "Přejít na obsah",
+    "menu": "Nabídka"
   },
   "hero": {
-    "rating": "{rating} v Chrome Web Store",
     "title": "Váš web na všech obrazovkách najednou.",
     "lede": "Bezplatné rozšíření pro Chrome, které zobrazí jakoukoli stránku, i localhost, na skutečných telefonech, skládacích zařízeních, tabletech, noteboocích a hodinkách. Vedle sebe a synchronně.",
     "install": "Přidat do Chrome zdarma",
-    "review": "Napsat recenzi"
+    "scrollAll": "Posunout všechny obrazovky"
   },
   "demo": {
-    "label": "Živé demo",
-    "badge": "Živě. Posuňte nebo klepněte na kteroukoli obrazovku.",
     "frameTitle": "Živá ukázková stránka na {device}"
   },
-  "facts": {
-    "label": "Přehled",
-    "devicesValue": "{count}",
-    "devices": "skutečných zařízení",
-    "atOnceValue": "4 najednou",
-    "atOnce": "vedle sebe",
-    "syncValue": "Synchronně",
-    "sync": "posouvání, klepnutí i stránky",
-    "privateValue": "Soukromě",
-    "private": "bez účtu, bez sledování"
-  },
   "tour": {
-    "workspaceTitle": "Čtyři zařízení. Jeden pracovní prostor.",
     "workspaceText": "Vyberte libovolná čtyři z {count} skutečných zařízení a uvidíte svou stránku na všech najednou.",
-    "workspaceAlt": "Pracovní prostor Mobile View se stránkou vedle sebe na zařízeních iPhone 18 Pro, složený iPhone Duo, MacBook Pro 14 a Apple Watch",
-    "syncTitle": "Posuňte jednou. Všechny obrazovky následují.",
-    "syncText": "Posouvání, kliknutí i navigace zůstávají synchronizované na všech zařízeních.",
-    "syncAlt": "Čtyři zařízení posunutá na stejné místo stránky se zapnutou synchronizací posouvání a navigace",
     "allTitle": "Všechna zařízení. Jedno kliknutí.",
-    "allText": "Otevřete celou kategorii najednou, každé zařízení dost velké na to, abyste si přečetli jeho stránku.",
-    "allAlt": "Zobrazení všech zařízení s řadou současných iPhonů, z nichž každý načítá stejnou stránku",
     "designTitle": "Porovnejte s návrhem.",
     "designText": "Umístěte svůj návrh vedle živé stránky na libovolném zařízení. Vedle sebe nebo přes sebe, každý rozdíl mezi návrhem a realizací snadno odhalíte.",
-    "designCaught": "Zachyceno v tomto porovnání",
-    "designItem1": "Jiný text nadpisu",
-    "designItem1Detail": "Živě: „Make room for your best work.“ Návrh: „Room for your best work.“",
-    "designItem2": "Jiný styl tlačítka",
-    "designItem2Detail": "Živě: tmavé, ostré rohy. Návrh: tyrkysové, zaoblené.",
-    "designAlt": "Porovnání s návrhem: živá stránka na iPhone 18 Pro vedle obrázku návrhu, s jiným nadpisem a stylem tlačítka",
     "fixTitle": "Označte chybu. Zkopírujte opravu.",
     "fixText": "Kreslete do snímku obrazovky a zkopírujte hotový prompt pro svůj AI nástroj na programování. Nic neopustí váš počítač.",
-    "fixAlt": "Editor poznámek se šipkou a rámečkem kolem nadpisu na iPhone, vedle panelu s promptem pro opravu a seznamem dotčených zařízení",
-    "alsoInside": "A také",
-    "chipRecord": "Nahrávání a přehrávání postupů",
-    "chipFocus": "Režim soustředění",
-    "chipRotate": "Otáčení a zoom",
-    "chipCustom": "Vlastní rozměry",
-    "chipSets": "Uložené sady zařízení"
+    "groupAndroid": "Telefony Android",
+    "groupTablets": "Tablety",
+    "groupLaptops": "Notebooky",
+    "groupDesktops": "Stolní počítače a TV",
+    "groupCustom": "Vlastní",
+    "groupWatches": "Hodinky",
+    "stepDevices": "Projít všechna zařízení",
+    "fixCheck": "Kontrola rozvržení označí vše, kvůli čemu se stránka posouvá do strany.",
+    "bugTitle": "Jízdní řád je širší než telefon",
+    "bugText": "Stránka se posouvá do strany o 14 px.",
+    "fits": "Vejde se",
+    "copyPrompt": "Kopírovat prompt",
+    "copied": "Zkopírováno",
+    "yourPage": "Vaše stránka",
+    "design": "Návrh",
+    "diff1": "Nadpis je menší",
+    "diff1Text": "Na vaší stránce je o stupeň menší než v návrhu.",
+    "diff2": "Tlačítko je jiné",
+    "diff2Text": "Na vaší stránce je tmavé a hranaté. V návrhu je oranžové a zaoblené.",
+    "diff3": "Jízdní řád přesahuje okraj",
+    "diff3Text": "V návrhu se vejdou všechny čtyři sloupce.",
+    "saveTitle": "Uložte soubor. Uvidíte každou obrazovku.",
+    "saveText": "Mobile View funguje na localhost. Zapněte automatické načítání a každé zařízení se obnoví, když se soubory změní. Nebo nechte jedno zařízení plavat nad editorem."
   },
   "reviews": {
     "title": "Hodnotí ho lidé, kteří tvoří.",
-    "outOf": "z 5",
     "stars": "{rating} z 5 hvězdiček",
     "summary": "{count} hodnocení · {users} uživatelů v Chrome Web Store",
-    "leave": "Napsat recenzi",
     "readAll": "Číst vše",
-    "source": "Chrome Web Store",
     "empty": "Buďte mezi prvními, kdo ohodnotí Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Bez účtu",
     "item2": "Bez sledování",
     "item3": "Vaše stránky zůstávají ve vašem prohlížeči",
-    "item4": "Open source",
     "link": "Zásady ochrany soukromí"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produkt",
     "guides": "Návody",
     "project": "Projekt",
-    "tour": "Prohlídka",
     "reviews": "Recenze",
     "changelog": "Seznam změn",
     "store": "Chrome Web Store",

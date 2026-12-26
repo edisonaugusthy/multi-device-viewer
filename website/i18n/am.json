@@ -3,7 +3,7 @@
     "title": "Mobile View፦ ለChrome ምላሽ ሰጪ ድር ጣቢያ ሞካሪ እና የመሣሪያ አስመሳይ",
     "description": "ነፃ የChrome ቅጥያ፦ ምላሽ ሰጪ ድር ጣቢያዎችን በእውነተኛ የመሣሪያ ፍሬሞች ጎን ለጎን በተመሳሰለ ማሸብለል ይሞክሩ። በlocalhost ላይም ይሠራል።",
     "ogTitle": "Mobile View፦ ጣቢያዎን በሁሉም ማያ ገጾች በአንድ ጊዜ ይመልከቱ",
-    "ogImageAlt": "Mobile View አንድ ገጽን በiPhone፣ በሚታጠፍ ስልክ፣ በMacBook እና በApple Watch ላይ ጎን ለጎን ሲያሳይ"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View መነሻ",
@@ -12,71 +12,55 @@
     "reviews": "ግምገማዎች",
     "faq": "ተደጋጋሚ ጥያቄዎች",
     "guides": "መመሪያዎች",
-    "privacy": "ግላዊነት",
-    "github": "Mobile View በGitHub ላይ",
-    "leaveReview": "ግምገማ ይጻፉ",
     "addToChrome": "ወደ Chrome ያክሉ",
-    "skip": "ወደ ይዘቱ ይዝለሉ"
+    "skip": "ወደ ይዘቱ ይዝለሉ",
+    "menu": "ምናሌ"
   },
   "hero": {
-    "rating": "{rating} በChrome Web Store ላይ",
     "title": "ጣቢያዎን በሁሉም ማያ ገጾች በአንድ ጊዜ ይመልከቱ።",
     "lede": "ማንኛውንም ገጽ፣ localhostን ጨምሮ፣ በእውነተኛ ስልኮች፣ በሚታጠፉ መሣሪያዎች፣ በታብሌቶች፣ በላፕቶፖች እና በሰዓቶች ላይ የሚያሳይ ነፃ የChrome ቅጥያ። ጎን ለጎን፣ ተመሳስሎ።",
     "install": "ወደ Chrome ያክሉ፣ ነፃ ነው",
-    "review": "ግምገማ ይጻፉ"
+    "scrollAll": "ሁሉንም ማያ ገጾች ሸብልል"
   },
   "demo": {
-    "label": "የቀጥታ ማሳያ",
-    "badge": "ቀጥታ። ማንኛውንም ማያ ገጽ ያሸብልሉ ወይም መታ ያድርጉ።",
     "frameTitle": "የቀጥታ ማሳያ ገጽ በ{device} ላይ"
   },
-  "facts": {
-    "label": "በአጭሩ",
-    "devicesValue": "{count}",
-    "devices": "እውነተኛ መሣሪያዎች",
-    "atOnceValue": "4 በአንድ ጊዜ",
-    "atOnce": "ጎን ለጎን",
-    "syncValue": "ተመሳስሎ",
-    "sync": "ማሸብለል፣ መታ ማድረግ እና ገጾች",
-    "privateValue": "ግላዊ",
-    "private": "መለያ የለም፣ ክትትል የለም"
-  },
   "tour": {
-    "workspaceTitle": "አራት መሣሪያዎች። አንድ የሥራ ቦታ።",
     "workspaceText": "ከ{count} እውነተኛ መሣሪያዎች ማንኛቸውንም አራቱን ይምረጡ እና ገጽዎን በሁሉም ላይ በአንድ ጊዜ ይመልከቱ።",
-    "workspaceAlt": "የMobile View የሥራ ቦታ አንድ ገጽን በiPhone 18 Pro፣ በታጠፈ iPhone Duo፣ በMacBook Pro 14 እና በApple Watch ላይ ጎን ለጎን ሲያሳይ",
-    "syncTitle": "አንድ ጊዜ ያሸብልሉ። ሁሉም ማያ ገጾች ይከተላሉ።",
-    "syncText": "ማሸብለል፣ ጠቅታዎች እና አሰሳ በሁሉም መሣሪያዎች ላይ ተመሳስለው ይቆያሉ።",
-    "syncAlt": "የማሸብለል እና የአሰሳ ማመሳሰል በርቶ ወደ ገጹ ተመሳሳይ ቦታ የተሸበለሉ አራት መሣሪያዎች",
     "allTitle": "ሁሉም መሣሪያዎች። በአንድ ጠቅታ።",
-    "allText": "አንድን ምድብ በሙሉ በአንድ ጊዜ ይክፈቱ፤ እያንዳንዱ መሣሪያ ገጹን ለማንበብ በቂ ትልቅ ነው።",
-    "allAlt": "የሁሉም መሣሪያዎች እይታ፣ የአሁኑ iPhone መሣሪያዎች በአንድ ረድፍ ሆነው እያንዳንዳቸው ተመሳሳይ ገጽ እየጫኑ",
     "designTitle": "ከንድፉ ጋር ያዛምዱ።",
     "designText": "ንድፍዎን በማንኛውም መሣሪያ ላይ ካለው የቀጥታ ገጽ አጠገብ ያስቀምጡ። ጎን ለጎንም ሆነ ተደራርቦ፣ በንድፉ እና በተገነባው መካከል ያለው እያንዳንዱ ልዩነት በቀላሉ ይታያል።",
-    "designCaught": "በዚህ ንጽጽር የተገኘ",
-    "designItem1": "የርዕሱ ጽሑፍ ይለያል",
-    "designItem1Detail": "ቀጥታ፦ «Make room for your best work.» ንድፍ፦ «Room for your best work.»",
-    "designItem2": "የአዝራሩ ቅጥ ይለያል",
-    "designItem2Detail": "ቀጥታ፦ ጥቁር፣ ሹል ማዕዘኖች። ንድፍ፦ ሰማያዊ-አረንጓዴ፣ የተጠጋጋ።",
-    "designAlt": "ከንድፍ ጋር ማወዳደር፦ በiPhone 18 Pro ላይ ያለው የቀጥታ ገጽ ከንድፍ ምስሉ አጠገብ፣ የተለየ ርዕስ እና የአዝራር ቅጥ ያለው",
     "fixTitle": "ስህተቱን ምልክት ያድርጉ። ጥገናውን ይቅዱ።",
     "fixText": "በማያ ገጽ ፎቶ ላይ ይሳሉ፣ ከዚያ ለAI የኮድ መሣሪያዎ ዝግጁ የሆነ ጥያቄ ይቅዱ። ምንም ነገር ከኮምፒውተርዎ አይወጣም።",
-    "fixAlt": "በiPhone ላይ ያለን ርዕስ በቀስት እና በሳጥን ምልክት ያደረገ የማብራሪያ አርታዒ፣ የተጎዱ መሣሪያዎችን ከሚዘረዝረው የጥገና ጥያቄ ፓነል አጠገብ",
-    "alsoInside": "በተጨማሪም",
-    "chipRecord": "ሂደቶችን መቅዳት እና መድገም",
-    "chipFocus": "የትኩረት ሁነታ",
-    "chipRotate": "ማሽከርከር እና ማጉላት",
-    "chipCustom": "ብጁ መጠኖች",
-    "chipSets": "የተቀመጡ የመሣሪያ ስብስቦች"
+    "groupAndroid": "Android ስልኮች",
+    "groupTablets": "ታብሌቶች",
+    "groupLaptops": "ላፕቶፖች",
+    "groupDesktops": "ዴስክቶፖች እና ቲቪ",
+    "groupCustom": "ብጁ",
+    "groupWatches": "ሰዓቶች",
+    "stepDevices": "በሁሉም መሣሪያዎች ውስጥ ይሂዱ",
+    "fixCheck": "የአቀማመጥ ፍተሻ ገጽዎን ወደ ጎን እንዲሸበለል የሚያደርገውን ምልክት ያደርግበታል።",
+    "bugTitle": "የጊዜ ሰሌዳው ከስልኩ ይሰፋል",
+    "bugText": "ገጹ በ14 px ወደ ጎን ይሸበለላል።",
+    "fits": "ይገጥማል",
+    "copyPrompt": "የማስተካከያ መመሪያውን ቅዳ",
+    "copied": "ተቀድቷል",
+    "yourPage": "የእርስዎ ገጽ",
+    "design": "ንድፉ",
+    "diff1": "ርዕሱ ያነሰ ነው",
+    "diff1Text": "በገጽዎ ላይ ከንድፉ በአንድ ደረጃ ያነሰ ነው።",
+    "diff2": "አዝራሩ የተለየ ነው",
+    "diff2Text": "በገጽዎ ላይ ጥቁር እና ማዕዘናዊ ነው። በንድፉ ላይ ብርቱካናማ እና ክብ ነው።",
+    "diff3": "የጊዜ ሰሌዳው ከጠርዙ ያልፋል",
+    "diff3Text": "በንድፉ ላይ አራቱም ዓምዶች ይገጥማሉ።",
+    "saveTitle": "ፋይሉን ያስቀምጡ። ሁሉንም ማያ ገጾች ይመልከቱ።",
+    "saveText": "Mobile View በlocalhost ላይ ይሠራል። በራስ-ሰር እንደገና መጫንን ያብሩ፣ ፋይሎችዎ ሲቀየሩ ሁሉም መሣሪያዎች ይታደሳሉ። ወይም አንድ መሣሪያ ከአርታዒዎ በላይ ተንሳፋፊ ሆኖ ያቆዩ።"
   },
   "reviews": {
     "title": "ሥራቸውን በሚያስረክቡ ሰዎች የተገመገመ።",
-    "outOf": "ከ5",
     "stars": "ከ5 ኮከቦች {rating}",
     "summary": "{count} ደረጃዎች · {users} ተጠቃሚዎች በChrome Web Store ላይ",
-    "leave": "ግምገማ ይጻፉ",
     "readAll": "ሁሉንም ያንብቡ",
-    "source": "Chrome Web Store",
     "empty": "Mobile Viewን ከሚገመግሙ የመጀመሪያዎቹ አንዱ ይሁኑ።"
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "መለያ የለም",
     "item2": "ክትትል የለም",
     "item3": "ገጾችዎ በአሳሽዎ ውስጥ ይቆያሉ",
-    "item4": "ክፍት ምንጭ",
     "link": "የግላዊነት መመሪያ"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "ምርት",
     "guides": "መመሪያዎች",
     "project": "ፕሮጀክት",
-    "tour": "ጉብኝት",
     "reviews": "ግምገማዎች",
     "changelog": "የለውጥ ማስታወሻ",
     "store": "Chrome Web Store",

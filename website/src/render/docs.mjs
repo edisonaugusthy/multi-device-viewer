@@ -40,7 +40,7 @@ const words = (html) => html.replace(/<[^>]+>/g, " ").split(/\s+/).filter(Boolea
 
 export const installAside = () => `<aside class="inline-cta" aria-label="Try it in Mobile View">
   <div><strong>See your page on every screen at once</strong><span>Open it in up to four real device frames side by side, free in Chrome.</span></div>
-  <a class="btn" href="${site.storeUrl}">Add to Chrome</a>
+  <a class="btn btn-ink" href="${site.storeUrl}">Add to Chrome</a>
 </aside>`;
 
 export function guideBody({ meta, body, related }, guides) {
@@ -85,7 +85,7 @@ export function guidesIndexBody({ meta, body }, guides) {
   <div class="guide-cards">
     ${guides.map((g) => `<a class="card" href="${url(`guides/${g.meta.slug}/`)}"><span class="card-kicker">${esc(g.meta.eyebrow)}</span><strong>${esc(g.meta.cardTitle)}</strong><span>${esc(g.meta.cardText)}</span></a>`).join("\n    ")}
   </div>
-  <article class="prose" style="flex-basis:100%;max-width:760px">
+  <article class="prose guide-notes">
     ${body}
     ${installAside()}
   </article>
@@ -178,8 +178,8 @@ export const notFoundBody = () => `<div class="not-found">
   <span class="code">404</span>
   <h1>This page took a different route.</h1>
   <p>The page you were looking for has moved or never existed. Try the homepage or the guides.</p>
-  <div class="hero-actions">
-    <a class="btn btn-primary btn-lg" href="${url()}">Go to the homepage</a>
-    <a class="btn btn-ghost btn-lg" href="${url("guides/")}">Browse guides</a>
+  <div class="actions">
+    <a class="btn btn-ink" href="${url()}">Go to the homepage</a>
+    <a class="btn btn-glass" href="${url("guides/")}">Browse guides</a>
   </div>
 </div>`;

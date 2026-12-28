@@ -3,7 +3,7 @@
     "title": "Mobile View: Test responsive websites – enhedsemulator til Chrome",
     "description": "Gratis Chrome-udvidelse: Test responsive websites i ægte enhedsrammer side om side med synkroniseret rulning. Virker også på localhost.",
     "ogTitle": "Mobile View: se dit website på alle skærme på én gang",
-    "ogImageAlt": "Mobile View viser én side på iPhone, en foldbar telefon, en MacBook og et Apple Watch side om side"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View forside",
@@ -12,71 +12,55 @@
     "reviews": "Anmeldelser",
     "faq": "FAQ",
     "guides": "Guides",
-    "privacy": "Privatliv",
-    "github": "Mobile View på GitHub",
-    "leaveReview": "Skriv en anmeldelse",
     "addToChrome": "Føj til Chrome",
-    "skip": "Gå til indhold"
+    "skip": "Gå til indhold",
+    "menu": "Menu"
   },
   "hero": {
-    "rating": "{rating} i Chrome Web Store",
     "title": "Se dit website på alle skærme på én gang.",
     "lede": "En gratis Chrome-udvidelse, der viser enhver side, selv localhost, på ægte telefoner, foldbare, tablets, bærbare og ure. Side om side og synkroniseret.",
     "install": "Føj til Chrome – det er gratis",
-    "review": "Skriv en anmeldelse"
+    "scrollAll": "Rul alle skærme"
   },
   "demo": {
-    "label": "Live-demo",
-    "badge": "Live. Rul eller tryk på en skærm.",
     "frameTitle": "Live-demoside på {device}"
   },
-  "facts": {
-    "label": "Kort fortalt",
-    "devicesValue": "{count}",
-    "devices": "ægte enheder",
-    "atOnceValue": "4 på én gang",
-    "atOnce": "side om side",
-    "syncValue": "Synkroniseret",
-    "sync": "rulning, tryk og sider",
-    "privateValue": "Privat",
-    "private": "ingen konto, ingen sporing"
-  },
   "tour": {
-    "workspaceTitle": "Fire enheder. Ét arbejdsområde.",
     "workspaceText": "Vælg fire af {count} ægte enheder, og se din side på dem alle på én gang.",
-    "workspaceAlt": "Mobile View-arbejdsområde, der viser en side på iPhone 18 Pro, sammenfoldet iPhone Duo, MacBook Pro 14 og Apple Watch side om side",
-    "syncTitle": "Rul én gang. Alle skærme følger med.",
-    "syncText": "Rulning, klik og navigation holdes synkroniseret på tværs af enheder.",
-    "syncAlt": "Fire enheder rullet til samme sted på en side med synkronisering af rulning og navigation slået til",
     "allTitle": "Alle enheder. Ét klik.",
-    "allText": "Åbn en hel kategori på én gang, med hver enhed stor nok til at læse dens side.",
-    "allAlt": "Visningen Alle enheder med en række aktuelle iPhones, der hver indlæser den samme side",
     "designTitle": "Ram designet.",
     "designText": "Læg dit mockup ved siden af den live side på en hvilken som helst enhed. Side om side eller lagt ovenpå er enhver forskel mellem design og kode let at få øje på.",
-    "designCaught": "Fanget i denne sammenligning",
-    "designItem1": "Overskriften er forskellig",
-    "designItem1Detail": "Live: »Make room for your best work.« Design: »Room for your best work.«",
-    "designItem2": "Knapstilen er forskellig",
-    "designItem2Detail": "Live: mørk med skarpe hjørner. Design: blågrøn og afrundet.",
-    "designAlt": "Sammenlign med design: den live side på iPhone 18 Pro ved siden af designbilledet med en anden overskrift og knapstil",
     "fixTitle": "Markér fejlen. Kopiér rettelsen.",
     "fixText": "Tegn på et skærmbillede, og kopiér en færdig prompt til dit AI-kodeværktøj. Intet forlader din computer.",
-    "fixAlt": "Annoteringseditor med en pil og en boks, der markerer en overskrift på iPhonen, ved siden af promptpanelet med de berørte enheder",
-    "alsoInside": "Også med",
-    "chipRecord": "Optag og afspil forløb",
-    "chipFocus": "Fokustilstand",
-    "chipRotate": "Rotér og zoom",
-    "chipCustom": "Egne størrelser",
-    "chipSets": "Gemte enhedssæt"
+    "groupAndroid": "Android-telefoner",
+    "groupTablets": "Tablets",
+    "groupLaptops": "Bærbare",
+    "groupDesktops": "Stationære og tv",
+    "groupCustom": "Tilpasset",
+    "groupWatches": "Ure",
+    "stepDevices": "Gå gennem alle enheder",
+    "fixCheck": "Layouttjekket markerer alt det, der får din side til at rulle sidelæns.",
+    "bugTitle": "Køreplanen er bredere end telefonen",
+    "bugText": "Siden ruller 14 px sidelæns.",
+    "fits": "Passer",
+    "copyPrompt": "Kopiér prompt",
+    "copied": "Kopieret",
+    "yourPage": "Din side",
+    "design": "Designet",
+    "diff1": "Overskriften er mindre",
+    "diff1Text": "På din side er den en størrelse mindre end i designet.",
+    "diff2": "Knappen er anderledes",
+    "diff2Text": "På din side er den mørk med skarpe hjørner. I designet er den orange og rund.",
+    "diff3": "Køreplanen går ud over kanten",
+    "diff3Text": "I designet er der plads til alle fire kolonner.",
+    "saveTitle": "Gem filen. Se alle skærme.",
+    "saveText": "Mobile View virker på localhost. Slå automatisk genindlæsning til, så opdateres alle enheder, når dine filer ændres. Eller lad én enhed svæve oven på din editor."
   },
   "reviews": {
     "title": "Bedømt af folk, der leverer.",
-    "outOf": "ud af 5",
     "stars": "{rating} ud af 5 stjerner",
     "summary": "{count} bedømmelser · {users} brugere i Chrome Web Store",
-    "leave": "Skriv en anmeldelse",
     "readAll": "Læs alle",
-    "source": "Chrome Web Store",
     "empty": "Vær blandt de første til at anmelde Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Ingen konto",
     "item2": "Ingen sporing",
     "item3": "Dine sider bliver i din browser",
-    "item4": "Open source",
     "link": "Privatlivspolitik"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produkt",
     "guides": "Guides",
     "project": "Projekt",
-    "tour": "Rundvisning",
     "reviews": "Anmeldelser",
     "changelog": "Ændringslog",
     "store": "Chrome Web Store",

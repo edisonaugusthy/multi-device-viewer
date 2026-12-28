@@ -3,7 +3,7 @@
     "title": "Mobile View: responsive tester en apparaatemulator voor Chrome",
     "description": "Gratis Chrome-extensie: test responsive sites in echte iPhone-, Android-, iPad- en Mac-frames naast elkaar, met gesynchroniseerd scrollen. Werkt op localhost.",
     "ogTitle": "Mobile View: je site op elk scherm tegelijk",
-    "ogImageAlt": "Mobile View toont één pagina naast elkaar op een iPhone, een vouwbare telefoon, een MacBook en een Apple Watch"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View home",
@@ -12,71 +12,55 @@
     "reviews": "Reviews",
     "faq": "FAQ",
     "guides": "Handleidingen",
-    "privacy": "Privacy",
-    "github": "Mobile View op GitHub",
-    "leaveReview": "Schrijf een review",
     "addToChrome": "Toevoegen aan Chrome",
-    "skip": "Naar inhoud springen"
+    "skip": "Naar inhoud springen",
+    "menu": "Menu"
   },
   "hero": {
-    "rating": "{rating} in de Chrome Web Store",
     "title": "Zie je site op elk scherm tegelijk.",
     "lede": "Een gratis Chrome-extensie die elke pagina, ook localhost, toont op echte telefoons, vouwbare toestellen, tablets, laptops en horloges. Naast elkaar en synchroon.",
     "install": "Toevoegen aan Chrome, gratis",
-    "review": "Schrijf een review"
+    "scrollAll": "Scroll alle schermen"
   },
   "demo": {
-    "label": "Live demo",
-    "badge": "Live. Scroll of tik op een scherm.",
     "frameTitle": "Live demopagina op {device}"
   },
-  "facts": {
-    "label": "In één oogopslag",
-    "devicesValue": "{count}",
-    "devices": "echte apparaten",
-    "atOnceValue": "4 tegelijk",
-    "atOnce": "naast elkaar",
-    "syncValue": "Synchroon",
-    "sync": "scrollen, tikken en pagina's",
-    "privateValue": "Privé",
-    "private": "geen account, geen tracking"
-  },
   "tour": {
-    "workspaceTitle": "Vier apparaten. Eén werkruimte.",
     "workspaceText": "Kies er vier uit {count} echte apparaten en zie je pagina op alle vier tegelijk.",
-    "workspaceAlt": "Mobile View-werkruimte met een pagina naast elkaar op iPhone 18 Pro, een dichtgevouwen iPhone Duo, MacBook Pro 14 en Apple Watch",
-    "syncTitle": "Eén keer scrollen. Elk scherm volgt.",
-    "syncText": "Scrollen, klikken en navigatie blijven synchroon op alle apparaten.",
-    "syncAlt": "Vier apparaten gescrold naar hetzelfde punt van een pagina, met scroll- en navigatiesynchronisatie aan",
     "allTitle": "Elk apparaat. Eén klik.",
-    "allText": "Open een hele categorie tegelijk, elk apparaat groot genoeg om de pagina te lezen.",
-    "allAlt": "Weergave Alle apparaten met een rij huidige iPhones die elk dezelfde pagina laden",
     "designTitle": "Klopt het met het ontwerp?",
     "designText": "Zet je mockup naast de live pagina op elk apparaat. Naast elkaar of als overlay: elk verschil tussen ontwerp en build valt meteen op.",
-    "designCaught": "Gevonden in deze vergelijking",
-    "designItem1": "Kopregel wijkt af",
-    "designItem1Detail": "Live: “Make room for your best work.” Ontwerp: “Room for your best work.”",
-    "designItem2": "Knopstijl wijkt af",
-    "designItem2Detail": "Live: donker, vierkante hoeken. Ontwerp: blauwgroene pil.",
-    "designAlt": "Vergelijken met ontwerp: de live pagina op iPhone 18 Pro naast de ontwerpafbeelding, met een andere kopregel en knopstijl",
     "fixTitle": "Markeer de bug. Kopieer de fix.",
     "fixText": "Teken op een screenshot en kopieer een kant-en-klare prompt voor je AI-codeertool. Er verlaat niets je computer.",
-    "fixAlt": "Annotatie-editor met een pijl en kader rond een kop op de iPhone, naast het fixprompt-paneel met de betrokken apparaten",
-    "alsoInside": "Ook aan boord",
-    "chipRecord": "Flows opnemen en afspelen",
-    "chipFocus": "Focusmodus",
-    "chipRotate": "Draaien en zoomen",
-    "chipCustom": "Aangepaste formaten",
-    "chipSets": "Opgeslagen apparaatsets"
+    "groupAndroid": "Android-telefoons",
+    "groupTablets": "Tablets",
+    "groupLaptops": "Laptops",
+    "groupDesktops": "Desktops en tv",
+    "groupCustom": "Aangepast",
+    "groupWatches": "Horloges",
+    "stepDevices": "Door alle apparaten bladeren",
+    "fixCheck": "De lay-outcontrole markeert alles waardoor je pagina zijwaarts scrolt.",
+    "bugTitle": "De dienstregeling is breder dan de telefoon",
+    "bugText": "De pagina scrolt 14 px zijwaarts.",
+    "fits": "Past",
+    "copyPrompt": "Prompt kopiëren",
+    "copied": "Gekopieerd",
+    "yourPage": "Jouw pagina",
+    "design": "Het ontwerp",
+    "diff1": "De kop is kleiner",
+    "diff1Text": "Op jouw pagina is hij een maat kleiner dan in het ontwerp.",
+    "diff2": "De knop is anders",
+    "diff2Text": "Op jouw pagina is hij donker met rechte hoeken. In het ontwerp is hij oranje en rond.",
+    "diff3": "De dienstregeling loopt over de rand",
+    "diff3Text": "In het ontwerp passen alle vier de kolommen.",
+    "saveTitle": "Sla het bestand op. Bekijk elk scherm.",
+    "saveText": "Mobile View werkt op localhost. Zet automatisch herladen aan en elk apparaat ververst zodra je bestanden veranderen. Of laat één apparaat boven je editor zweven."
   },
   "reviews": {
     "title": "Beoordeeld door mensen die opleveren.",
-    "outOf": "van de 5",
     "stars": "{rating} van de 5 sterren",
     "summary": "{count} beoordelingen · {users} gebruikers in de Chrome Web Store",
-    "leave": "Schrijf een review",
     "readAll": "Alles lezen",
-    "source": "Chrome Web Store",
     "empty": "Wees een van de eersten die Mobile View beoordeelt."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Geen account",
     "item2": "Geen tracking",
     "item3": "Je pagina's blijven in je browser",
-    "item4": "Open source",
     "link": "Privacybeleid"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Product",
     "guides": "Handleidingen",
     "project": "Project",
-    "tour": "Rondleiding",
     "reviews": "Reviews",
     "changelog": "Wijzigingslog",
     "store": "Chrome Web Store",

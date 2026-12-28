@@ -3,7 +3,7 @@
     "title": "Mobile View: Chrome용 반응형 웹사이트 테스트 및 기기 에뮬레이터",
     "description": "무료 Chrome 확장 프로그램. 실제 iPhone, Android, 폴더블, iPad, Mac, Apple Watch 프레임에서 반응형 사이트를 나란히 테스트하고 스크롤을 동기화하세요. localhost도 지원.",
     "ogTitle": "Mobile View: 모든 화면에서 사이트를 한 번에",
-    "ogImageAlt": "iPhone, 폴더블, MacBook, Apple Watch에 같은 페이지를 나란히 보여주는 Mobile View"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Mobile View 홈",
@@ -12,71 +12,55 @@
     "reviews": "리뷰",
     "faq": "FAQ",
     "guides": "가이드",
-    "privacy": "개인정보",
-    "github": "GitHub의 Mobile View",
-    "leaveReview": "리뷰 남기기",
     "addToChrome": "Chrome에 추가",
-    "skip": "본문으로 건너뛰기"
+    "skip": "본문으로 건너뛰기",
+    "menu": "메뉴"
   },
   "hero": {
-    "rating": "Chrome Web Store 평점 {rating}",
     "title": "모든 화면에서 한 번에 확인하세요.",
     "lede": "어떤 페이지든, localhost까지, 실제 휴대폰, 폴더블, 태블릿, 노트북, 워치 화면으로 보여주는 무료 Chrome 확장 프로그램. 나란히, 동기화된 채로.",
     "install": "Chrome에 무료로 추가",
-    "review": "리뷰 남기기"
+    "scrollAll": "모든 화면 스크롤"
   },
   "demo": {
-    "label": "라이브 데모",
-    "badge": "라이브. 아무 화면이나 스크롤하거나 탭해 보세요.",
     "frameTitle": "{device}의 라이브 데모 페이지"
   },
-  "facts": {
-    "label": "한눈에 보기",
-    "devicesValue": "{count}",
-    "devices": "실제 기기",
-    "atOnceValue": "동시에 4대",
-    "atOnce": "나란히 보기",
-    "syncValue": "동기화",
-    "sync": "스크롤, 탭, 페이지 이동",
-    "privateValue": "프라이빗",
-    "private": "계정 없음, 추적 없음"
-  },
   "tour": {
-    "workspaceTitle": "기기 4대. 작업 공간 하나.",
     "workspaceText": "{count}개 실제 기기 중 원하는 4대를 골라 모든 기기에서 페이지를 한 번에 확인하세요.",
-    "workspaceAlt": "iPhone 18 Pro, 접힌 iPhone Duo, MacBook Pro 14, Apple Watch에 페이지를 나란히 표시한 Mobile View 작업 공간",
-    "syncTitle": "한 번 스크롤하면 모든 화면이 따라옵니다.",
-    "syncText": "스크롤, 클릭, 페이지 이동이 모든 기기에서 동기화됩니다.",
-    "syncAlt": "스크롤 및 탐색 동기화를 켜고 페이지의 같은 위치로 스크롤된 기기 4대",
     "allTitle": "모든 기기를 클릭 한 번으로.",
-    "allText": "카테고리 전체를 한 번에 열 수 있고, 기기마다 페이지를 읽을 수 있을 만큼 큽니다.",
-    "allAlt": "모든 기기 보기에서 최신 iPhone이 한 줄로 늘어서 각각 같은 페이지를 불러오는 모습",
     "designTitle": "디자인과 맞춰 보세요.",
     "designText": "어떤 기기에서든 라이브 페이지 옆에 목업을 놓아 보세요. 나란히 놓든 겹쳐 놓든, 디자인과 구현의 차이가 바로 보입니다.",
-    "designCaught": "이번 비교에서 찾은 차이",
-    "designItem1": "헤드라인 문구가 다름",
-    "designItem1Detail": "라이브: “Make room for your best work.” 디자인: “Room for your best work.”",
-    "designItem2": "버튼 스타일이 다름",
-    "designItem2Detail": "라이브: 어두운 색, 각진 모서리. 디자인: 청록색 알약형.",
-    "designAlt": "디자인과 비교: iPhone 18 Pro의 라이브 페이지와 디자인 이미지를 나란히 놓아 헤드라인과 버튼 스타일 차이를 표시",
     "fixTitle": "버그를 표시하고, 수정안을 복사하세요.",
     "fixText": "스크린샷에 표시한 뒤 AI 코딩 도구에 바로 쓸 프롬프트를 복사하세요. 어떤 데이터도 내 컴퓨터 밖으로 나가지 않습니다.",
-    "fixAlt": "iPhone의 제목을 화살표와 상자로 표시한 주석 편집기와, 영향받는 기기 목록이 담긴 수정 프롬프트 패널",
-    "alsoInside": "그 밖의 기능",
-    "chipRecord": "플로 녹화 및 재생",
-    "chipFocus": "포커스 모드",
-    "chipRotate": "회전 및 확대/축소",
-    "chipCustom": "사용자 지정 크기",
-    "chipSets": "저장된 기기 세트"
+    "groupAndroid": "Android 스마트폰",
+    "groupTablets": "태블릿",
+    "groupLaptops": "노트북",
+    "groupDesktops": "데스크톱 및 TV",
+    "groupCustom": "맞춤",
+    "groupWatches": "스마트워치",
+    "stepDevices": "모든 기기 차례로 보기",
+    "fixCheck": "레이아웃 검사는 페이지가 옆으로 스크롤되는 원인을 표시합니다.",
+    "bugTitle": "시간표가 휴대전화보다 넓음",
+    "bugText": "페이지가 옆으로 14 px 스크롤됩니다.",
+    "fits": "정상",
+    "copyPrompt": "수정 프롬프트 복사",
+    "copied": "복사됨",
+    "yourPage": "내 페이지",
+    "design": "디자인",
+    "diff1": "제목이 더 작음",
+    "diff1Text": "내 페이지에서는 디자인보다 한 단계 작습니다.",
+    "diff2": "버튼이 다름",
+    "diff2Text": "내 페이지에서는 어둡고 모서리가 각져 있습니다. 디자인에서는 주황색의 둥근 모양입니다.",
+    "diff3": "시간표가 가장자리를 벗어남",
+    "diff3Text": "디자인에서는 네 열이 모두 들어갑니다.",
+    "saveTitle": "파일을 저장하세요. 모든 화면을 확인하세요.",
+    "saveText": "Mobile View는 localhost에서 작동합니다. 자동 새로고침을 켜면 파일이 바뀔 때 모든 기기가 새로 고쳐집니다. 또는 기기 하나를 에디터 위에 띄워 두세요."
   },
   "reviews": {
     "title": "만드는 사람들이 인정한 도구.",
-    "outOf": "/ 5",
     "stars": "별점 5점 만점에 {rating}점",
     "summary": "평가 {count}개 · Chrome Web Store 사용자 {users}명",
-    "leave": "리뷰 남기기",
     "readAll": "모두 보기",
-    "source": "Chrome Web Store",
     "empty": "Mobile View의 첫 리뷰어가 되어 주세요."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "계정 불필요",
     "item2": "추적 없음",
     "item3": "페이지는 브라우저 안에만 머뭅니다",
-    "item4": "오픈 소스",
     "link": "개인정보처리방침"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "제품",
     "guides": "가이드",
     "project": "프로젝트",
-    "tour": "둘러보기",
     "reviews": "리뷰",
     "changelog": "변경 내역",
     "store": "Chrome Web Store",

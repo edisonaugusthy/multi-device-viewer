@@ -3,7 +3,7 @@
     "title": "Mobile View: Test site-uri responsive și emulator pentru Chrome",
     "description": "Extensie Chrome gratuită: testează site-uri responsive în rame reale de iPhone, Android, iPad, Mac și Apple Watch, cu derulare sincronizată. Merge pe localhost.",
     "ogTitle": "Mobile View: vezi site-ul pe toate ecranele deodată",
-    "ogImageAlt": "Mobile View afișând o pagină pe iPhone, un pliabil, un MacBook și un Apple Watch unul lângă altul"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Pagina principală Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "Recenzii",
     "faq": "Întrebări frecvente",
     "guides": "Ghiduri",
-    "privacy": "Confidențialitate",
-    "github": "Mobile View pe GitHub",
-    "leaveReview": "Lasă o recenzie",
     "addToChrome": "Adaugă în Chrome",
-    "skip": "Salt la conținut"
+    "skip": "Salt la conținut",
+    "menu": "Meniu"
   },
   "hero": {
-    "rating": "{rating} în Chrome Web Store",
     "title": "Vezi site-ul pe toate ecranele deodată.",
     "lede": "O extensie Chrome gratuită care afișează orice pagină, chiar și localhost, pe telefoane, pliabile, tablete, laptopuri și ceasuri reale. Una lângă alta, sincronizate.",
     "install": "Adaugă în Chrome, e gratuit",
-    "review": "Lasă o recenzie"
+    "scrollAll": "Derulează toate ecranele"
   },
   "demo": {
-    "label": "Demo live",
-    "badge": "Live. Derulează sau atinge orice ecran.",
     "frameTitle": "Pagină demo live pe {device}"
   },
-  "facts": {
-    "label": "Pe scurt",
-    "devicesValue": "{count}",
-    "devices": "dispozitive reale",
-    "atOnceValue": "4 deodată",
-    "atOnce": "unul lângă altul",
-    "syncValue": "Sincronizat",
-    "sync": "derulare, atingeri și pagini",
-    "privateValue": "Privat",
-    "private": "fără cont, fără urmărire"
-  },
   "tour": {
-    "workspaceTitle": "Patru dispozitive. Un singur spațiu de lucru.",
     "workspaceText": "Alege oricare patru din {count} dispozitive reale și vezi pagina pe toate deodată.",
-    "workspaceAlt": "Spațiul de lucru Mobile View afișând o pagină pe iPhone 18 Pro, iPhone Duo pliat, MacBook Pro 14 și Apple Watch unul lângă altul",
-    "syncTitle": "Derulezi o dată. Toate ecranele urmează.",
-    "syncText": "Derularea, clicurile și navigarea rămân sincronizate pe toate dispozitivele.",
-    "syncAlt": "Patru dispozitive derulate în același punct al unei pagini, cu sincronizarea derulării și a navigării activată",
     "allTitle": "Toate dispozitivele. Un singur clic.",
-    "allText": "Deschide o categorie întreagă dintr-odată, fiecare dispozitiv suficient de mare ca să-i citești pagina.",
-    "allAlt": "Vizualizarea tuturor dispozitivelor cu un rând de iPhone-uri actuale, fiecare încărcând aceeași pagină",
     "designTitle": "Fidel designului.",
     "designText": "Pune macheta lângă pagina live pe orice dispozitiv. Alăturate sau suprapuse, orice diferență dintre design și implementare sare în ochi.",
-    "designCaught": "Depistat în această comparație",
-    "designItem1": "Textul titlului diferă",
-    "designItem1Detail": "Live: „Make room for your best work.” Design: „Room for your best work.”",
-    "designItem2": "Stilul butonului diferă",
-    "designItem2Detail": "Live: închis la culoare, colțuri drepte. Design: pastilă turcoaz.",
-    "designAlt": "Comparare cu designul: pagina live pe iPhone 18 Pro lângă imaginea de design, cu titlu și stil de buton diferite",
     "fixTitle": "Marchează bugul. Copiază soluția.",
     "fixText": "Desenează pe o captură de ecran, apoi copiază un prompt gata făcut pentru instrumentul tău de programare cu AI. Nimic nu părăsește calculatorul tău.",
-    "fixAlt": "Editor de adnotări cu o săgeată și un chenar care marchează un titlu pe iPhone, lângă panoul cu promptul de remediere ce listează dispozitivele afectate",
-    "alsoInside": "Și în plus",
-    "chipRecord": "Înregistrează și redă fluxuri",
-    "chipFocus": "Mod focus",
-    "chipRotate": "Rotire și zoom",
-    "chipCustom": "Dimensiuni personalizate",
-    "chipSets": "Seturi de dispozitive salvate"
+    "groupAndroid": "Telefoane Android",
+    "groupTablets": "Tablete",
+    "groupLaptops": "Laptopuri",
+    "groupDesktops": "Desktopuri și TV",
+    "groupCustom": "Personalizate",
+    "groupWatches": "Ceasuri",
+    "stepDevices": "Parcurge toate dispozitivele",
+    "fixCheck": "Verificarea aspectului marchează tot ce face pagina să se deruleze în lateral.",
+    "bugTitle": "Orarul este mai lat decât telefonul",
+    "bugText": "Pagina se derulează în lateral cu 14 px.",
+    "fits": "Încape",
+    "copyPrompt": "Copiază promptul",
+    "copied": "Copiat",
+    "yourPage": "Pagina ta",
+    "design": "Designul",
+    "diff1": "Titlul este mai mic",
+    "diff1Text": "Pe pagina ta este cu o mărime mai mic decât în design.",
+    "diff2": "Butonul este diferit",
+    "diff2Text": "Pe pagina ta este închis la culoare, cu colțuri drepte. În design este portocaliu și rotunjit.",
+    "diff3": "Orarul iese din margine",
+    "diff3Text": "În design încap toate cele patru coloane.",
+    "saveTitle": "Salvează fișierul. Vezi fiecare ecran.",
+    "saveText": "Mobile View funcționează pe localhost. Activează reîncărcarea automată și fiecare dispozitiv se actualizează când se schimbă fișierele. Sau ține un dispozitiv plutind deasupra editorului."
   },
   "reviews": {
     "title": "Apreciat de cei care livrează.",
-    "outOf": "din 5",
     "stars": "{rating} din 5 stele",
     "summary": "{count} evaluări · {users} utilizatori în Chrome Web Store",
-    "leave": "Lasă o recenzie",
     "readAll": "Citește toate",
-    "source": "Chrome Web Store",
     "empty": "Fii printre primii care evaluează Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Fără cont",
     "item2": "Fără urmărire",
     "item3": "Paginile tale rămân în browser",
-    "item4": "Open source",
     "link": "Politica de confidențialitate"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produs",
     "guides": "Ghiduri",
     "project": "Proiect",
-    "tour": "Prezentare",
     "reviews": "Recenzii",
     "changelog": "Istoric modificări",
     "store": "Chrome Web Store",

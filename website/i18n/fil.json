@@ -3,7 +3,7 @@
     "title": "Mobile View: Responsive Tester at Device Emulator para sa Chrome",
     "description": "Libreng Chrome extension: i-test ang website sa totoong iPhone, Android, foldable, iPad, Mac at Apple Watch frame, may synced scrolling. Gumagana sa localhost.",
     "ogTitle": "Mobile View: makita ang site mo sa lahat ng screen nang sabay",
-    "ogImageAlt": "Mobile View na nagpapakita ng isang page sa iPhone, foldable, MacBook at Apple Watch nang magkakatabi"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Home ng Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "Mga review",
     "faq": "FAQ",
     "guides": "Mga gabay",
-    "privacy": "Privacy",
-    "github": "Mobile View sa GitHub",
-    "leaveReview": "Mag-iwan ng review",
     "addToChrome": "Idagdag sa Chrome",
-    "skip": "Lumaktaw sa nilalaman"
+    "skip": "Lumaktaw sa nilalaman",
+    "menu": "Menu"
   },
   "hero": {
-    "rating": "{rating} sa Chrome Web Store",
     "title": "Makita ang site mo sa lahat ng screen nang sabay.",
     "lede": "Libreng Chrome extension na nagpapakita ng kahit anong page, pati localhost, sa totoong phone, foldable, tablet, laptop at relo. Magkakatabi at naka-sync.",
     "install": "Idagdag sa Chrome, libre ito",
-    "review": "Mag-iwan ng review"
+    "scrollAll": "I-scroll ang lahat ng screen"
   },
   "demo": {
-    "label": "Live demo",
-    "badge": "Live. Mag-scroll o mag-tap sa kahit anong screen.",
     "frameTitle": "Live demo page sa {device}"
   },
-  "facts": {
-    "label": "Sa isang tingin",
-    "devicesValue": "{count}",
-    "devices": "totoong device",
-    "atOnceValue": "4 nang sabay",
-    "atOnce": "magkakatabi",
-    "syncValue": "Naka-sync",
-    "sync": "scroll, tap at page",
-    "privateValue": "Pribado",
-    "private": "walang account, walang tracking"
-  },
   "tour": {
-    "workspaceTitle": "Apat na device. Isang workspace.",
     "workspaceText": "Pumili ng kahit anong apat sa {count} totoong device at makita ang page mo sa lahat nang sabay.",
-    "workspaceAlt": "Workspace ng Mobile View na nagpapakita ng page sa iPhone 18 Pro, nakatuping iPhone Duo, MacBook Pro 14 at Apple Watch nang magkakatabi",
-    "syncTitle": "Isang scroll. Sumusunod ang bawat screen.",
-    "syncText": "Naka-sync sa lahat ng device ang pag-scroll, pag-click at pag-navigate.",
-    "syncAlt": "Apat na device na naka-scroll sa parehong bahagi ng page habang naka-on ang scroll at navigation sync",
     "allTitle": "Lahat ng device. Isang click.",
-    "allText": "Buksan ang buong kategorya nang sabay, bawat device ay sapat ang laki para mabasa ang page nito.",
-    "allAlt": "View ng lahat ng device na may hilera ng kasalukuyang iPhone, bawat isa ay naglo-load ng parehong page",
     "designTitle": "Itugma sa design.",
     "designText": "Ilagay ang mockup mo katabi ng live page sa kahit anong device. Magkatabi man o naka-overlay, madaling makita ang bawat pagkakaiba ng design at ng build.",
-    "designCaught": "Nahuli sa paghahambing na ito",
-    "designItem1": "Magkaiba ang headline",
-    "designItem1Detail": "Live na page: “Make room for your best work.” Disenyo: “Room for your best work.”",
-    "designItem2": "Magkaiba ang istilo ng button",
-    "designItem2Detail": "Live na page: madilim, kuwadradong kanto. Disenyo: teal na pill.",
-    "designAlt": "Paghahambing sa design: ang live page sa iPhone 18 Pro katabi ng design image, na may ibang headline at istilo ng button",
     "fixTitle": "Markahan ang bug. Kopyahin ang fix.",
     "fixText": "Mag-drawing sa screenshot, saka kopyahin ang handang prompt para sa AI coding tool mo. Walang lumalabas sa computer mo.",
-    "fixAlt": "Annotation editor na may arrow at kahon na nagmamarka ng heading sa iPhone, katabi ng panel ng fix prompt na naglilista ng mga apektadong device",
-    "alsoInside": "Kasama rin",
-    "chipRecord": "I-record at i-replay ang flow",
-    "chipFocus": "Focus mode",
-    "chipRotate": "I-rotate at i-zoom",
-    "chipCustom": "Custom na laki",
-    "chipSets": "Mga naka-save na device set"
+    "groupAndroid": "Mga Android phone",
+    "groupTablets": "Mga tablet",
+    "groupLaptops": "Mga laptop",
+    "groupDesktops": "Mga desktop at TV",
+    "groupCustom": "Custom",
+    "groupWatches": "Mga relo",
+    "stepDevices": "Isa-isahin ang lahat ng device",
+    "fixCheck": "Minamarkahan ng pagsusuri ng layout ang anumang nagpapa-scroll sa page mo nang patagilid.",
+    "bugTitle": "Mas malapad ang iskedyul kaysa sa phone",
+    "bugText": "Nag-i-scroll ang page nang 14 px patagilid.",
+    "fits": "Kasya",
+    "copyPrompt": "Kopyahin ang prompt",
+    "copied": "Kinopya",
+    "yourPage": "Ang page mo",
+    "design": "Ang design",
+    "diff1": "Mas maliit ang headline",
+    "diff1Text": "Sa page mo, isang laki itong mas maliit kaysa sa design.",
+    "diff2": "Iba ang button",
+    "diff2Text": "Sa page mo, madilim at kanto-kanto ito. Sa design, kulay kahel at bilugan.",
+    "diff3": "Lampas sa gilid ang iskedyul",
+    "diff3Text": "Sa design, kasya ang apat na column.",
+    "saveTitle": "I-save ang file. Tingnan ang bawat screen.",
+    "saveText": "Gumagana ang Mobile View sa localhost. I-on ang awtomatikong pag-reload at magre-refresh ang bawat device kapag nagbago ang mga file mo. O panatilihing nakalutang ang isang device sa ibabaw ng editor mo."
   },
   "reviews": {
     "title": "Ni-rate ng mga taong nagsi-ship.",
-    "outOf": "sa 5",
     "stars": "{rating} sa 5 bituin",
     "summary": "{count} rating · {users} user sa Chrome Web Store",
-    "leave": "Mag-iwan ng review",
     "readAll": "Basahin lahat",
-    "source": "Chrome Web Store",
     "empty": "Maging isa sa mga unang mag-review ng Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Walang account",
     "item2": "Walang tracking",
     "item3": "Nananatili sa browser mo ang mga page mo",
-    "item4": "Open source",
     "link": "Patakaran sa privacy"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Produkto",
     "guides": "Mga gabay",
     "project": "Proyekto",
-    "tour": "Tour",
     "reviews": "Mga review",
     "changelog": "Changelog",
     "store": "Chrome Web Store",

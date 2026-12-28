@@ -16,8 +16,7 @@ const website = {
   publisher: { "@id": abs("#author") },
 };
 
-const screenshots = ["workspace-1280", "sync-1280", "all-devices-1920", "design-compare-1280", "fix-prompt-1280"]
-  .map((name) => abs(`screenshots/${name}.webp`));
+const preview = { "@type": "ImageObject", url: abs("og.png"), width: 1200, height: 630 };
 
 function software({ t, locale, store }) {
   return {
@@ -36,7 +35,7 @@ function software({ t, locale, store }) {
     softwareVersion: store?.version ?? site.version,
     ...(store?.updated ? { dateModified: store.updated } : {}),
     image: abs("icons/icon-128.png"),
-    screenshot: screenshots,
+    screenshot: preview,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" },
     isAccessibleForFree: true,
     license: site.license,
@@ -71,7 +70,7 @@ export function homeSchema({ t, locale, store }) {
         inLanguage: locale.lang,
         isPartOf: { "@id": abs("#website") },
         about: { "@id": abs("#software") },
-        primaryImageOfPage: { "@type": "ImageObject", url: screenshots[0], width: 1280, height: 720 },
+        primaryImageOfPage: preview,
       },
       {
         "@type": "FAQPage",

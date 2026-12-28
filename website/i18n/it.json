@@ -3,7 +3,7 @@
     "title": "Mobile View: test responsive ed emulatore dispositivi per Chrome",
     "description": "Estensione Chrome gratuita: testa siti responsive su cornici reali di iPhone, Android, iPad, Mac e Apple Watch, con scorrimento sincrono. Anche su localhost.",
     "ogTitle": "Mobile View: il tuo sito su ogni schermo, tutto insieme",
-    "ogImageAlt": "Mobile View mostra la stessa pagina affiancata su iPhone, un pieghevole, un MacBook e un Apple Watch"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Home di Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "Recensioni",
     "faq": "FAQ",
     "guides": "Guide",
-    "privacy": "Privacy",
-    "github": "Mobile View su GitHub",
-    "leaveReview": "Lascia una recensione",
     "addToChrome": "Aggiungi a Chrome",
-    "skip": "Vai al contenuto"
+    "skip": "Vai al contenuto",
+    "menu": "Menu"
   },
   "hero": {
-    "rating": "{rating} sul Chrome Web Store",
     "title": "Il tuo sito su ogni schermo, tutto insieme.",
     "lede": "Un'estensione Chrome gratuita che mostra qualsiasi pagina, anche in localhost, su veri telefoni, pieghevoli, tablet, laptop e smartwatch. Affiancati e sincronizzati.",
     "install": "Aggiungi a Chrome, è gratis",
-    "review": "Lascia una recensione"
+    "scrollAll": "Scorri tutti gli schermi"
   },
   "demo": {
-    "label": "Demo dal vivo",
-    "badge": "Dal vivo. Scorri o tocca qualsiasi schermo.",
     "frameTitle": "Pagina demo dal vivo su {device}"
   },
-  "facts": {
-    "label": "In breve",
-    "devicesValue": "{count}",
-    "devices": "dispositivi reali",
-    "atOnceValue": "4 insieme",
-    "atOnce": "affiancati",
-    "syncValue": "Sincronizzati",
-    "sync": "scorrimento, tocchi e pagine",
-    "privateValue": "Privato",
-    "private": "nessun account, nessun tracciamento"
-  },
   "tour": {
-    "workspaceTitle": "Quattro dispositivi. Un solo spazio di lavoro.",
     "workspaceText": "Scegli quattro tra {count} dispositivi reali e guarda la tua pagina su tutti contemporaneamente.",
-    "workspaceAlt": "Spazio di lavoro di Mobile View con una pagina affiancata su iPhone 18 Pro, iPhone Duo chiuso, MacBook Pro 14 e Apple Watch",
-    "syncTitle": "Scorri una volta. Ogni schermo ti segue.",
-    "syncText": "Scorrimento, clic e navigazione restano sincronizzati su tutti i dispositivi.",
-    "syncAlt": "Quattro dispositivi fermi sullo stesso punto della pagina con la sincronizzazione di scorrimento e navigazione attiva",
     "allTitle": "Tutti i dispositivi. Un clic.",
-    "allText": "Apri un’intera categoria in una volta, con ogni dispositivo abbastanza grande da leggerne la pagina.",
-    "allAlt": "Vista Tutti i dispositivi con una fila di iPhone attuali, ognuno dei quali carica la stessa pagina",
     "designTitle": "Fedele al design.",
     "designText": "Metti il tuo mockup accanto alla pagina live su qualsiasi dispositivo. Affiancati o sovrapposti, ogni differenza tra design e sviluppo salta all'occhio.",
-    "designCaught": "Trovato in questo confronto",
-    "designItem1": "Il testo del titolo è diverso",
-    "designItem1Detail": "Pagina live: «Make room for your best work.» Design: «Room for your best work.»",
-    "designItem2": "Lo stile del pulsante è diverso",
-    "designItem2Detail": "Pagina live: scuro, angoli squadrati. Design: pillola verde acqua.",
-    "designAlt": "Confronto con il design: la pagina live su iPhone 18 Pro accanto all'immagine del design, con titolo e stile del pulsante diversi",
     "fixTitle": "Segna il bug. Copia la correzione.",
     "fixText": "Disegna su uno screenshot, poi copia un prompt pronto per il tuo strumento di programmazione con IA. Nulla lascia il tuo computer.",
-    "fixAlt": "Editor di annotazioni con una freccia e un riquadro che evidenziano un titolo sull'iPhone, accanto al pannello del prompt di correzione con l'elenco dei dispositivi interessati",
-    "alsoInside": "E inoltre",
-    "chipRecord": "Registra e riproduci flussi",
-    "chipFocus": "Modalità focus",
-    "chipRotate": "Ruota e zoom",
-    "chipCustom": "Dimensioni personalizzate",
-    "chipSets": "Set di dispositivi salvati"
+    "groupAndroid": "Telefoni Android",
+    "groupTablets": "Tablet",
+    "groupLaptops": "Portatili",
+    "groupDesktops": "Desktop e TV",
+    "groupCustom": "Personalizzati",
+    "groupWatches": "Orologi",
+    "stepDevices": "Scorri tutti i dispositivi",
+    "fixCheck": "Il controllo del layout segnala tutto ciò che fa scorrere la pagina di lato.",
+    "bugTitle": "L’orario è più largo del telefono",
+    "bugText": "La pagina scorre di lato di 14 px.",
+    "fits": "Ci sta",
+    "copyPrompt": "Copia il prompt",
+    "copied": "Copiato",
+    "yourPage": "La tua pagina",
+    "design": "Il design",
+    "diff1": "Il titolo è più piccolo",
+    "diff1Text": "Nella tua pagina è di una misura in meno rispetto al design.",
+    "diff2": "Il pulsante è diverso",
+    "diff2Text": "Nella tua pagina è scuro con angoli retti. Nel design è arancione e arrotondato.",
+    "diff3": "L’orario esce dal bordo",
+    "diff3Text": "Nel design ci stanno tutte e quattro le colonne.",
+    "saveTitle": "Salva il file. Guarda ogni schermo.",
+    "saveText": "Mobile View funziona in localhost. Attiva la ricarica automatica e ogni dispositivo si aggiorna quando i tuoi file cambiano. Oppure tieni un dispositivo sospeso sopra il tuo editor."
   },
   "reviews": {
     "title": "Votato da chi fa sul serio.",
-    "outOf": "su 5",
     "stars": "{rating} su 5 stelle",
     "summary": "{count} valutazioni · {users} utenti sul Chrome Web Store",
-    "leave": "Lascia una recensione",
     "readAll": "Leggi tutte",
-    "source": "Chrome Web Store",
     "empty": "Sii tra i primi a recensire Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Nessun account",
     "item2": "Nessun tracciamento",
     "item3": "Le tue pagine restano nel tuo browser",
-    "item4": "Open source",
     "link": "Informativa sulla privacy"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Prodotto",
     "guides": "Guide",
     "project": "Progetto",
-    "tour": "Tour",
     "reviews": "Recensioni",
     "changelog": "Novità",
     "store": "Chrome Web Store",

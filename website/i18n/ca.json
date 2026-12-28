@@ -3,7 +3,7 @@
     "title": "Mobile View: provador de webs responsius i emulador per a Chrome",
     "description": "Extensió gratuïta per a Chrome: prova webs responsius en marcs de dispositius reals, l'un al costat de l'altre, amb desplaçament sincronitzat. Va amb localhost.",
     "ogTitle": "Mobile View: el teu web a totes les pantalles alhora",
-    "ogImageAlt": "Mobile View mostrant una pàgina en un iPhone, un plegable, un MacBook i un Apple Watch, l'un al costat de l'altre"
+    "ogImageAlt": "Mobile View: iPhone, iPad, MacBook"
   },
   "nav": {
     "home": "Inici de Mobile View",
@@ -12,71 +12,55 @@
     "reviews": "Ressenyes",
     "faq": "PMF",
     "guides": "Guies",
-    "privacy": "Privadesa",
-    "github": "Mobile View a GitHub",
-    "leaveReview": "Deixa una ressenya",
     "addToChrome": "Afegeix a Chrome",
-    "skip": "Vés al contingut"
+    "skip": "Vés al contingut",
+    "menu": "Menú"
   },
   "hero": {
-    "rating": "{rating} a la Chrome Web Store",
     "title": "El teu web a totes les pantalles alhora.",
     "lede": "Una extensió gratuïta per a Chrome que mostra qualsevol pàgina, fins i tot localhost, en telèfons, plegables, tauletes, portàtils i rellotges reals. L'un al costat de l'altre, sincronitzats.",
     "install": "Afegeix a Chrome, és gratis",
-    "review": "Deixa una ressenya"
+    "scrollAll": "Desplaça totes les pantalles"
   },
   "demo": {
-    "label": "Demo en directe",
-    "badge": "En directe. Desplaça't o toca qualsevol pantalla.",
     "frameTitle": "Pàgina de demo en directe a {device}"
   },
-  "facts": {
-    "label": "D'un cop d'ull",
-    "devicesValue": "{count}",
-    "devices": "dispositius reals",
-    "atOnceValue": "4 alhora",
-    "atOnce": "l'un al costat de l'altre",
-    "syncValue": "Sincronitzat",
-    "sync": "desplaçament, tocs i pàgines",
-    "privateValue": "Privat",
-    "private": "sense compte ni seguiment"
-  },
   "tour": {
-    "workspaceTitle": "Quatre dispositius. Un espai de treball.",
     "workspaceText": "Tria quatre dels {count} dispositius reals i veuràs la teva pàgina a tots alhora.",
-    "workspaceAlt": "Espai de treball de Mobile View amb una pàgina en un iPhone 18 Pro, un iPhone Duo plegat, un MacBook Pro 14 i un Apple Watch, l'un al costat de l'altre",
-    "syncTitle": "Desplaça't un cop. Totes les pantalles et segueixen.",
-    "syncText": "El desplaçament, els clics i la navegació es mantenen sincronitzats entre dispositius.",
-    "syncAlt": "Quatre dispositius desplaçats al mateix punt d'una pàgina amb la sincronització de desplaçament i navegació activada",
     "allTitle": "Tots els dispositius. Un clic.",
-    "allText": "Obre una categoria sencera alhora, amb cada dispositiu prou gran per llegir-ne la pàgina.",
-    "allAlt": "Vista de tots els dispositius amb una fila d’iPhone actuals, cadascun carregant la mateixa pàgina",
     "designTitle": "Clava el disseny.",
     "designText": "Posa la teva maqueta al costat de la pàgina en directe en qualsevol dispositiu. Al costat o superposada, qualsevol diferència entre disseny i implementació salta a la vista.",
-    "designCaught": "Detectat en aquesta comparació",
-    "designItem1": "El titular és diferent",
-    "designItem1Detail": "En directe: «Make room for your best work.» Disseny: «Room for your best work.»",
-    "designItem2": "L'estil del botó és diferent",
-    "designItem2Detail": "En directe: fosc, cantonades rectes. Disseny: arrodonit, verd blavós.",
-    "designAlt": "Comparació amb el disseny: la pàgina en directe a l'iPhone 18 Pro al costat de la imatge del disseny, amb un titular i un estil de botó diferents",
     "fixTitle": "Marca l'error. Copia la solució.",
     "fixText": "Dibuixa sobre una captura i copia un prompt llest per a la teva eina de programació amb IA. Res no surt del teu ordinador.",
-    "fixAlt": "Editor d'anotacions amb una fletxa i un requadre que marquen un títol a l'iPhone, al costat del tauler del prompt de correcció amb els dispositius afectats",
-    "alsoInside": "També inclou",
-    "chipRecord": "Grava i reprodueix fluxos",
-    "chipFocus": "Mode focus",
-    "chipRotate": "Gira i fes zoom",
-    "chipCustom": "Mides personalitzades",
-    "chipSets": "Conjunts de dispositius desats"
+    "groupAndroid": "Telèfons Android",
+    "groupTablets": "Tauletes",
+    "groupLaptops": "Portàtils",
+    "groupDesktops": "Sobretaula i TV",
+    "groupCustom": "Personalitzats",
+    "groupWatches": "Rellotges",
+    "stepDevices": "Recorre tots els dispositius",
+    "fixCheck": "La comprovació de disseny marca tot el que fa que la pàgina es desplaci de costat.",
+    "bugTitle": "L’horari és més ample que el telèfon",
+    "bugText": "La pàgina es desplaça 14 px de costat.",
+    "fits": "Hi cap",
+    "copyPrompt": "Copia el prompt",
+    "copied": "Copiat",
+    "yourPage": "La teva pàgina",
+    "design": "El disseny",
+    "diff1": "El titular és més petit",
+    "diff1Text": "A la teva pàgina és una mida més petit que al disseny.",
+    "diff2": "El botó és diferent",
+    "diff2Text": "A la teva pàgina és fosc i amb cantonades rectes. Al disseny és taronja i arrodonit.",
+    "diff3": "L’horari surt de la pantalla",
+    "diff3Text": "Al disseny hi caben les quatre columnes.",
+    "saveTitle": "Desa el fitxer. Mira totes les pantalles.",
+    "saveText": "Mobile View funciona amb localhost. Activa la recàrrega automàtica i tots els dispositius s’actualitzaran quan canviïn els fitxers. O deixa un dispositiu flotant damunt de l’editor."
   },
   "reviews": {
     "title": "Valorat per gent que llança productes.",
-    "outOf": "de 5",
     "stars": "{rating} de 5 estrelles",
     "summary": "{count} valoracions · {users} usuaris a la Chrome Web Store",
-    "leave": "Deixa una ressenya",
     "readAll": "Llegeix-les totes",
-    "source": "Chrome Web Store",
     "empty": "Sigues dels primers a valorar Mobile View."
   },
   "privacy": {
@@ -84,7 +68,6 @@
     "item1": "Sense compte",
     "item2": "Sense seguiment",
     "item3": "Les teves pàgines es queden al navegador",
-    "item4": "Codi obert",
     "link": "Política de privadesa"
   },
   "faq": {
@@ -117,7 +100,6 @@
     "product": "Producte",
     "guides": "Guies",
     "project": "Projecte",
-    "tour": "Recorregut",
     "reviews": "Ressenyes",
     "changelog": "Registre de canvis",
     "store": "Chrome Web Store",

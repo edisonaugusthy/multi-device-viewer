@@ -52,49 +52,45 @@ const messages = (locale) => {
   return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null;
 };
 
-// Hero devices: frame art and screen geometry from the extension's own frame catalog,
-// placed on a 1320 × 560 stage (MacBook raised behind; iPad, Duo, iPhone, Watch in front).
+// Frame art and screen geometry come from the extension's own frame catalog.
 const frameSource = readFileSync("src/domain/device/device-art-frames.ts", "utf8");
 const frameCatalog = JSON.parse(frameSource.slice(frameSource.indexOf("= [") + 2, frameSource.lastIndexOf("]") + 1));
-const placement = [
-  { id: "apple-macbook-pro-14-m5-2025", name: "MacBook Pro 14″", left: 250, bottom: 64, z: 1, width: 690, inset: 0 },
-  { id: "apple-ipad-pro-11-2018", name: "iPad Pro 11″", left: 0, bottom: 0, z: 2, height: 420, inset: 24 },
-  { id: "apple-iphone-duo-folded-2026", name: "iPhone Duo (folded)", left: 892, bottom: 0, z: 3, height: 300 },
-  { id: "apple-iphone-18-pro-2026", name: "iPhone 18 Pro", left: 1092, bottom: 0, z: 4, height: 340 },
-  { id: "apple-watch-series-12-46mm", name: "Apple Watch Series 12", left: 1240, bottom: 0, z: 5, height: 160, inset: 10 },
+const shown = [
+  { key: "phone", id: "apple-iphone-18-pro-2026", name: "iPhone 18 Pro" },
+  { key: "tablet", id: "apple-ipad-air-4", name: "iPad Air 4" },
+  { key: "laptop", id: "apple-macbook-pro-14-m5-2025", name: "MacBook Pro 14-inch" },
 ];
-for (const { id } of placement) {
+for (const { id } of shown) {
   await write(`frames/${id}.webp`, await readFile(await requirePrivateArtwork(`mockups/${id}.webp`)));
 }
-// Same path as src/domain/device/screen-path.ts: a rounded screen opening.
-// Cameras need no hole; the frame image paints them above the page.
-const r2 = (v) => Math.round(v * 100) / 100;
-const roundedScreenPath = (w, h, radius) => {
-  const r = r2(Math.max(0, Math.min(radius, w / 2, h / 2)));
-  const arc = (x, y) => (r ? `A${r} ${r} 0 0 1 ${r2(x)} ${r2(y)}` : "");
-  return `M${r} 0H${r2(w - r)}${arc(w, r)}V${r2(h - r)}${arc(w - r, h)}H${r}${arc(0, h - r)}V${r}${arc(r, 0)}Z`;
-};
-const devices = placement.map((p) => {
-  const art = frameCatalog.find((f) => f.id === p.id);
-  if (!art) throw new Error(`Missing device frame ${p.id}`);
-  const orientation = Object.keys(art.viewport)[0];
-  const vp = art.viewport[orientation];
-  const frameW = +(art.width * art.renderScale).toFixed(2);
-  const frameH = +(art.height * art.renderScale).toFixed(2);
-  const scale = p.width ? p.width / frameW : p.height / frameH;
-  const path = vp.paths?.[orientation] ?? roundedScreenPath(vp.width, vp.height, vp.cornerRadius ?? 0);
-  // Keep the demo page clear of the island, camera or status area.
-  const lowest = Math.max(0, ...(vp.occlusions ?? []).map((o) => o.top + o.height));
-  return {
-    ...p,
-    frameW, frameH,
-    scale: +scale.toFixed(5),
-    width: +(frameW * scale).toFixed(1),
-    height: +(frameH * scale).toFixed(1),
-    inset: p.inset ?? Math.round(lowest + 8),
-    screen: { left: vp.left, top: vp.top, width: vp.width, height: vp.height, clip: `path(evenodd, "${path}")` },
-  };
-});
+const percent = (part, whole) => +((part / whole) * 100).toFixed(3);
+const devices = Object.fromEntries(shown.map(({ key, id, name }) => {
+  const art = frameCatalog.find((f) => f.id === id);
+  if (!art) throw new Error(`Missing device frame ${id}`);
+  const screen = Object.values(art.viewport)[0];
+  const width = art.width * art.renderScale;
+  const height = art.height * art.renderScale;
+  return [key, {
+    key, id, name,
+    cssWidth: art.cssViewport.width,
+    artWidth: art.width,
+    artHeight: art.height,
+    ratio: +(width / height).toFixed(5),
+    screen: {
+      left: percent(screen.left, width), top: percent(screen.top, height),
+      width: percent(screen.width, width), height: percent(screen.height, height),
+      radius: percent(screen.cornerRadius ?? 0, width),
+    },
+  }];
+}));
+
+const catalogModule = (await esbuild.build({ entryPoints: ["src/domain/device/device-catalog.ts"], bundle: true, format: "esm", write: false })).outputFiles[0].text;
+const { devices: presets } = await import(`data:text/javascript,${encodeURIComponent(catalogModule)}`);
+const groupOf = ({ type, tags }) => type === "phone" ? (tags.includes("ios") ? "ios" : "android") : type === "tv" ? "desktop" : type;
+const catalog = presets
+  .map((device) => ({ name: device.name.replace(/^Apple (?!Watch)/, ""), ...device.cssViewport, group: groupOf(device) }))
+  .sort((a, b) => a.width - b.width || a.height - b.height);
+if (catalog.length !== site.deviceCount) throw new Error(`The site says ${site.deviceCount} devices; the catalog has ${catalog.length}.`);
 
 const guides = await Promise.all(
   JSON.parse((await readFile(join(SRC, "content/guides-index.html"), "utf8")).match(/<script type="application\/json">([\s\S]*?)<\/script>/)[1]).order
@@ -112,9 +108,7 @@ const homeAlternates = [
 ];
 const homeLastmod = gitDate("website/src", "website/i18n");
 // Screenshots shown on every homepage, listed in the image sitemap.
-const homeImages = () => [
-  ["workspace-1280"], ["sync-1280"], ["all-devices-1920"], ["design-compare-1280"], ["fix-prompt-1280"],
-].map(([file]) => ({ loc: abs(`screenshots/${file}.webp`) }));
+const homeImages = () => ["page-phone", "page-tablet", "page-laptop"].map((file) => ({ loc: abs(`screenshots/${file}.webp`) }));
 
 for (const locale of locales) {
   const own = messages(locale);
@@ -129,7 +123,7 @@ for (const locale of locales) {
     ogImageAlt: plain(t("meta.ogImageAlt")),
     alternates: homeAlternates,
     jsonLd: homeSchema({ t, locale, store }),
-    body: homeBody({ t, locale, store, devices }),
+    body: homeBody({ t, locale, store, devices, catalog }),
   }, assets);
   await write(locale.path + "index.html", html);
   sitemap.push({ path: locale.path, lastmod: homeLastmod, alternates: homeAlternates, images: homeImages() });
@@ -191,7 +185,7 @@ Sitemap: ${abs("sitemap.xml")}
 `);
 await write("site.webmanifest", JSON.stringify({
   name: site.fullName, short_name: site.name, start_url: url(), scope: url(), display: "browser",
-  background_color: "#F7F7F4", theme_color: "#F7F7F4",
+  background_color: "#E3E8E9", theme_color: "#E3E8E9",
   icons: [{ src: url("icons/icon-128.png"), sizes: "128x128", type: "image/png" }],
 }, null, 2) + "\n");
 

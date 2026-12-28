@@ -1,5 +1,5 @@
 import { site, url, abs, locales } from "../config.mjs";
-import { esc, logo, icons, starIcon } from "./html.mjs";
+import { esc, logo, icons } from "./html.mjs";
 
 // Device-language detection for the English (x-default) homepage. Runs in <head>
 // before paint: the first visit goes to the homepage in the visitor's language;
@@ -41,7 +41,7 @@ ${page.home && locale.path === "" ? languageRedirect() : ""}
 ${page.robots ? `<meta name="robots" content="${page.robots}">` : ""}
 <link rel="canonical" href="${canonical}">
 ${alternates.map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${a.href}">`).join("\n")}
-<meta name="theme-color" content="#F7F7F4">
+<meta name="theme-color" content="#E3E8E9">
 <meta name="color-scheme" content="light">
 <meta property="og:site_name" content="${esc(site.name)}">
 <meta property="og:type" content="${page.ogType ?? "website"}">
@@ -61,7 +61,7 @@ ${alternates.map((a) => `<link rel="alternate" hreflang="${a.hreflang}" href="${
 <link rel="icon" href="${url("icons/icon-32.png")}" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" href="${url("icons/icon-128.png")}">
 <link rel="manifest" href="${url("site.webmanifest")}">
-<link rel="preload" href="${url("fonts/geist-latin-wght-normal.woff2")}" as="font" type="font/woff2" crossorigin>
+${(locale.id === "vi" ? ["geist"] : ["sofia-sans", "sofia-sans-semi-condensed"]).map((font) => `<link rel="preload" href="${url(`fonts/${font}-latin-wght-normal.woff2`)}" as="font" type="font/woff2" crossorigin>`).join("\n")}
 <link rel="stylesheet" href="${assets.css}">
 ${page.home ? `<link rel="preload" href="${url("data/store.json")}" as="fetch" crossorigin>` : ""}
 ${jsonLd}
@@ -79,31 +79,23 @@ ${footer(page, homePath, analytics)}
 `;
 }
 
-function languageMenu({ t, locale }) {
-  return `<details class="lang-menu" data-lang-menu>
-        <summary aria-label="${t("footer.language")}: ${esc(locale.name)}">${icons.globe()}<span class="label">${esc(locale.name)}</span></summary>
-        <ul>${locales.map((l) => `<li><a href="${url(l.path)}" hreflang="${l.hreflang}" lang="${l.lang}" data-lang-choice="${l.lang.toLowerCase()}"${l.id === locale.id ? ' aria-current="true"' : ""}>${esc(l.name)}</a></li>`).join("")}</ul>
-      </details>`;
-}
-
-function header({ t, current, locale }, homePath) {
+function header({ t, current }, homePath) {
   const home = url(homePath);
-  const navLink = (href, label, key) => `<a href="${href}"${current === key ? ' aria-current="page"' : ""}>${label}</a>`;
+  const navLink = (href, label, key) => `<a href="${href}"${key && current === key ? ' aria-current="page"' : ""}>${label}</a>`;
+  const links = [
+    navLink(home + "#tour", t("nav.tour")),
+    navLink(home + "#reviews", t("nav.reviews")),
+    navLink(home + "#faq", t("nav.faq")),
+    navLink(url("guides/"), t("nav.guides"), "guides"),
+    navLink(site.repo, "GitHub"),
+  ].join("");
   return `<header class="site-header">
-  <div class="inner">
-    <a class="brand" href="${home}" aria-label="${t("nav.home")}">${logo("hdr")}<span>Mobile View</span></a>
-    <nav class="main-nav" aria-label="${t("nav.main")}">
-      ${navLink(home + "#tour", t("nav.tour"))}
-      ${navLink(home + "#reviews", t("nav.reviews"))}
-      ${navLink(home + "#faq", t("nav.faq"))}
-      ${navLink(url("guides/"), t("nav.guides"), "guides")}
-      ${navLink(url("privacy/"), t("nav.privacy"), "privacy")}
-    </nav>
-    <div class="header-actions">
-      ${languageMenu({ t, locale })}
-      <a class="icon-btn" href="${site.repo}" aria-label="${t("nav.github")}">${icons.github()}</a>
-      <a class="btn btn-ghost" href="${site.reviewsUrl}">${starIcon(16)}<span class="label">${t("nav.leaveReview")}</span></a>
-      <a class="btn btn-primary" href="${site.storeUrl}">${t("nav.addToChrome")}</a>
+  <div class="glass bar">
+    <a class="brand" href="${home}" aria-label="${t("nav.home")}">${logo()}<span>Mobile View</span></a>
+    <nav class="main-nav" aria-label="${t("nav.main")}">${links}</nav>
+    <div class="bar-actions">
+      <a class="btn btn-ink" href="${site.storeUrl}">${t("nav.addToChrome")}</a>
+      <details class="menu" data-menu><summary aria-label="${t("nav.menu")}">${icons.menu()}</summary><nav aria-label="${t("nav.menu")}">${links}</nav></details>
     </div>
   </div>
 </header>`;
@@ -114,8 +106,8 @@ function analyticsSettings(t) {
           <summary>${t("analytics.settings")}</summary>
           <p>${t("analytics.description")}</p>
           <div class="analytics-actions">
-            <button class="btn btn-ghost" type="button" data-analytics-choice="denied" aria-pressed="false">${t("analytics.decline")}</button>
-            <button class="btn btn-ghost" type="button" data-analytics-choice="granted" aria-pressed="false">${t("analytics.allow")}</button>
+            <button class="btn btn-line" type="button" data-analytics-choice="denied" aria-pressed="false">${t("analytics.decline")}</button>
+            <button class="btn btn-line" type="button" data-analytics-choice="granted" aria-pressed="false">${t("analytics.allow")}</button>
           </div>
         </details>`;
 }
@@ -126,28 +118,26 @@ function footer({ t, locale }, homePath, analytics) {
   const languages = locales.map((l) =>
     `<li><a href="${url(l.path)}" hreflang="${l.hreflang}" lang="${l.lang}" data-lang-choice="${l.lang.toLowerCase()}"${l.id === locale.id ? ' aria-current="true"' : ""}>${esc(l.name)}</a></li>`).join("");
   return `<footer class="site-footer">
-  <div class="inner">
+  <div class="wrap">
     <div class="footer-top">
       <div class="footer-brand">
-        <a class="brand" href="${home}" aria-label="${t("nav.home")}">${logo("ftr")}<span>Mobile View</span></a>
+        <a class="brand" href="${home}" aria-label="${t("nav.home")}"><span>Mobile View</span></a>
         <p>${t("footer.blurb")}</p>
-        <a class="btn btn-primary" href="${site.storeUrl}">${t("nav.addToChrome")}</a>
       </div>
-      <nav class="footer-col" aria-label="${t("footer.product")}">
+      <nav aria-label="${t("footer.product")}">
         <h2>${t("footer.product")}</h2>
-        <a href="${home}#tour">${t("footer.tour")}</a>
-        <a href="${home}#reviews">${t("footer.reviews")}</a>
         <a href="${url("changelog/")}">${t("footer.changelog")}</a>
+        <a href="${home}#reviews">${t("footer.reviews")}</a>
         <a href="${site.storeUrl}">${t("footer.store")}</a>
       </nav>
-      <nav class="footer-col wide" aria-label="${t("footer.guides")}">
+      <nav aria-label="${t("footer.guides")}">
         <h2>${t("footer.guides")}</h2>
         <a href="${url("guides/device-viewport-sizes/")}" lang="en">Device viewport sizes</a>
         <a href="${url("guides/responsive-design-checker/")}" lang="en">Responsive design checker</a>
         <a href="${url("guides/responsive-website-testing/")}" lang="en">Responsive website testing</a>
         <a href="${url("guides/")}">${t("footer.allGuides")}</a>
       </nav>
-      <nav class="footer-col" aria-label="${t("footer.project")}">
+      <nav aria-label="${t("footer.project")}">
         <h2>${t("footer.project")}</h2>
         <a href="${site.repo}">${t("footer.source")}</a>
         <a href="${site.issues}">${t("footer.issue")}</a>
@@ -157,13 +147,10 @@ function footer({ t, locale }, homePath, analytics) {
       </nav>
     </div>
     <details class="languages">
-      <summary>${icons.globe()}${t("footer.language")}: ${esc(locale.name)}</summary>
+      <summary>${icons.globe()}<span>${t("footer.language")}: ${esc(locale.name)}</span></summary>
       <ul>${languages}</ul>
     </details>
-    <div class="footer-bottom">
-      <span>${t("footer.copyright", { year })}</span>
-      <span>${t("footer.trademarks")}</span>
-    </div>
+    <p class="footer-note">${t("footer.copyright", { year })} ${t("footer.trademarks")}</p>
   </div>
 </footer>`;
 }

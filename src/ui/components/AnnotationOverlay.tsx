@@ -41,7 +41,7 @@ export function AnnotationOverlay({ imageUrl, meta, fixPrompt, onClose }: {
   const { t } = useI18n();
   const [showFix, setShowFix] = useState(Boolean(fixPrompt));
   const canvasRef    = useRef<HTMLCanvasElement>(null);
-  const imgRef       = useRef<HTMLImageElement | null>(null);
+  const imgRef       = useRef<HTMLImageElement | HTMLCanvasElement | null>(null);
   const textareaRef  = useRef<HTMLTextAreaElement>(null);
   const marksRef     = useRef<Mark[]>([]);
   const draftRef     = useRef<Mark | null>(null);
@@ -92,7 +92,7 @@ export function AnnotationOverlay({ imageUrl, meta, fixPrompt, onClose }: {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [imgReady, marks, draft, cropDraft, cropRect]);
 
-  function redraw() {
+  function redraw(showSelection = true) {
     const canvas = canvasRef.current;
     const img = imgRef.current;
     if (!canvas) return;
@@ -111,7 +111,7 @@ export function AnnotationOverlay({ imageUrl, meta, fixPrompt, onClose }: {
     const sel = cd
       ? normRect(cd.start, cd.end)
       : cr ? cr : null;
-    if (sel) {
+    if (sel && showSelection) {
       const sx = sel.x * W, sy = sel.y * H, sw = sel.w * W, sh = sel.h * H;
       // Dim outside
       ctx.fillStyle = "rgba(0,0,0,0.45)";
@@ -228,20 +228,13 @@ export function AnnotationOverlay({ imageUrl, meta, fixPrompt, onClose }: {
     const sh = Math.round(cropRect.h * H);
 
     // 1. Composite current canvas (image + marks) into a temp canvas at crop size
+    redraw(false);
     const tmp = document.createElement("canvas");
     tmp.width  = sw;
     tmp.height = sh;
     tmp.getContext("2d")!.drawImage(canvas, sx, sy, sw, sh, 0, 0, sw, sh);
 
-    // 2. Get the cropped dataUrl synchronously
-    const croppedDataUrl = tmp.toDataURL("image/png");
-
-    // 3. Update imgRef SYNCHRONOUSLY before any state change triggers redraw.
-    //    A data: URL image is already decoded — assign src then set the ref
-    //    immediately so the next redraw uses the correct image.
-    const newImg = new Image();
-    newImg.src = croppedDataUrl;
-    imgRef.current = newImg; // set immediately — data URL is available at once
+    imgRef.current = tmp;
 
     // 4. Resize the main canvas and draw the cropped result
     canvas.width  = sw;
@@ -266,6 +259,12 @@ export function AnnotationOverlay({ imageUrl, meta, fixPrompt, onClose }: {
   // ── Export ────────────────────────────────────────────────────────────────
   function exportPng(): string {
     const source = canvasRef.current!;
+    redraw(false);
+    try { return drawExport(source); }
+    finally { redraw(); }
+  }
+
+  function drawExport(source: HTMLCanvasElement): string {
     if (!meta || meta.includeBanner === false) return source.toDataURL("image/png");
 
     const headerH = 112;
@@ -391,7 +390,7 @@ export function AnnotationOverlay({ imageUrl, meta, fixPrompt, onClose }: {
               ))}
             </>}
             <span aria-hidden="true" className={barDivider} />
-            <ToolBtn active={false} title={t("undo")} onClick={undo} disabled={marks.length === 0 && !textPos}><UndoIcon size={17} /></ToolBtn>
+            <ToolBtn active={false} title={t("undo")} onClick={undo} disabled={marks.length === 0 && !textPos && !cropRect}><UndoIcon size={17} /></ToolBtn>
           </div>
         </div>
 
@@ -514,7 +513,8 @@ function paintMark(ctx: CanvasRenderingContext2D, mark: Mark, W: number, H: numb
     ctx.save();
     ctx.fillStyle = mark.color;
     ctx.font = `600 ${mark.size}px -apple-system, system-ui, sans-serif`;
-    ctx.fillText(mark.text, mark.pos.x * W, mark.pos.y * H);
+    ctx.textBaseline = "top";
+    mark.text.split("\n").forEach((line, index) => ctx.fillText(line, mark.pos.x * W, mark.pos.y * H + index * mark.size * 1.4));
     ctx.restore();
     return;
   }

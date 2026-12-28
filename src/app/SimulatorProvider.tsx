@@ -35,7 +35,7 @@ interface SimulatorContextValue extends SimulatorState {
   setSlotCanvasPosition: (slotId: string, position: { x: number; y: number } | null) => void;
   reloadSlot: (slotId: string) => void;
   reloadAllSlots: () => void;
-  addSlot: (deviceId?: string, orientation?: PreviewSlot["orientation"]) => void;
+  addSlot: (deviceId?: string, orientation?: PreviewSlot["orientation"], url?: string) => void;
   applyDevicePreset: (deviceIds: string[]) => void;
   removeSlot: (slotId: string) => void;
   moveSlot: (slotId: string, direction: "left" | "right") => void;
@@ -143,10 +143,10 @@ export function SimulatorProvider({ children }: { children: ReactNode }) {
             }))
           : restoredSlots;
         setSlots(nextSlots);
-        setActiveSlotId(session.activeSlotId || nextSlots[0]?.id || slots[0].id);
+        setActiveSlotId((nextSlots.find(slot => slot.id === session.activeSlotId) ?? nextSlots[0]).id);
         setDisplay((current) => displayUpdatedBeforeHydrationRef.current
           ? current
-          : { ...startupDisplay, ...session.display });
+          : { ...startupDisplay, ...session.display, ...(session.display.theme === "system" ? { darkMode: startupDisplay.darkMode } : {}) });
       }
       if (launchTabId !== null) {
         setSourceTabId(launchTabId);
@@ -159,7 +159,7 @@ export function SimulatorProvider({ children }: { children: ReactNode }) {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const syncColorScheme = (event: MediaQueryListEvent) => {
-      setDisplay((current) => ({ ...current, darkMode: event.matches }));
+      setDisplay((current) => current.theme === "light" || current.theme === "dark" ? current : { ...current, darkMode: event.matches });
     };
     media.addEventListener("change", syncColorScheme);
     return () => media.removeEventListener("change", syncColorScheme);
@@ -266,10 +266,10 @@ export function SimulatorProvider({ children }: { children: ReactNode }) {
     setSlots((current) => current.map((slot) => ({ ...slot, url: observedUrls.current.get(slot.id) ?? slot.url, reloadToken: slot.reloadToken + 1 })));
   }, []);
 
-  const addSlot = useCallback((deviceId = defaultDeviceIds[0], orientation?: PreviewSlot["orientation"]) => {
+  const addSlot = useCallback((deviceId = defaultDeviceIds[0], orientation?: PreviewSlot["orientation"], pageUrl?: string) => {
     setSlots((current) => {
       if (current.length >= maxPreviewSlots) return current;
-      const url = floating ? window.location.href : observedUrls.current.get(current[0]?.id) ?? current[0]?.url ?? initialUrlFromSearch();
+      const url = pageUrl ?? (floating ? window.location.href : observedUrls.current.get(current[0]?.id) ?? current[0]?.url ?? initialUrlFromSearch());
       const slot = createPreviewSlot(deviceId, url, current.length);
       const device = devices.find((item) => item.id === deviceId);
       if (orientation) slot.orientation = orientation;
@@ -283,11 +283,11 @@ export function SimulatorProvider({ children }: { children: ReactNode }) {
   const applyDevicePreset = useCallback((deviceIds: string[]) => {
     setSlots((current) => {
       const url = floating ? window.location.href : observedUrls.current.get(current[0]?.id) ?? current[0]?.url ?? initialUrlFromSearch();
-      const next = deviceIds.slice(0, 4).map((deviceId, index) => createPreviewSlot(deviceId, url, index));
+      const next = deviceIds.slice(0, 4).map((deviceId, index) => ({ ...createPreviewSlot(deviceId, url, index), orientation: getDefaultOrientation(devices.find((device) => device.id === deviceId)) }));
       setActiveSlotId(next[0]?.id ?? activeSlotId);
       return next.length > 0 ? next : current;
     });
-  }, [activeSlotId, floating]);
+  }, [activeSlotId, devices, floating]);
 
   const removeSlot = useCallback((slotId: string) => {
     setSlots((current) => {

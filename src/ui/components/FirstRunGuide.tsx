@@ -29,8 +29,7 @@ export function FirstRunGuide({ onClose, seenTour = null, floating, pictureInPic
 }) {
   const availability = { floating, pictureInPicture };
   const [steps] = useState(() => tourStepsSince(ALL_TOUR_STEPS, seenTour)
-    .filter(step => !step.requires || availability[step.requires])
-    .filter(step => !step.activateTarget || (step.target && getViewerRoot().querySelector(step.target))));
+    .filter(step => !step.requires || availability[step.requires]));
   useEffect(() => { if (!steps.length) onClose(); }, [steps, onClose]);
   return steps.length ? <TourCards steps={steps} onClose={onClose} /> : null;
 }
@@ -120,14 +119,8 @@ function TourCards({ steps: TOUR_STEPS, onClose }: { steps: ProductTourStep[]; o
   }, [finalStep, onClose]);
 
   const cardStyle = positionCard(highlight);
-  function tryControl() {
-    const control = findTarget();
-    onClose();
-    control?.click();
-  }
   function advance() {
     if (!finalStep) setStepIndex(current => current + 1);
-    else if (step.activateTarget) tryControl();
     else onClose();
   }
 
@@ -141,10 +134,6 @@ function TourCards({ steps: TOUR_STEPS, onClose }: { steps: ProductTourStep[]; o
           style={highlight}
           aria-hidden="true"
         />
-      )}
-      {highlight && step.activateTarget && (
-        <button type="button" aria-label={t(step.title)} className={cx("fixed cursor-pointer rounded-xl bg-transparent", focusRing)}
-          style={highlight} onClick={tryControl} />
       )}
 
       <section
@@ -188,7 +177,7 @@ function TourCards({ steps: TOUR_STEPS, onClose }: { steps: ProductTourStep[]; o
               className={cx("flex h-[34px] items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-primary px-3.5 text-[13px] font-semibold text-on-primary hover:opacity-90", focusRing)}
             >
               {finalStep
-                ? step.activateTarget ? t("chooseFloatingDevice") : <><CheckIcon size={14} />{t("startTesting")}</>
+                ? <><CheckIcon size={14} />{t("startTesting")}</>
                 : stepIndex === 0
                   ? t("showMe")
                   : <>{t("next")}<ChevronRightIcon size={14} className="rtl:rotate-180" /></>}

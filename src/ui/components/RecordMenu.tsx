@@ -56,7 +56,7 @@ export function RecordControls({
       {!flowRecording && flowStepCount > 0 && <MenuRow icon={<TrashIcon size={15} />} label={t("clearSavedFlow")} onClick={onClearFlow} />}
       {flowStatus && (
         <p role="status" aria-live="polite" className={cx(
-          "px-2 pb-1 pt-1.5 text-xs font-semibold",
+          "px-2.5 pb-1 pt-1.5 text-[13.5px] font-semibold",
           flowStatus.tone === "success" && "text-accent",
           flowStatus.tone === "error" && "text-danger",
           flowStatus.tone === "warning" && "text-warn",
@@ -82,7 +82,7 @@ export function RecordingBar({ tabRecording, tabRecordingTime, onStopTab, flowRe
   const { t } = useI18n();
   if (!tabRecording && !flowRecording) return null;
   return (
-    <div data-recording-bar className="pointer-events-none fixed inset-x-0 top-4 z-[90] flex flex-col items-center gap-1.5 px-4">
+    <div data-recording-bar className="pointer-events-none fixed inset-x-0 top-2.5 z-[90] flex flex-col items-center gap-1.5 px-4">
       {tabRecording && (
         <RecordingPill label={t("recordingTabNow")} detail={tabRecordingTime} action={t("stopAndSaveVideo")} onStop={onStopTab} />
       )}
@@ -95,11 +95,11 @@ export function RecordingBar({ tabRecording, tabRecordingTime, onStopTab, flowRe
 
 function RecordingPill({ label, detail, action, onStop }: { label: string; detail: string; action: string; onStop: () => void }) {
   return (
-    <div role="group" aria-label={label} className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-full border border-record/30 bg-surface py-1 pe-1 ps-3 text-[13px] font-medium text-ink shadow-float">
+    <div role="group" aria-label={label} className="pointer-events-auto flex max-w-full items-center gap-2.5 rounded-[18px] bg-surface py-1 pe-1 ps-3 text-[14.5px] font-semibold text-ink shadow-popover">
       <span aria-hidden="true" className="size-2.5 shrink-0 animate-pulse rounded-full bg-record" />
       <span className="min-w-0 truncate">{label}</span>
       <span dir="ltr" className="shrink-0 font-mono text-xs text-muted">{detail}</span>
-      <button type="button" onClick={onStop} className={cx("flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-record px-3 text-xs font-semibold text-white hover:brightness-110", focusRing)}>
+      <button type="button" onClick={onStop} className={cx("flex h-9 shrink-0 items-center gap-1.5 rounded-[14px] bg-record px-3 text-[14px] font-semibold text-white hover:brightness-110", focusRing)}>
         <StopIcon size={11} />{action}
       </button>
     </div>
@@ -116,16 +116,16 @@ function MenuRow({ icon, label, hint, detail, active = false, disabled = false, 
       aria-pressed={active || undefined}
       onClick={onClick}
       className={cx(
-        "flex w-full gap-2.5 rounded-[10px] px-2.5 text-start text-[13px] disabled:cursor-not-allowed disabled:opacity-40",
-        hint ? "items-start py-2" : "h-9 items-center",
-        active ? "bg-record/10 text-record" : "text-ink hover:bg-sunken",
+        "flex w-full gap-2.5 rounded-xl px-2.5 text-start text-[15px] disabled:cursor-not-allowed disabled:opacity-40",
+        hint ? "items-start py-2" : "h-[38px] items-center",
+        active ? "bg-record/10 text-record" : "text-ink hover:bg-press",
         focusRing,
       )}
     >
-      <span className={cx("grid w-4 shrink-0 place-items-center", hint && "mt-px")}>{icon}</span>
+      <span className={cx("grid w-5 shrink-0 place-items-center", hint && "mt-px")}>{icon}</span>
       <span className="grid min-w-0 flex-1 gap-px">
         <span className="truncate font-semibold">{label}</span>
-        {hint && <span className="text-[11.5px] leading-snug text-muted">{hint}</span>}
+        {hint && <span className="text-[13px] leading-snug text-muted">{hint}</span>}
       </span>
       {detail && <span className="shrink-0 font-mono text-xs">{detail}</span>}
     </button>

@@ -70,4 +70,18 @@ describe("local visual baseline persistence", () => {
     await expect(writeBaseline(identity, huge)).rejects.toThrow("storage");
     expect(await readUsage()).toEqual({ count: 0, bytes: 0 });
   });
+  it("makes room for a saved picture by dropping the oldest Track changes picture", async () => {
+    for (let i = 0; i < 98; i++) {
+      const id = { ...identity, deviceId: `device-${i}` };
+      await writeBaseline(id, record(id));
+    }
+    const older = { ...identity, deviceId: "iphone#track" }, newer = { ...identity, deviceId: "pixel#track" };
+    await writeBaseline(older, record(older, "png", 1));
+    await writeBaseline(newer, record(newer, "png", 2));
+    await writeBaseline(identity, record());
+    expect(await readBaselineMeta(identity)).toMatchObject({ deviceName: "iPhone" });
+    expect(await readBaselineMeta(older)).toBeUndefined();
+    expect(await readBaselineMeta(newer)).toBeDefined();
+    expect(await readUsage()).toEqual({ count: 100, bytes: 600 });
+  });
 });

@@ -30,7 +30,7 @@ function isSavedPreset(value: unknown): value is SavedPreset {
   if (!value || typeof value !== "object") return false;
   const preset = value as Record<string, unknown>;
   return typeof preset.id === "string" && typeof preset.name === "string"
-    && Array.isArray(preset.deviceIds) && preset.deviceIds.every(id => typeof id === "string");
+    && Array.isArray(preset.deviceIds) && preset.deviceIds.length > 0 && preset.deviceIds.every(id => typeof id === "string");
 }
 
 // Saved and built-in device sets. Built-in sets can be hidden and restored.

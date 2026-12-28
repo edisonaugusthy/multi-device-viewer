@@ -1,3 +1,4 @@
+import { copyText } from "../../app/copy-text";
 import { useEffect, useRef, useState } from "react";
 import { useI18n, type TranslationKey } from "../../app/i18n";
 import type { PreviewIdentity } from "../../domain/simulator/preview-identity";
@@ -68,7 +69,7 @@ export function IdentityDialog({ columns, onClose }: { columns: IdentityColumn[]
   ];
   const described = columns.map(column => ({ column, described: column.identity ? describeIdentity(column.identity, mine.language) : mine }));
   const grid = { gridTemplateColumns: `180px repeat(${Math.max(1, columns.length)}, minmax(0, 1fr))` };
-  const copy = (key: string, text: string) => void navigator.clipboard.writeText(text).then(() => setCopied(key)).catch(() => undefined);
+  const copy = (key: string, text: string) => void copyText(text).then(() => setCopied(key)).catch(() => undefined);
   const json = JSON.stringify(Object.fromEntries(columns.map(column => [column.name, column.identity ?? null])), null, 2);
 
   return (

@@ -1,10 +1,12 @@
+import { copyText } from "../../app/copy-text";
+import { randomId } from "../../domain/random-id";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { getViewerContext } from "../../app/viewer-context";
 import { useI18n, type TranslationKey } from "../../app/i18n";
 import { measureViewport } from "../../domain/visual-regression/capture-viewport";
 import {
-  baselineKey, VisualRegressionError,
+  baselineKey, TRACKED_SUFFIX, VisualRegressionError,
   type BaselineIdentity, type BaselineMeta, type VisualComparison, type VisualRegressionErrorCode,
 } from "../../domain/visual-regression/visual-regression.types";
 import { requestVisualRegression } from "../../infrastructure/visual-regression/visual-regression-client";
@@ -58,13 +60,13 @@ interface Tracked {
   paused?: TranslationKey;
 }
 /** Track changes keeps its own pictures, apart from the "before" pictures people save. */
-const trackIdentity = (identity: BaselineIdentity): BaselineIdentity => ({ ...identity, deviceId: `${identity.deviceId}#track` });
+const trackIdentity = (identity: BaselineIdentity): BaselineIdentity => ({ ...identity, deviceId: `${identity.deviceId}${TRACKED_SUFFIX}` });
 
 /** Asks the preview to hide what the viewer draws inside the page (Layout check marks). */
 function preparePage(frame: HTMLIFrameElement, slotId: string, hidden: boolean): Promise<void> {
   const target = frame.contentWindow;
   if (!target) return Promise.resolve();
-  const requestId = crypto.randomUUID();
+  const requestId = randomId();
   return new Promise(resolve => {
     const done = () => { clearTimeout(timer); window.removeEventListener("message", onMessage); resolve(); };
     const onMessage = (event: MessageEvent) => {
@@ -300,6 +302,7 @@ export function useVisualRegression(options: Options) {
       }
       const before = await requestVisualRegression({ action: "read", identity: target });
       if (!before) {
+        if (pinned) setPinned(key, false);
         await requestVisualRegression({ action: "save", captureId });
         snapshots.current = { last: snapshot, latest: snapshot };
         if (mounted.current) setTracked({ count: 0, changes: [], comparedAt: Date.now(), since: Date.now(), paused: undefined });
@@ -423,7 +426,7 @@ export function useVisualRegression(options: Options) {
           options={[{ value: "last", label: t("trackLastReload") }, { value: "pinned", label: t("trackPinned") }]}/>
         <div className="flex flex-wrap items-center gap-2">
           {changes.length > 0 && <button type="button" data-track-prompt className={visualButton} onClick={() => {
-            void navigator.clipboard.writeText(trackPrompt()).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }).catch(() => {});
+            void copyText(trackPrompt()).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1500); }).catch(() => {});
           }}>{copied ? <><CheckIcon size={13}/> {t("copied")}</> : <><CopyIcon size={13}/> {t("fixPrompt")}</>}</button>}
           <button type="button" data-track-pin disabled={pinned !== undefined && !result?.changedPixels} onClick={() => void pinLatest()} className={visualPrimaryButton}>
             <PinIcon size={13}/> {pinned !== undefined && !result?.changedPixels ? t("trackPinned") : t("trackPinVersion")}

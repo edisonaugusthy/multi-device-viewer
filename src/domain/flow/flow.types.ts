@@ -10,6 +10,7 @@ export interface FlowStep {
   name?: string;
   text?: string;
   value?: string;
+  secret?: boolean;
   checked?: boolean;
   inputType?: string;
   key?: string;
@@ -24,6 +25,7 @@ export interface FlowReplayRequest {
   runId: string;
   steps: FlowStep[];
   startUrl?: string;
+  slotIds: string[];
   startIndexes?: Record<string, number>;
 }
 

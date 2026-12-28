@@ -39,6 +39,7 @@ export const MinusIcon = icon(<path d="M5 12h14" />, { strokeWidth: 2.4 });
 export const CloseIcon = icon(<path d="M18 6 6 18M6 6l12 12" />);
 export const ScrollSyncIcon = icon(<path d="M12 3v18M7 8l5-5 5 5M7 16l5 5 5-5" />, { strokeWidth: 2.2 });
 export const NavigationSyncIcon = icon(<><circle cx="6" cy="19" r="2" /><circle cx="18" cy="5" r="2" /><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7" /></>, { strokeWidth: 2.2 });
+export const ShiftIcon = icon(<path d="M12 4 4 13h4v6h8v-6h4z" />);
 export const LinkIcon = icon(<><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" /><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" /></>);
 export const ReloadIcon = icon(<><path d="M21 12a9 9 0 1 1-3-6.7" /><path d="M21 4v5h-5" /></>);
 export const CompareIcon = icon(<><rect x="3" y="3" width="13" height="13" rx="2" /><rect x="8" y="8" width="13" height="13" rx="2" /></>);

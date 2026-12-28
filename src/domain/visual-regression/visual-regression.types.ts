@@ -8,6 +8,8 @@ export interface BaselineIdentity {
 /** Where the webpage sits inside a cropped capture, in raster pixels: the
  *  fractional origin left by whole-pixel cropping and the exact content size. */
 export interface CaptureCrop { x: number; y: number; width: number; height: number }
+export const TRACKED_SUFFIX = "#track";
+export const isTracked = (identity: BaselineIdentity) => identity.deviceId.endsWith(TRACKED_SUFFIX);
 export interface BaselineMeta {
   identity: BaselineIdentity;
   deviceName: string;

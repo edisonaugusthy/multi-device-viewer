@@ -1,3 +1,4 @@
+import { randomId } from "../../domain/random-id";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getViewerRoot } from "../../app/viewer-context";
 import { readStore, writeStore } from "../../infrastructure/storage/local-store";
@@ -80,6 +81,7 @@ export function useLayoutCheck({ slots, findDevice, slotSize }: {
   const [selected, setSelected] = useState<string | null>(null);
   // Off until switched on; the choice is remembered.
   const [afterReload, setAfterReloadState] = useState(false);
+  const openRef = useRef(open); openRef.current = open;
   const statesRef = useRef(states); statesRef.current = states;
   const afterReloadRef = useRef(afterReload); afterReloadRef.current = afterReload;
   const slotsRef = useRef(slots); slotsRef.current = slots;
@@ -102,7 +104,7 @@ export function useLayoutCheck({ slots, findDevice, slotSize }: {
       for (const slotId of ids) {
         const frame = frameFor(slotId);
         if (!frame?.contentWindow) { next[slotId] = { status: "failed" }; continue; }
-        const requestId = crypto.randomUUID();
+        const requestId = randomId();
         next[slotId] = { status: "checking", requestId };
         frame.contentWindow.postMessage({ type: "MDV_LAYOUT_CHECK_REQUEST", slotId, requestId }, "*");
         clearTimeout(timers.current.get(slotId));
@@ -230,9 +232,9 @@ export function useLayoutCheck({ slots, findDevice, slotSize }: {
 
   // A reloaded page is measured again when the check is open, so the marks follow the edit.
   const onPageReady = useCallback((slotId: string) => {
-    if (!afterReloadRef.current || !statesRef.current[slotId]) return;
+    if (!openRef.current || !afterReloadRef.current || !statesRef.current[slotId]) return;
     clearTimeout(timers.current.get(`ready:${slotId}`));
-    timers.current.set(`ready:${slotId}`, setTimeout(() => run([slotId]), RELOAD_SETTLE_MS));
+    timers.current.set(`ready:${slotId}`, setTimeout(() => { if (openRef.current) run([slotId]); }, RELOAD_SETTLE_MS));
   }, [run]);
   useEffect(() => () => { for (const timer of timers.current.values()) clearTimeout(timer); }, []);
 

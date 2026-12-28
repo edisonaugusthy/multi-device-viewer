@@ -46,7 +46,7 @@ export function mountViewer({ url: pageUrl, sourceTabId, restore, mode = "worksp
     .join("");
   const styles = isolatedCss
     + `\n@layer properties{*,::before,::after,::backdrop{${propertyDefaults}}}`
-    + "\n#root{width:100%;height:100%;isolation:isolate;color-scheme:light;font:16px/1.5 Geist,ui-sans-serif,system-ui,sans-serif} ";
+    + "\n#root{width:100%;height:100%;isolation:isolate;color-scheme:light;font:16px/1.5 var(--mdv-font)} ";
   sheet.replaceSync(styles);
   shadow.adoptedStyleSheets = [sheet];
   const container = document.createElement("div");
@@ -55,6 +55,7 @@ export function mountViewer({ url: pageUrl, sourceTabId, restore, mode = "worksp
   const overflow = document.documentElement.style.getPropertyValue("overflow");
   const overflowPriority = document.documentElement.style.getPropertyPriority("overflow");
   const root = createRoot(container);
+  const pageFocus = document.activeElement;
   const removalObserver = new MutationObserver(() => { if (!overlay.isConnected) close(); });
   const dispose = () => {
     removalObserver.disconnect();
@@ -66,6 +67,7 @@ export function mountViewer({ url: pageUrl, sourceTabId, restore, mode = "worksp
     }
     window.removeEventListener("pagehide", close);
     root.unmount();
+    if (!floating && pageFocus instanceof HTMLElement && document.activeElement === document.body) pageFocus.focus({ preventScroll: true });
   };
   setViewerContext({ root: container, url: pageUrl, sourceTabId, restore, mode, placement, styles, close });
   const parent = floating ? document.documentElement : document.body ?? document.documentElement;

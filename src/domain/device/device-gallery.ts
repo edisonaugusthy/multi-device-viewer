@@ -60,3 +60,37 @@ export function groupGalleryDevices(devices: Device[], query = ""): DeviceGaller
     return matches.length ? [{ id, devices: matches }] : [];
   });
 }
+
+export interface GalleryPlace { x: number; y: number; width: number; height: number }
+
+export function layoutGallery(frames: Array<{ width: number; height: number }>, { width, rowHeight, maxHeight, gapX, gapY }: {
+  width: number; rowHeight: number; maxHeight: number; gapX: number; gapY: number;
+}): { places: GalleryPlace[]; height: number } {
+  const fill = (from: number, to: number) => {
+    const ratios = frames.slice(from, to).reduce((total, frame) => total + frame.width / frame.height, 0);
+    return Math.max(1, width - gapX * (to - from - 1)) / ratios;
+  };
+  const places: GalleryPlace[] = [];
+  let y = 0, previous = maxHeight;
+  for (let start = 0; start < frames.length;) {
+    let end = start + 1;
+    while (end < frames.length && fill(start, end) > rowHeight) end++;
+    if (end - start > 1 && fill(start, end) < rowHeight && fill(start, end - 1) / rowHeight < rowHeight / fill(start, end)) end--;
+    const short = end === frames.length && fill(start, end) > rowHeight;
+    const limit = Math.min(fill(start, end), short ? previous : maxHeight);
+    const sizes = frames.slice(start, end).map(frame => {
+      const scale = Math.min(1, limit / frame.height);
+      return { width: Math.floor(frame.width * scale), height: Math.floor(frame.height * scale) };
+    });
+    const tallest = Math.max(...sizes.map(size => size.height));
+    let x = 0;
+    for (const size of sizes) {
+      places.push({ x, y: y + tallest - size.height, ...size });
+      x += size.width + gapX;
+    }
+    y += tallest + gapY;
+    previous = limit;
+    start = end;
+  }
+  return { places, height: Math.max(0, y - gapY) };
+}

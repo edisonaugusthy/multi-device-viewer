@@ -25,6 +25,7 @@ export const tapeStyle = (tape: Tape): CSSProperties =>
 export interface DevicePlace {
   rect: LayoutRect;
   area: { width: number; height: number; start: number; top: number };
+  shown?: { top: number; bottom: number };
   tape: Tape;
   label?: string;
   enlarged?: boolean;

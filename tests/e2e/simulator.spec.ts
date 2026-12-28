@@ -1317,7 +1317,7 @@ test("names the controls while the pointer rests on them, without moving a devic
   await expect(page.getByRole("tooltip").filter({ hasText: "Reload preview" })).toBeVisible();
 });
 
-test("keeps the All devices row scrollbar for mouse users", async ({ page }) => {
+test("scrolls All devices up and down only, with a scrollbar for mouse users", async ({ page }) => {
   await page.locator("[data-all-devices-toggle]").click();
   await expect(page.locator("[data-gallery-device-id]").first()).toBeVisible();
   // The cards are live pages that take the mouse wheel for themselves, so the
@@ -1326,36 +1326,56 @@ test("keeps the All devices row scrollbar for mouse users", async ({ page }) => 
   const grid = page.locator("[data-gallery-scroll]");
   const { scrollbarWidth, overflows } = await grid.evaluate(element => ({
     scrollbarWidth: getComputedStyle(element).scrollbarWidth,
-    overflows: element.scrollWidth > element.clientWidth,
+    overflows: element.scrollHeight > element.clientHeight * 2 && element.scrollWidth <= element.clientWidth,
   }));
   expect(overflows).toBe(true);
   expect(scrollbarWidth).not.toBe("none");
 });
 
-test("shows All devices in one row, each whole on screen and as high as the window allows", async ({ page }) => {
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await page.locator("[data-all-devices-toggle]").click();
-  const devices = page.locator("[data-gallery-device-id] [data-device-capture]");
-  await expect(devices.nth(2)).toBeVisible();
-  const boxes = await Promise.all([0, 1, 2].map(async index => (await devices.nth(index).boundingBox())!));
-  for (const box of boxes) {
-    expect(box.y).toBeGreaterThanOrEqual(0);
-    expect(Math.abs(box.y + box.height - 890)).toBeLessThan(2);
-    expect(box.height).toBeGreaterThan(780);
-  }
-  expect(boxes[1].x).toBeGreaterThan(boxes[0].x + boxes[0].width);
-
+test("shows All devices in rows that fill the width, and reaches every device by scrolling down", async ({ page }) => {
   const nav = page.locator("[data-all-devices-view] nav");
-  await nav.getByRole("button", { name: /^Laptops/ }).click();
-  await expect(devices.first()).toBeVisible();
-  const laptop = (await devices.first().boundingBox())!;
-  expect(laptop.width).toBeGreaterThan(1000);
-  expect(laptop.x + laptop.width).toBeLessThanOrEqual(1600);
-  await nav.getByRole("button", { name: /^TVs/ }).click();
-  await expect(devices.first()).toBeVisible();
-  const tv = (await devices.first().boundingBox())!;
-  expect(tv.y).toBeGreaterThanOrEqual(0);
-  expect(tv.x + tv.width).toBeLessThanOrEqual(1600);
+  const cards = page.locator("[data-gallery-device-id]");
+  const scroller = page.locator("[data-gallery-scroll]");
+  const boxes = () => cards.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().toJSON() as DOMRect));
+  await page.setViewportSize({ width: 1280, height: 680 });
+  await page.locator("[data-all-devices-toggle]").click();
+  await expect(cards.first()).toBeVisible();
+  for (const [width, height] of [[1280, 680], [1600, 900], [640, 680]]) {
+    await page.setViewportSize({ width, height });
+    await expect.poll(async () => Math.max(...(await boxes()).map(box => box.right)), { message: `${width} px wide` }).toBeGreaterThan(width - 40);
+    const all = await boxes();
+    expect(all.every(box => box.left >= 0 && box.right <= width && box.height <= height)).toBe(true);
+    const firstRow = all.filter(box => Math.abs(box.bottom - all[0].bottom) < 2);
+    expect(firstRow.length).toBeGreaterThanOrEqual(width === 640 ? 2 : 4);
+    expect(all.some(box => box.top > all[0].bottom && box.top < height)).toBe(true);
+  }
+  await page.setViewportSize({ width: 1280, height: 680 });
+  await page.mouse.move(94, 400);
+  await page.mouse.wheel(0, 700);
+  await expect.poll(() => scroller.evaluate(element => element.scrollTop)).toBeGreaterThan(400);
+  await scroller.evaluate(element => element.scrollTo(0, element.scrollHeight));
+  await expect(cards.last()).toBeInViewport({ ratio: 1 });
+  const count = await cards.count();
+  await expect(page.locator("[data-gallery-load-progress]")).toHaveText(`${count} of ${count}`);
+
+  for (const name of [/^Tablets/, /^Laptops/, /^TVs/, /^Watches/]) {
+    await nav.getByRole("button", { name }).click();
+    await expect(cards.first()).toBeVisible();
+    expect((await boxes()).every(box => box.left >= 0 && box.right <= 1280 && box.height <= 680)).toBe(true);
+  }
+});
+
+test("keeps a device's tools on screen when its top is scrolled away", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 680 });
+  await page.locator("[data-all-devices-toggle]").click();
+  const card = page.locator("[data-gallery-device-id]").nth(1);
+  await expect(card.locator("[data-device-capture]")).toBeVisible();
+  await page.locator("[data-gallery-scroll]").evaluate(element => element.scrollTo(0, 200));
+  const box = (await card.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height - 40);
+  const tools = card.locator("[data-device-toolbar]");
+  await expect(tools).toHaveCSS("opacity", "1");
+  await expect(tools).toBeInViewport({ ratio: 1 });
 });
 
 test("shows an enlarged All devices preview above the backdrop", async ({ page }) => {
@@ -1419,10 +1439,9 @@ test("moves and resizes All devices previews like workspace devices, each named 
   expect(Math.abs(resized.x - after.x)).toBeLessThan(3);
 });
 
-test("moves a short All devices preview up into the free space above it, and no further than the window", async ({ page }) => {
+test("moves an All devices preview up over the row above it, and no further than the top", async ({ page }) => {
   await page.locator("[data-all-devices-toggle]").click();
-  await page.locator("[data-all-devices-view] nav").getByRole("button", { name: /^Watches/ }).click();
-  const card = page.locator("[data-gallery-device-id]").first();
+  const card = page.locator("[data-gallery-device-id]").nth(4);
   const device = card.locator("[data-device-capture]");
   await expect(device).toBeVisible();
   await device.hover();
@@ -1434,7 +1453,8 @@ test("moves a short All devices preview up into the free space above it, and no 
   await page.mouse.up();
   const after = (await device.boundingBox())!;
   expect(after.y).toBeLessThan(before.y - 100);
-  expect(after.y).toBeGreaterThanOrEqual(0);
+  const scrolled = await page.locator("[data-gallery-scroll]").evaluate(element => element.scrollTop);
+  expect(after.y + scrolled).toBeGreaterThanOrEqual(0);
 });
 
 test("steps through the category from the enlarged All devices preview", async ({ page }) => {

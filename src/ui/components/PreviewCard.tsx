@@ -975,11 +975,12 @@ export const PreviewCard = memo(function PreviewCard({
     const { rect, area } = place;
     const floor = area.height - 10 - rect.y;
     const ceiling = area.top - rect.y;
+    const shown = place.shown ?? { top: area.top, bottom: area.height };
     const tabTop = Math.max(ceiling + 4, visualTop + (place.stacked ? 14 : sides.inset >= 40 ? 4 : Math.min(46, sides.corner * scale + 8)));
     return {
       tab: { insetInlineStart: Math.max(area.start + 1 - rect.x, deviceStart - TAB_OFFSET), top: tabTop },
       tabRoom: Math.max(64, Math.min(floor, visualTop + scaledHeight) - tabTop),
-      tools: { insetInlineStart: Math.max(Math.max(2, area.start - 4) - rect.x, deviceStart - TOOLS_OFFSET), top: Math.max(ceiling, Math.min(visualTop + 4, floor - toolsHeight)) },
+      tools: { insetInlineStart: Math.max(Math.max(2, area.start - 4) - rect.x, deviceStart - TOOLS_OFFSET), top: Math.max(shown.top - rect.y, Math.min(visualTop + 4, shown.bottom - 10 - rect.y - toolsHeight)) },
       peek: { insetInlineStart: deviceStart - TOOLS_OFFSET, top: floor - 40 },
     };
   })();
@@ -1003,7 +1004,7 @@ export const PreviewCard = memo(function PreviewCard({
     onExpand?.(slot.id);
   };
   const menuSide = place && toolsAt && place.rect.x + toolsAt.insetInlineStart + 48 + 320 > place.area.width ? "end-full me-2" : "start-full ms-2";
-  const menuRoom = place && toolsAt ? Math.max(220, toolsHeight + place.rect.y + toolsAt.top - place.area.top) : 400;
+  const menuRoom = place && toolsAt ? Math.max(220, toolsHeight + place.rect.y + toolsAt.top - (place.shown?.top ?? place.area.top)) : 400;
   const openInTab = () => window.open(currentPageUrlRef.current || slot.url, "_blank", "noopener,noreferrer");
   const viewportLabel = `${viewportSize.width}×${viewportSize.height}`;
 
@@ -1136,7 +1137,7 @@ export const PreviewCard = memo(function PreviewCard({
             tape={place.tape}
             enlarged={onExpand ? Boolean(place.enlarged) : undefined}
             enlargeLabel={enlargeLabel}
-            room={place.area.height - place.area.top - 10}
+            room={(place.shown ? place.shown.bottom - place.shown.top : place.area.height - place.area.top) - 10}
             visible={revealToolbar || deviceHovered || controlsOpen || languageOpen}
             tourTarget={first ? "device-controls" : undefined}
             canRotate={canRotate}

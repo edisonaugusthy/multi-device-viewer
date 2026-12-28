@@ -4,7 +4,7 @@ import { useI18n, type TranslationKey } from "../../app/i18n";
 import { FEATURES } from "../../app/feature-flags";
 import { SimulatorScopeProvider, useSimulator, useSimulatorRef } from "../../app/SimulatorProvider";
 import { getViewerEventTarget } from "../../app/viewer-context";
-import { groupGalleryDevices, newestFirst, type DeviceGalleryGroupId, type DeviceGalleryGroup } from "../../domain/device/device-gallery";
+import { groupGalleryDevices, layoutGallery, newestFirst, type GalleryPlace, type DeviceGalleryGroupId, type DeviceGalleryGroup } from "../../domain/device/device-gallery";
 import { createGalleryLoadQueue, isLocalDevelopmentUrl, LOCAL_GALLERY_CONCURRENCY, type GalleryLoadSnapshot, type GalleryLoadStatus, type GalleryLoadResult } from "../../domain/device/gallery-load-queue";
 import { getDefaultOrientation, nextOrientation, supportsOrientation, toLandscapeAwareSize } from "../../domain/device/device-service";
 import { getBrowserGeometry, type BrowserPreferences } from "../../domain/device/browser-geometry";
@@ -45,6 +45,9 @@ import { readStore, writeStore } from "../../infrastructure/storage/local-store"
 type GalleryLoadingMode = "fast" | "gentle";
 const POPUP_SLOT_ID = "gallery-popup";
 const GALLERY_GAP = 36;
+const GALLERY_ROW_GAP = 28;
+const GALLERY_ROW_MAX = 520;
+const GALLERY_SCROLL_PAUSE_MS = 250;
 const GALLERY_RAIL = 78;
 const TAB_ROOM = 26;
 const EDGE = 10;
@@ -53,6 +56,11 @@ const EDGE = 10;
 const GALLERY_KEEP_MARGIN = 800;
 const GALLERY_UNLOAD_DELAY_MS = 1000;
 const LOADING_MODE_KEY = "mdvGalleryLoadingMode";
+const WIDE_GROUPS = new Set<DeviceGalleryGroupId>(["laptop", "desktop", "tv"]);
+const galleryFrame = (device: Device, slot: PreviewSlot, free: boolean) => {
+  const size = supportsOrientation(device) ? toLandscapeAwareSize(device.cssViewport, slot.orientation) : device.cssViewport;
+  return free ? size : estimateDeviceFrameSize({ device, showFrame: slot.showFrame, showStatusBar: true, showUrlBar: true, viewportSize: size });
+};
 const loadingPolicy = (mode: GalleryLoadingMode | null, paused: boolean, local: boolean) => ({
   concurrency: mode === "gentle" ? 2 : local ? LOCAL_GALLERY_CONCURRENCY : undefined,
   intervalMs: mode === "gentle" ? 1000 : 0,
@@ -160,8 +168,8 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   const scrollRef = useRef<HTMLDivElement>(null);
   const railRef = useRef<HTMLElement>(null);
   const [position, setPosition] = useState(1);
-  const [barHeight, setBarHeight] = useState(0);
-  useLayoutEffect(() => { const scroller = scrollRef.current; if (scroller) setBarHeight(scroller.offsetHeight - scroller.clientHeight); }, [expandedDeviceId]);
+  const [barWidth, setBarWidth] = useState(0);
+  useLayoutEffect(() => { const scroller = scrollRef.current; if (scroller) setBarWidth(scroller.offsetWidth - scroller.clientWidth); }, []);
   const [menu, setMenu] = useState<"loading" | "sync" | null>(null);
   const closeMenu = useCallback(() => setMenu(null), []);
   useDismiss(menu !== null, [railRef], closeMenu);
@@ -262,13 +270,13 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
     const top = restoreScroll.current;
     restoreScroll.current = 0;
     if (!top) return;
-    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollLeft = getComputedStyle(scrollRef.current).direction === "rtl" ? -top : top; }); });
+    let frame = requestAnimationFrame(() => { frame = requestAnimationFrame(() => { if (scrollRef.current) scrollRef.current.scrollTop = top; }); });
     return () => cancelAnimationFrame(frame);
   }, []);
   useEffect(() => {
     const scroller = scrollRef.current;
     if (!onStateChange || !scroller) return;
-    const report = () => onStateChange({ category: group.id, scrollTop: Math.abs(scroller.scrollLeft) });
+    const report = () => onStateChange({ category: group.id, scrollTop: scroller.scrollTop });
     report();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const onScroll = () => { clearTimeout(timer); timer = setTimeout(report, 300); };
@@ -282,20 +290,21 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
     const locate = () => {
       const view = scroller.getBoundingClientRect();
       const cards = Array.from(scroller.querySelectorAll<HTMLElement>("[data-gallery-device-id]"));
-      const index = cards.findIndex(card => { const box = card.getBoundingClientRect(); const middle = box.left + box.width / 2; return middle > view.left + 40 && middle < view.right; });
-      if (index >= 0) setPosition(index + 1);
+      const index = cards.findLastIndex(card => { const box = card.getBoundingClientRect(); return box.top + box.height / 2 < view.bottom; });
+      setPosition(Math.max(0, index) + 1);
     };
-    const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(locate); };
-    const onWheel = (event: WheelEvent) => {
-      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      event.preventDefault();
-      scroller.scrollLeft += (getComputedStyle(scroller).direction === "rtl" ? -1 : 1) * event.deltaY * (event.deltaMode === 1 ? 32 : 1);
+    let settle: ReturnType<typeof setTimeout> | undefined;
+    const update = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(locate); };
+    const onScroll = () => {
+      update();
+      scroller.dataset.scrolling = "";
+      clearTimeout(settle);
+      settle = setTimeout(() => { delete scroller.dataset.scrolling; }, GALLERY_SCROLL_PAUSE_MS);
     };
-    onScroll();
+    update();
     scroller.addEventListener("scroll", onScroll, { passive: true });
-    scroller.addEventListener("wheel", onWheel, { passive: false });
-    return () => { cancelAnimationFrame(frame); scroller.removeEventListener("scroll", onScroll); scroller.removeEventListener("wheel", onWheel); };
-  }, []);
+    return () => { cancelAnimationFrame(frame); clearTimeout(settle); delete scroller.dataset.scrolling; scroller.removeEventListener("scroll", onScroll); };
+  }, [size]);
   const previewLoaded = useCallback((id: string, request: number, status: GalleryLoadResult) => {
     if (loadQueueRef.current?.generation === refreshVersion) loadQueueRef.current.queue.settle(id, request, status);
   }, [refreshVersion]);
@@ -447,6 +456,17 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   const synced = sync.scroll || sync.navigation;
   const quiet = expandedDeviceId !== null;
   const top = narrow && !viewMode ? BAR_HEIGHT : EDGE;
+  const start = viewMode || narrow ? 4 : GALLERY_RAIL;
+  const free = display.previewStyle === "free";
+  const layout = useMemo(() => {
+    const room = size.height - top - EDGE;
+    return layoutGallery(devices.map(device => galleryFrame(device, slotsByDevice.get(device.id)!, free)), {
+      width: Math.max(120, size.width - barWidth - start - TAB_ROOM - EDGE), maxHeight: Math.max(120, room),
+      rowHeight: Math.max(120, Math.min(GALLERY_ROW_MAX, room, size.height * (WIDE_GROUPS.has(group.id) ? 0.5 : 0.7))),
+      gapX: GALLERY_GAP, gapY: GALLERY_ROW_GAP,
+    });
+  }, [barWidth, devices, free, group.id, size.height, size.width, slotsByDevice, start, top]);
+  const contentHeight = top + layout.height + EDGE;
   const tools = <>
     <button type="button" aria-label={t(loadingPaused ? "resumeLoading" : "pauseLoading")} title={t(loadingPaused ? "resumeLoading" : "pauseLoading")} onClick={onToggleLoading} className={barIcon}>{loadingPaused ? <PlayIcon size={19} /> : <PauseIcon size={19} />}</button>
     <button type="button" aria-label={t("reloadAll")} title={t("resetGalleryPreviews")} onClick={refreshAll} className={barIcon}><ReloadIcon size={19} /></button>
@@ -514,13 +534,12 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
         )}
 
         <div ref={scrollRef} data-gallery-scroll tabIndex={quiet ? -1 : 0} aria-label={t("allDevices")}
-          className={cx("absolute inset-0 isolate overflow-y-hidden overscroll-contain outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent", quiet ? "overflow-x-hidden" : "overflow-x-scroll")}>
-          <section key={group.id} data-gallery-group={group.id} aria-labelledby={`gallery-heading-${group.id}`} className="h-full w-max"
-            style={{ paddingInlineStart: (viewMode || narrow ? 4 : GALLERY_RAIL) + TAB_ROOM, paddingInlineEnd: EDGE + 8 }}>
+          className={cx("absolute inset-0 isolate overflow-x-hidden overscroll-contain data-scrolling:[&_iframe]:pointer-events-none outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent", quiet ? "overflow-y-hidden [scrollbar-gutter:stable]" : "overflow-y-scroll")}>
+          <section key={group.id} data-gallery-group={group.id} aria-labelledby={`gallery-heading-${group.id}`} className="overflow-x-clip">
             <h1 id={`gallery-heading-${group.id}`} className="sr-only">{t(groupLabels[group.id])} · {t("galleryWidthRange", { range: widthRange })}</h1>
-            <div data-gallery-grid className="flex h-full items-end" style={{ gap: GALLERY_GAP, paddingBottom: Math.max(0, EDGE - barHeight) }}>
-              {group.devices.map(device => <GalleryCard key={`${device.id}-${refreshVersion}`} device={device} slot={slotsByDevice.get(device.id)!} display={display} scrollRef={scrollRef} view={size} top={top}
-                start={viewMode || narrow ? 4 : GALLERY_RAIL} inactive={quiet}
+            <div data-gallery-grid className="relative" style={{ height: contentHeight }}>
+              {group.devices.map((device, index) => <GalleryCard key={`${device.id}-${refreshVersion}`} device={device} slot={slotsByDevice.get(device.id)!} display={display} scrollRef={scrollRef} view={size} top={top}
+                start={start} at={layout.places[index]} contentHeight={contentHeight} inactive={quiet}
                 loadRequest={currentLoads?.requests.get(`gallery-${device.id}`)} loadStatus={currentLoads?.states.get(`gallery-${device.id}`) ?? "queued"}
                 onPreviewLoad={previewLoaded} onPreviewReady={previewReady} layer={layers[slotsByDevice.get(device.id)!.id]} onRaise={raise} onEnlarge={enlarge} onLiveChange={setSlotLive} onNearChange={setSlotNear}/>)}
             </div>
@@ -541,9 +560,9 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   );
 }
 
-const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef, view, top, start, inactive, loadRequest, loadStatus, layer, onRaise, onPreviewLoad, onPreviewReady, onEnlarge, onLiveChange, onNearChange }: {
+const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef, view, top, start, at, contentHeight, inactive, loadRequest, loadStatus, layer, onRaise, onPreviewLoad, onPreviewReady, onEnlarge, onLiveChange, onNearChange }: {
   device: Device; slot: PreviewSlot; display: DisplaySettings; scrollRef: RefObject<HTMLDivElement | null>;
-  view: { width: number; height: number }; top: number; start: number;
+  view: { width: number; height: number }; top: number; start: number; at: GalleryPlace; contentHeight: number;
   /** True while the enlarged popup is open: the card stays in place but goes quiet. */
   inactive: boolean;
   loadRequest?: number; loadStatus: GalleryLoadStatus;
@@ -579,20 +598,29 @@ const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef
     return () => onNearChange(slot.id, false);
   }, [near, onNearChange, slot.id]);
   const size = supportsOrientation(device) ? toLandscapeAwareSize(device.cssViewport, slot.orientation) : device.cssViewport;
-  const frame = display.previewStyle === "free" ? size
-    : estimateDeviceFrameSize({ device, showFrame: slot.showFrame, showStatusBar: true, showUrlBar: true, viewportSize: size });
-  const scale = Math.min(1, (view.height - top - EDGE) / frame.height, (view.width - start - TAB_ROOM - EDGE) / frame.width);
-  const width = Math.round(frame.width * scale);
-  const height = Math.round(frame.height * scale);
+  const { width, height } = at;
+  const x = start + TAB_ROOM + at.x;
+  const y = top + at.y;
+  const [pointed, setPointed] = useState(false);
+  const [scrolled, setScrolled] = useState(0);
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (!pointed || !scroller) return;
+    const follow = () => setScrolled(scroller.scrollTop);
+    follow();
+    scroller.addEventListener("scroll", follow, { passive: true });
+    return () => scroller.removeEventListener("scroll", follow);
+  }, [pointed, scrollRef]);
   const place = useMemo(() => ({
-    rect: { x: TAB_ROOM + EDGE, y: view.height - EDGE - height, width, height },
-    area: { width: Number.POSITIVE_INFINITY, height: view.height, start: 0, top }, tape: "ink" as const,
-  }), [height, top, view.height, width]);
+    rect: { x, y, width, height },
+    area: { width: view.width, height: contentHeight, start, top },
+    shown: { top: scrolled + top, bottom: scrolled + view.height }, tape: "ink" as const,
+  }), [contentHeight, height, scrolled, start, top, view.height, view.width, width, x, y]);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { root: scrollRef.current, rootMargin: "0px 200px" });
-    const keep = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: scrollRef.current, rootMargin: `0px ${GALLERY_KEEP_MARGIN}px` });
+    const observer = new IntersectionObserver(([entry]) => setVisible(entry.isIntersecting), { root: scrollRef.current, rootMargin: "200px 0px" });
+    const keep = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { root: scrollRef.current, rootMargin: `${GALLERY_KEEP_MARGIN}px 0px` });
     observer.observe(element);
     keep.observe(element);
     return () => { observer.disconnect(); keep.disconnect(); };
@@ -608,7 +636,9 @@ const GalleryCard = memo(function GalleryCard({ device, slot, display, scrollRef
   // workspace canvas, a device and its name can be dragged over the other
   // cards and its corner resizes it, so only those parts take the pointer.
   return <div ref={ref} data-gallery-device-id={device.id} data-gallery-width={size.width} data-gallery-height={size.height} data-gallery-load-state={loadStatus}
-    inert={inactive} aria-hidden={inactive || undefined} style={{ width, height, zIndex: layer }} className={cx("group/device pointer-events-none relative shrink-0",
+    inert={inactive} aria-hidden={inactive || undefined} style={{ width, height, top: y, insetInlineStart: x, zIndex: layer }}
+    onPointerEnter={() => setPointed(true)} onPointerLeave={() => setPointed(false)} onFocus={() => setPointed(true)}
+    className={cx("group/device pointer-events-none absolute",
       !inactive && "hover:!z-[100000] focus-within:!z-[100000]",
       // Far-offscreen cards whose page has settled skip style, layout and paint
       // (and their pages' rendering) while keeping each document and its state.

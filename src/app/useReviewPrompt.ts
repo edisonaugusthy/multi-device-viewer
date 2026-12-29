@@ -20,6 +20,7 @@ export function useReviewPrompt({ enabled, hasDeviceView, canPresent }: UseRevie
   const [foreground, setForeground] = useState(() => document.visibilityState !== "hidden");
   const [error, setError] = useState(false);
   const qualifiedThisSession = useRef(false);
+  const viewedMs = useRef(0);
   const presenting = useRef(false);
   const activityVersion = useRef(0);
   const mounted = useRef(true);
@@ -78,13 +79,17 @@ export function useReviewPrompt({ enabled, hasDeviceView, canPresent }: UseRevie
 
   useEffect(() => {
     if (!enabled || !foreground || !stateReady || !hasDeviceView || qualifiedThisSession.current || error) return;
+    const startedAt = Date.now();
     const timer = window.setTimeout(() => {
       qualifiedThisSession.current = true;
       void dispatch("session").then(() => {
         if (mounted.current) setSessionQualified(true);
       }).catch(() => { qualifiedThisSession.current = false; });
-    }, QUALIFIED_SESSION_MS);
-    return () => window.clearTimeout(timer);
+    }, Math.max(0, QUALIFIED_SESSION_MS - viewedMs.current));
+    return () => {
+      window.clearTimeout(timer);
+      viewedMs.current += Date.now() - startedAt;
+    };
   }, [dispatch, enabled, foreground, hasDeviceView, stateReady, error]);
 
   useEffect(() => {
@@ -128,8 +133,7 @@ export function useReviewPrompt({ enabled, hasDeviceView, canPresent }: UseRevie
     };
     const activity = () => { activityVersion.current++; schedule(); };
     const previewActivity = (event: MessageEvent) => {
-      // Scrolls inside website frames do not bubble to the viewer's document.
-      if (event.data?.type !== "MDV_SCROLL_SYNC_EVENT" && event.data?.type !== "MDV_INTERACTION_EVENT" && event.data?.type !== "MDV_BROWSER_SCROLL") return;
+      if (event.data?.type !== "MDV_USER_ACTIVITY") return;
       if (Array.from(getViewerRoot().querySelectorAll("iframe")).some(frame => frame.contentWindow === event.source)) activity();
     };
     const activityEvents = ["pointerdown", "keydown", "wheel", "scroll"] as const;

@@ -45,7 +45,7 @@ describe("shared review commands", () => {
     expect(f.stored()).toMatchObject({ promptCount: 1, postponedCount: 1, featureRequestShown: true });
   });
   it("grants the feature request once even when two viewers claim it before a review becomes eligible", async () => {
-    const f = fixture(false, { qualifiedSessions: 4 });
+    const f = fixture(false, { qualifiedSessions: 2 });
     const claims = await Promise.all([f.command("present-feature"), f.command("present-feature")]);
     expect(claims.map(claim => claim.presented)).toEqual([true, false]);
     await f.command("session");

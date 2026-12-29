@@ -70,6 +70,10 @@ const devices = Object.fromEntries(shown.map(({ key, id, name }) => {
   const screen = Object.values(art.viewport)[0];
   const width = art.width * art.renderScale;
   const height = art.height * art.renderScale;
+  // A notched Mac leaves its menu bar strip open above the page, and the browser picture fills it.
+  const menu = screen.menuBar?.height ?? 0;
+  const corner = percent(screen.cornerRadius ?? 0, width);
+  const topCorner = menu ? percent(screen.menuBar.cornerRadius ?? 0, width) : corner;
   return [key, {
     key, id, name,
     cssWidth: art.cssViewport.width,
@@ -77,9 +81,9 @@ const devices = Object.fromEntries(shown.map(({ key, id, name }) => {
     artHeight: art.height,
     ratio: +(width / height).toFixed(5),
     screen: {
-      left: percent(screen.left, width), top: percent(screen.top, height),
-      width: percent(screen.width, width), height: percent(screen.height, height),
-      radius: percent(screen.cornerRadius ?? 0, width),
+      left: percent(screen.left, width), top: percent(screen.top - menu, height),
+      width: percent(screen.width, width), height: percent(screen.height + menu, height),
+      radius: `${topCorner}cqw ${topCorner}cqw ${corner}cqw ${corner}cqw`,
     },
   }];
 }));

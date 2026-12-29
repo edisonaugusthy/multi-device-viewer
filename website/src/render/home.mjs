@@ -21,7 +21,7 @@ const tape = (device, color) => `<span class="tape tape-${color}"><span>${esc(de
 function deviceFrame(device, { className = "", screen, color, extra = "", lazy = true, scroll }) {
   const { screen: s } = device;
   const attributes = scroll ? ` data-scroll tabindex="0" role="region" aria-label="${scroll}"` : "";
-  return `<div class="device device-${device.key}${className ? ` ${className}` : ""}" style="--ratio:${device.ratio};--sl:${s.left}%;--st:${s.top}%;--sw:${s.width}%;--sh:${s.height}%;--sr:${s.radius}cqw">
+  return `<div class="device device-${device.key}${className ? ` ${className}` : ""}" style="--ratio:${device.ratio};--sl:${s.left}%;--st:${s.top}%;--sw:${s.width}%;--sh:${s.height}%;--sr:${s.radius}">
         <div class="device-screen"><div class="device-page"${attributes}>${screen}</div><img class="device-ui" src="${screenshot(`browser-${device.key}`)}" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async"></div>
         <img class="device-art" src="${url(`frames/${device.id}.webp`)}" width="${device.artWidth}" height="${device.artHeight}" alt=""${lazy ? ' loading="lazy"' : ""} decoding="async">
         ${color ? tape(device, color) : ""}${extra}

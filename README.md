@@ -180,7 +180,7 @@ npm run build
 npm run zip
 npm run test:e2e
 npm run test:extension   # the extension smoke test, then scripts/check-session-windows.mjs (guest session, always-on-top window), scripts/check-auto-reload.mjs (a rebuilt local site) and scripts/check-plain-http.mjs (a site without https)
-npm run validate:chrome-zip -- .output/multi-device-viewer-0.5.4-chrome.zip
+npm run validate:chrome-zip -- .output/multi-device-viewer-0.5.5-chrome.zip
 ```
 
 The production Chrome extension and zip are written to `.output/`.

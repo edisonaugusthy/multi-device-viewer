@@ -20,12 +20,43 @@ export async function checkReviewPrompt({ simulator, worker, context, page }) {
   const reviewState = () => worker.evaluate(async () =>
     (await chrome.storage.local.get("mdvReviewPromptState")).mdvReviewPromptState);
   await expect.poll(async () => (await reviewState()).revision).toBeGreaterThan(0);
-  await simulator.clock.fastForward(59_999);
+  const setHidden = hidden => simulator.evaluate(hidden => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => hidden ? "hidden" : "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }, hidden);
+  await simulator.clock.fastForward(30_000);
+  await setHidden(true);
+  await simulator.clock.fastForward(120_000);
+  await setHidden(false);
+  await simulator.clock.fastForward(29_999);
   expect((await reviewState()).qualifiedSessions).toBe(4);
   await simulator.clock.fastForward(1);
   await expect.poll(async () => (await reviewState()).qualifiedSessions).toBe(5);
-  await simulator.clock.fastForward(5000);
+
+  const preview = simulator.frames().find(frame => frame !== simulator.mainFrame());
+  const heardFromPreview = type => simulator.evaluate(type => new Promise(resolve => {
+    addEventListener("message", function heard(event) {
+      if (event.data?.type !== type) return;
+      removeEventListener("message", heard);
+      resolve();
+    });
+  }), type);
   const prompt = simulator.getByRole("dialog", { name: "Enjoying Mobile View?" });
+  await simulator.clock.fastForward(2000);
+  await preview.evaluate(() => document.querySelector("a").focus());
+  const typed = heardFromPreview("MDV_USER_ACTIVITY");
+  await simulator.keyboard.press("Shift");
+  await typed;
+  await simulator.clock.fastForward(4999);
+  await expect(prompt).toHaveCount(0);
+  const scrolled = heardFromPreview("MDV_SCROLL_SYNC_EVENT");
+  await preview.evaluate(() => {
+    document.body.style.minHeight = "3000px";
+    scrollTo(0, 200);
+  });
+  await simulator.clock.runFor(100);
+  await scrolled;
+  await simulator.clock.fastForward(1);
   await expect(prompt).toBeVisible();
 
   const reviewsUrl = "https://chromewebstore.google.com/detail/mobile-view-device-emulat/jfcnekmenjickfihkniaoaklehjmdhdb/reviews";

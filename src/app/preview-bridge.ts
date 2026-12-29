@@ -728,6 +728,16 @@ export function setupPreviewBridge() {
     }, "*");
   }
 
+  let lastActivityPost = 0;
+  const postUserActivity = (event: Event) => {
+    if (!slotId || !event.isTrusted || Date.now() - lastActivityPost < 500) return;
+    lastActivityPost = Date.now();
+    window.parent.postMessage({ type: "MDV_USER_ACTIVITY", slotId }, "*");
+  };
+  for (const type of ["pointerdown", "keydown", "wheel", "touchmove"]) {
+    window.addEventListener(type, postUserActivity, { capture: true, passive: true });
+  }
+
   window.addEventListener("click", (e) => {
     if ((!scrollSyncEnabled && !flowRecordingEnabled) || !slotId || !e.isTrusted) return;
     const source = resolveInteractionSource(e.target);

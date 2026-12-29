@@ -84,13 +84,20 @@ function TourCards({ steps: TOUR_STEPS, onClose }: { steps: ProductTourStep[]; o
 
   useEffect(() => {
     if (!step.target) return;
-    const target = findTarget();
-    if (!target) return;
     const resizeObserver = new ResizeObserver(updateHighlight);
-    resizeObserver.observe(target);
+    let search = 0;
+    const watch = () => {
+      const target = findTarget();
+      if (!target) return;
+      window.clearInterval(search);
+      resizeObserver.observe(target);
+    };
+    search = window.setInterval(watch, 100);
+    watch();
     const settledLayoutTimer = window.setTimeout(updateHighlight, 250);
     return () => {
       resizeObserver.disconnect();
+      window.clearInterval(search);
       window.clearTimeout(settledLayoutTimer);
     };
   }, [step.target, findTarget, updateHighlight]);

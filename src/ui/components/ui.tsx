@@ -406,19 +406,30 @@ export function useSlotStyle(panelRef: RefObject<HTMLElement | null>, getAnchor:
   const [top, setTop] = useState<number | null>(null);
   const anchorOf = useRef(getAnchor);
   anchorOf.current = getAnchor;
-  useLayoutEffect(() => {
+  const placed = useRef<number | null>(null);
+  const place = useRef(() => {});
+  place.current = () => {
     const panel = panelRef.current;
     if (!open || !slot || !panel) return;
-    const update = () => {
-      const anchor = anchorOf.current() ?? getViewerRoot().querySelector("[data-more-toggle]");
-      const wanted = anchor?.getClientRects().length ? anchor.getBoundingClientRect().top - 4 : slot.top;
-      setTop(Math.max(slot.top, Math.min(wanted, slot.top + slot.height - panel.offsetHeight)));
-    };
-    update();
-    const observer = new ResizeObserver(update);
+    const anchor = anchorOf.current() ?? getViewerRoot().querySelector("[data-more-toggle]");
+    const box = anchor?.getClientRects().length ? anchor.getBoundingClientRect() : null;
+    const lowest = Math.max(slot.top, slot.top + slot.height - panel.offsetHeight);
+    const wanted = Math.min(lowest, box ? box.top - 4 : slot.top);
+    const beside = box ? Math.min(wanted, box.bottom - panel.offsetHeight) : slot.top;
+    const next = Math.max(slot.top, beside, Math.min(wanted, placed.current ?? wanted));
+    placed.current = next;
+    setTop(next);
+  };
+  useLayoutEffect(() => {
+    placed.current = null;
+    const panel = panelRef.current;
+    if (!open || !panel) return;
+    place.current();
+    const observer = new ResizeObserver(() => place.current());
     observer.observe(panel);
     return () => observer.disconnect();
-  }, [open, panelRef, slot]);
+  }, [open, panelRef, slot?.top, slot?.height]);
+  useLayoutEffect(() => place.current());
   return slot ? { ...slotStyle(slot), top: top ?? slot.top } : undefined;
 }
 

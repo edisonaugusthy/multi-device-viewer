@@ -306,6 +306,7 @@ export const PreviewCard = memo(function PreviewCard({
     width: 0,
     height: 0,
   });
+  const sized = containerSize.width > 0;
   const [preparedKey, setPreparedKey] = useState<string | null>(null);
   const [loadIssue, setLoadIssue] = useState<"resources" | "unverified" | null>(null);
   const healthRequest = useRef<string | null>(null);
@@ -711,7 +712,7 @@ export const PreviewCard = memo(function PreviewCard({
       iframe.removeEventListener("load", register);
       window.clearTimeout(bridgeStatusTimer.current);
     };
-  }, [blocked, containerSize.width, device.id, device.type, flowRecording, slot.id, slot.reloadToken, slot.url, standalonePreview]);
+  }, [blocked, sized, device.id, device.type, flowRecording, slot.id, slot.reloadToken, slot.url, standalonePreview]);
 
   useEffect(() => {
     const onMessage = (event: MessageEvent) => {

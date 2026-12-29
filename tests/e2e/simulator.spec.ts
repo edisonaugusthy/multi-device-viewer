@@ -1944,6 +1944,17 @@ test("keeps the TV resize grip at the display corner as the screen grows above i
   await checkCorner();
 });
 
+test("points the feature tour at a control that shows up after the tour opened", async ({ page }) => {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const late = await page.addStyleTag({ content: '[data-tour="views"] { display: none !important; }' });
+  await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Feature tour" }).click();
+  await expect(page.getByRole("dialog", { name: "Your devices" })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("tour-highlight")).toHaveCount(0);
+  await late.evaluate(style => (style as HTMLStyleElement).remove());
+  await expect(page.getByTestId("tour-highlight")).toBeVisible();
+});
+
 test("walks the feature tour down the controls, then a device's tools, never covering the controls", async ({ page }) => {
   const rail = page.locator("[data-main-toolbar]");
   await rail.getByRole("button", { name: "Settings", exact: true }).click();
@@ -2103,4 +2114,16 @@ test("opens the All devices menus beside their buttons", async ({ page }) => {
   expect(box!.x - button!.x - button!.width).toBeLessThan(30);
   expect(box!.y).toBeLessThan(button!.y + button!.height);
   expect(box!.y + box!.height).toBeGreaterThan(button!.y);
+});
+
+test("keeps the device picker where it opened while its category changes", async ({ page }) => {
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Add device", exact: true }).click();
+  const picker = page.getByRole("dialog").filter({ has: page.locator("[data-picker-type]") });
+  await expect(picker).toBeVisible();
+  const top = (await picker.boundingBox())!.y;
+  for (const type of ["other", "all"]) {
+    await picker.locator(`[data-picker-type="${type}"]`).click();
+    await page.waitForTimeout(200);
+    expect((await picker.boundingBox())!.y).toBe(top);
+  }
 });

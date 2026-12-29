@@ -1641,6 +1641,7 @@ test("pins the devices on screen in the picker and changes one device in a singl
   await onScreen.locator("[data-device-pick]").last().click();
   await expect(panel.getByRole("region", { name: "Recent" }).locator("[data-device-pick]")).not.toHaveCount(0);
   await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
 
   // From a device's own button the list uses radios; one click swaps the device and closes the picker.
   const first = slots.first();
@@ -1709,7 +1710,6 @@ test("unchecks the last device in the Add device picker and replaces it with the
 test("shows a tidy Problems panel beside the devices: long addresses wrap in their rows, one device at a time, Fix all at its top", async ({ page }) => {
   const devices = page.locator("[data-preview-slot-id] [data-device-capture]");
   await expect(devices.first()).toBeVisible();
-  const before = await devices.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().x));
   // Each preview reports problems, as its page's script would; the first a very long address.
   await page.evaluate(() => {
     document.querySelectorAll<HTMLIFrameElement>("[data-preview-slot-id] iframe").forEach((frame, index) => {
@@ -1723,10 +1723,8 @@ test("shows a tidy Problems panel beside the devices: long addresses wrap in the
   await page.locator("[data-main-toolbar]").getByRole("button", { name: /^Problems/ }).click();
   const panel = page.locator("[data-problems-panel]");
   await expect(panel).toBeVisible();
-  expect(await devices.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().x))).toEqual(before);
-  const laptop = (await devices.last().boundingBox())!;
   const panelBox = (await panel.boundingBox())!;
-  expect(panelBox.y + panelBox.height).toBeLessThanOrEqual(laptop.y);
+  await expect.poll(async () => (await devices.first().boundingBox())!.x).toBeGreaterThanOrEqual(panelBox.x + panelBox.width);
   // Nothing runs past the panel's edge, and Fix all is one line at the top.
   expect(await panel.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
   const fixAll = panel.getByRole("button", { name: /^Fix all/ });
@@ -1946,6 +1944,17 @@ test("keeps the TV resize grip at the display corner as the screen grows above i
   await checkCorner();
 });
 
+test("points the feature tour at a control that shows up after the tour opened", async ({ page }) => {
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  const late = await page.addStyleTag({ content: '[data-tour="views"] { display: none !important; }' });
+  await page.getByRole("dialog", { name: "Settings" }).getByRole("button", { name: "Feature tour" }).click();
+  await expect(page.getByRole("dialog", { name: "Your devices" })).toBeVisible();
+  await page.waitForTimeout(500);
+  await expect(page.getByTestId("tour-highlight")).toHaveCount(0);
+  await late.evaluate(style => (style as HTMLStyleElement).remove());
+  await expect(page.getByTestId("tour-highlight")).toBeVisible();
+});
+
 test("walks the feature tour down the controls, then a device's tools, never covering the controls", async ({ page }) => {
   const rail = page.locator("[data-main-toolbar]");
   await rail.getByRole("button", { name: "Settings", exact: true }).click();
@@ -2031,4 +2040,90 @@ test("brings the enlarged device back after a reload", async ({ page }) => {
   await page.reload();
   await page.waitForTimeout(1200);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem("mdvWorkspaceView") ?? "{}").focusedSlotId)).toBe(id);
+});
+
+test("opens every menu right beside the control that was clicked, clear of the devices", async ({ page }) => {
+  const rail = page.locator("[data-main-toolbar]");
+  const devices = page.locator("[data-preview-slot-id]:visible [data-device-capture]");
+  const menus = [
+    ["Add device", '[data-testid="device-switcher-panel"]'],
+    ["Sync scrolling and pages", '[data-rail-menu="sync"]'],
+    ["Screenshot and annotate", "[data-capture-menu]"],
+    ["Problems", "[data-problems-panel], [data-layout-check-panel]"],
+    ["Settings", '[role="dialog"][aria-label="Settings"]'],
+  ];
+  for (const [width, height] of [[1280, 680], [1600, 900], [1100, 480], [640, 680]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(300);
+    for (const [name, selector] of menus) {
+      let control = rail.getByRole("button", { name, exact: name !== "Problems" }).first();
+      if (!await control.isVisible()) {
+        await rail.locator("[data-more-toggle]").click();
+        control = page.locator('[data-rail-menu="more"]').getByRole("button", { name }).first();
+      }
+      const button = (await control.boundingBox())!;
+      const pointer = { x: button.x + Math.min(18, button.width / 2), y: button.y + button.height / 2 };
+      await page.mouse.click(pointer.x, pointer.y);
+      const menu = page.locator(selector);
+      await expect(menu, `${name} at ${width}`).toBeVisible();
+      await expect.poll(async () => {
+        const box = (await menu.boundingBox())!;
+        const x = Math.max(0, box.x - pointer.x, pointer.x - box.x - box.width);
+        const y = Math.max(0, box.y - pointer.y, pointer.y - box.y - box.height);
+        return Math.hypot(x, y);
+      }, { message: `${name} at ${width}` }).toBeLessThan(60);
+      const box = (await menu.boundingBox())!;
+      expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height).toBe(true);
+      if (name !== "Sync scrolling and pages" && width > 1000) await expect.poll(async () => (await devices.first().boundingBox())!.x).toBeGreaterThanOrEqual(box.x + box.width);
+      await page.keyboard.press("Escape");
+      if (await menu.isVisible()) await menu.getByRole("button", { name: /close/i }).first().click();
+      await expect(menu).toHaveCount(0);
+      await page.mouse.move(width / 2, 4);
+    }
+  }
+});
+
+test("opens a device's own picker on that device's side", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 800 });
+  const slots = page.locator("[data-preview-slot-id]:visible");
+  const picker = page.getByTestId("device-switcher-panel");
+  await expect(slots).toHaveCount(3);
+  for (const [index, side] of [[0, "start"], [2, "end"]] as const) {
+    await revealControls(page, index);
+    await slots.nth(index).getByTestId("device-switcher-button").click();
+    await expect(picker).toBeVisible();
+    const box = (await picker.boundingBox())!;
+    expect(side === "start" ? box.x < 80 : box.x + box.width > 1420).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(picker).toHaveCount(0);
+    await page.mouse.move(700, 4);
+    await page.waitForTimeout(300);
+  }
+});
+
+test("opens the All devices menus beside their buttons", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 680 });
+  await page.locator("[data-all-devices-toggle]").click();
+  const nav = page.locator("[data-all-devices-view] nav");
+  const progress = nav.locator("[data-gallery-load-progress]");
+  await progress.click();
+  await nav.getByRole("button", { name: "Settings" }).click();
+  const settings = page.getByRole("dialog", { name: "Settings" });
+  await expect(settings).toBeVisible();
+  const [box, button] = await Promise.all([settings.boundingBox(), progress.boundingBox()]);
+  expect(box!.x - button!.x - button!.width).toBeLessThan(30);
+  expect(box!.y).toBeLessThan(button!.y + button!.height);
+  expect(box!.y + box!.height).toBeGreaterThan(button!.y);
+});
+
+test("keeps the device picker where it opened while its category changes", async ({ page }) => {
+  await page.locator("[data-main-toolbar]").getByRole("button", { name: "Add device", exact: true }).click();
+  const picker = page.getByRole("dialog").filter({ has: page.locator("[data-picker-type]") });
+  await expect(picker).toBeVisible();
+  const top = (await picker.boundingBox())!.y;
+  for (const type of ["other", "all"]) {
+    await picker.locator(`[data-picker-type="${type}"]`).click();
+    await page.waitForTimeout(200);
+    expect((await picker.boundingBox())!.y).toBe(top);
+  }
 });

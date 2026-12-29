@@ -40,6 +40,8 @@ async function compare(folder) {
 async function record() {
   const extension = resolve(".output/chrome-mv3");
   const output = resolve("output/same-look");
+  const currentTour = /FEATURE_TOUR_REVISION = "([^"]+)"/.exec(await readFile("src/app/release-notes.ts", "utf8"))?.[1];
+  assert(currentTour, "No feature tour revision found");
   await mkdir(output, { recursive: true });
   const page = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="theme-color" content="#ffd8c2">
     <style>body{margin:0;background:#ffd8c2}main{height:420px}div{height:1200px;background:#0f7078}</style><main></main><div></div>`;
@@ -50,15 +52,16 @@ async function record() {
   const trio = [phone, tablet, laptop];
   const screens = {};
   try {
-    for (const { name, size, devices, key, dark = false } of [
+    for (const { name, size, devices, key, dark = false, tour = false } of [
       { name: "three-devices", size: [1280, 680], devices: trio },
       { name: "half-window", size: [640, 680], devices: [phone, android] },
       { name: "four-devices", size: [1440, 900], devices: [...trio, android] },
       { name: "add-device-dark", size: [1280, 680], devices: trio, key: "a", dark: true },
       { name: "settings", size: [1280, 680], devices: trio, key: "," },
       { name: "compare", size: [1280, 680], devices: trio, key: "d" },
+      { name: "feature-tour", size: [1280, 680], devices: trio, tour: true },
     ]) {
-      screens[name] = await look({ name, size, devices, key, dark });
+      screens[name] = await look({ name, size, devices, key, dark, tour });
     }
   } finally {
     await new Promise(done => server.close(done));
@@ -66,7 +69,7 @@ async function record() {
   await writeFile(join(output, `${process.platform}.json`), `${JSON.stringify({ system: process.platform, screens }, null, 1)}\n`);
   console.log(`Recorded ${Object.keys(screens).length} screens on ${process.platform} in ${output}`);
 
-  async function look({ name, size: [width, height], devices, key, dark }) {
+  async function look({ name, size: [width, height], devices, key, dark, tour }) {
     const profile = await mkdtemp(join(tmpdir(), "mdv-same-look-"));
     const context = await chromium.launchPersistentContext(profile, {
       channel: "chromium", headless: true, viewport: { width, height }, deviceScaleFactor: 2, reducedMotion: "reduce",
@@ -76,10 +79,10 @@ async function record() {
       const worker = context.serviceWorkers()[0] ?? await context.waitForEvent("serviceworker");
       const tab = await context.newPage();
       await tab.goto(url);
-      const tabId = await worker.evaluate(async ({ url, devices, dark }) => {
+      const tabId = await worker.evaluate(async ({ url, devices, dark, seenTour }) => {
         const { version } = chrome.runtime.getManifest();
         await chrome.storage.local.set({
-          mdvUseCount: 4, responsiveTesterFirstRunComplete: true, mdvLastSeenTour: "999.0.0", mdvLastSeenReleaseVersion: version,
+          mdvUseCount: 4, responsiveTesterFirstRunComplete: true, mdvLastSeenTour: seenTour, mdvLastSeenReleaseVersion: version,
           mdvSimulatorSession: {
             slots: devices.map((deviceId, index) => ({ id: `device-${index}`, deviceId, url, orientation: "portrait", zoom: 0.58, zoomMode: "fit", reloadToken: 0, showFrame: true })),
             activeSlotId: "device-0",
@@ -91,7 +94,7 @@ async function record() {
         const reply = await chrome.tabs.sendMessage(tab.id, { type: "OPEN_SIMULATOR", url, sourceTabId: tab.id });
         if (!reply?.ok) throw new Error(`Viewer did not open: ${reply?.error ?? "no reply"}`);
         return tab.id;
-      }, { url, devices, dark });
+      }, { url, devices, dark, seenTour: tour ? null : currentTour });
       const controls = () => worker.evaluate(async tabId => {
         const [frame] = await chrome.scripting.executeScript({ target: { tabId, frameIds: [0] }, func: () => {
           const root = chrome.dom.openOrClosedShadowRoot(document.getElementById("multi-device-viewer-overlay"));

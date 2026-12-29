@@ -31,7 +31,7 @@ export function SettingsPopover({
 }) {
   const { locale, setLocale, t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
-  const position = useAnchoredPosition(anchorRef, open, 340, "center");
+  const position = useAnchoredPosition(panelRef, anchorRef, open, 340, "center");
   const dismiss = useCallback(() => onClose(), [onClose]);
   useDismiss(open, [panelRef, anchorRef], dismiss);
   if (!open) return null;

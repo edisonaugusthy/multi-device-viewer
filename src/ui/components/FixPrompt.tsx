@@ -191,7 +191,7 @@ export function FixPromptPopover({ open, anchorRef, onClose, ...form }: {
 }) {
   const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
-  const position = useAnchoredPosition(anchorRef, open, 420, "end");
+  const position = useAnchoredPosition(panelRef, anchorRef, open, 420, "end");
   const dismiss = useCallback(() => onClose(), [onClose]);
   useDismiss(open, [panelRef, anchorRef], dismiss);
   if (!open) return null;

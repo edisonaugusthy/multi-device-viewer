@@ -44,11 +44,13 @@ import {
   enlargeDevice,
   layoutCompare,
   layoutWorkspace,
+  panelBox,
+  type PanelSide,
   type DeviceRect,
   type LayoutArea,
   type LayoutDevice,
 } from "../../domain/simulator/workspace-layout";
-import { AllDevicesView, type GalleryBarState } from "./AllDevicesView";
+import { AllDevicesView, GALLERY_RAIL, type GalleryBarState } from "./AllDevicesView";
 import { AnnotationOverlay } from "./AnnotationOverlay";
 import { ComparePanel, DesignAdjustPanel, DesignPane, readDesignFile, type CompareBlend, type CompareMode } from "./CompareMode";
 import { designFrameKey, fitDesign, type DesignFrame } from "../interactions/design-frame";
@@ -213,6 +215,8 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const boardRef = useRef<HTMLDivElement>(null);
   const addRef = useRef<HTMLButtonElement>(null);
   const fixRef = useRef<HTMLButtonElement>(null);
+  const fixAnchorRef = useRef<HTMLElement | null>(null);
+  const [fixSlotId, setFixSlotId] = useState<string | null>(null);
   const captureRef = useRef<HTMLButtonElement>(null);
   const settingsRef = useRef<HTMLButtonElement>(null);
   const overlayFileInput = useRef<HTMLInputElement>(null);
@@ -605,7 +609,9 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     else openPicker({ kind: "add" });
   }
 
-  function openFixPrompt(deviceIds?: string[], prefill?: FixPromptPrefill) {
+  function openFixPrompt(deviceIds?: string[], prefill?: FixPromptPrefill, fromSlotId: string | null = null) {
+    fixAnchorRef.current = fromSlotId ? getViewerRoot().querySelector<HTMLElement>(`[data-preview-slot-id="${CSS.escape(fromSlotId)}"] [data-device-menu-toggle]`) : null;
+    setFixSlotId(fromSlotId);
     setFixDeviceIds(deviceIds);
     setFixPrefill(prefill);
     setPopover("fix");
@@ -739,7 +745,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
     if (compare) setCompare(false);
   });
   const togglePeek = useCallback(() => setPeekEnd((value) => !value), []);
-  const fixPromptForSlot = useStableCallback((slotId: string) => openFixPrompt([slotId]));
+  const fixPromptForSlot = useStableCallback((slotId: string) => openFixPrompt([slotId], undefined, slotId));
   // Stable for the layout check, whose marks are re-sent only when its inputs change.
   const slotSizeStable = useCallback((slotId: string) => slotSize(slotId), [slots, findDevice]);
   // A design belongs to its device slot: when the slot goes, its picture, name
@@ -879,17 +885,21 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
   const compareLayout = useMemo(() => comparing && layoutDevices[compareIndex] ? layoutCompare(layoutDevices[compareIndex], area, compareMode === "side-by-side") : null,
     [area, compareIndex, compareMode, comparing, layoutDevices]);
   const panelOpen = !galleryOpen && !comparing && !viewMode && (popover !== null || problemsOpen);
+  const panelSlotId = popover === "picker" && pickerTarget.kind === "replace" ? pickerTarget.slotId : popover === "fix" ? fixSlotId : null;
+  const panelSide = useMemo((): PanelSide => {
+    if (panelSlotId === null) return narrowLayout && popover !== "picker" ? "end" : "start";
+    const rect = layoutWorkspace(layoutDevices, area, { lead: focusMode ? focusIndex : -1 }).devices[slots.findIndex((slot) => slot.id === panelSlotId)];
+    return rect && rect.x + rect.width / 2 > (area.start + area.width) / 2 ? "end" : "start";
+  }, [area, focusIndex, focusMode, layoutDevices, narrowLayout, panelSlotId, popover, slots]);
   const layout = useMemo((): { devices: DeviceRect[]; panel: DeviceRect | null } => {
     if (viewOneMode) return { devices: layoutDevices.map((device, index) => index === activeIndex ? enlargeDevice([device], 0, area)[0] : { x: 0, y: 0, width: 80, height: 80, hidden: true }), panel: null };
-    return layoutWorkspace(layoutDevices, area, { lead: focusMode ? focusIndex : -1, panel: panelOpen });
-  }, [activeIndex, area, focusIndex, focusMode, layoutDevices, panelOpen, viewOneMode]);
+    return layoutWorkspace(layoutDevices, area, { lead: focusMode ? focusIndex : -1, panel: panelOpen ? panelSide : undefined });
+  }, [activeIndex, area, focusIndex, focusMode, layoutDevices, panelOpen, panelSide, viewOneMode]);
   const rtl = SUPPORTED_LOCALES.some((option) => option.code === locale && option.dir === "rtl");
   const panelSlot = useMemo((): PanelSlot | null => {
-    const width = Math.min(380, size.width - 20);
-    const box = layout.panel
-      ?? (compareLayout ? { ...compareLayout.panel, y: compareLayout.beside ? area.top : compareLayout.panel.y } : { x: size.width - 10 - width, y: area.top, width, height: size.height - area.top - 10 });
+    const box = layout.panel ?? panelBox(galleryOpen && !narrowLayout ? { ...area, start: GALLERY_RAIL } : area, panelSide);
     return { top: box.y, left: rtl ? size.width - box.x - box.width : box.x, width: box.width, height: box.height };
-  }, [area, compareLayout, layout, rtl, size]);
+  }, [area, galleryOpen, layout, narrowLayout, panelSide, rtl, size]);
   const layoutMarks = useMemo(() => new Map(slots.map((slot, index) => [slot.id, { tape: `var(--mdv-tape-${index % 4})`, width: slotSizeStable(slot.id).width }])), [slotSizeStable, slots]);
   const problemsBySlot = new Map(problems.devices.map((device) => [device.slotId, device.count]));
   function placeOf(index: number): DevicePlace {
@@ -1260,7 +1270,7 @@ export function SimulatorApp({ openFloating }: { openFloating?: (deviceId: strin
       </CaptureMenu>
       <FixPromptPopover
         open={popover === "fix"}
-        anchorRef={fixRef}
+        anchorRef={fixSlotId && fixAnchorRef.current ? fixAnchorRef : fixRef}
         onClose={closePopover}
         pageUrl={getSlotUrl(activeSlotId) || slots[0]?.url || ""}
         devices={reviewDevices}

@@ -191,7 +191,8 @@ export function WorkspaceRail(props: WorkspaceRailProps) {
         </div>
         {inner && (
           <div data-rail-menu={inner} className={cx("mdv-panel absolute z-10 flex flex-col rounded-[20px] p-1.5", narrow ? "end-0 top-full mt-2" : "start-full ms-2",
-            !narrow && (inner === "sync" && !folded.has("sync") ? "top-0" : "bottom-0"), inner === "sync" ? "w-[290px]" : "w-[270px]")}>
+            !narrow && (inner !== "sync" || folded.has("sync")) && "bottom-0", inner === "sync" ? "w-[290px]" : "w-[270px]")}
+            style={!narrow && inner === "sync" && !folded.has("sync") ? { top: shown.findIndex(tool => tool.id === "sync") * (TOOL_HEIGHT + 2) } : undefined}>
             {inner === "sync" ? syncMenu : menuTools.map(tool => (
               <ToolButton key={tool.id} narrow={false} names quiet height={38}
                 tool={{ ...tool, onClick: () => { if (tool.id !== "sync") setInner(null); tool.onClick(); } }} />

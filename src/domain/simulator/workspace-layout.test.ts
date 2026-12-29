@@ -73,16 +73,26 @@ describe("one device enlarged", () => {
 });
 
 describe("panels", () => {
-  it("opens above the shortest device without moving anything", () => {
-    const closed = layoutWorkspace([phone, tablet, laptop], wide);
-    const open = layoutWorkspace([phone, tablet, laptop], wide, { panel: true });
-    expect(open.devices).toEqual(closed.devices);
-    expect(open.panel!.y + open.panel!.height).toBeCloseTo(open.devices[2].y - 10);
+  const cases = [[[phone, phone], half, -1], [[phone, tablet, laptop], wide, -1], [[phone, tablet, laptop], wide, 2], [[tablet], wide, -1]] as const;
+
+  it.each(cases)("opens right beside the controls and moves the devices over", (devices, area, lead) => {
+    const { devices: rects, panel } = layoutWorkspace([...devices], area, { panel: "start", lead });
+    expect(panel!.x).toBe(area.start);
+    for (const rect of rects.filter(item => !item.hidden)) {
+      expect(rect.x).toBeGreaterThanOrEqual(panel!.x + panel!.width);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(area.width);
+    }
   });
 
-  it.each([[[phone, phone], half, -1], [[phone, tablet, laptop], wide, 2], [[tablet], wide, -1]] as const)("moves the devices over when there is no space above one", (devices, area, lead) => {
-    const { devices: rects, panel } = layoutWorkspace([...devices], area, { panel: true, lead });
+  it.each(cases)("opens at the far end for a control that is there", (devices, area, lead) => {
+    const { devices: rects, panel } = layoutWorkspace([...devices], area, { panel: "end", lead });
+    expect(panel!.x + panel!.width).toBe(area.width - 10);
     for (const rect of rects.filter(item => !item.hidden)) expect(rect.x + rect.width).toBeLessThanOrEqual(panel!.x);
+  });
+
+  it("covers the devices only when no room would be left for them", () => {
+    const area = { width: 420, height: 680, start: 2, top: 62 };
+    expect(layoutWorkspace([phone], area, { panel: "start" }).devices).toEqual(layoutWorkspace([phone], area).devices);
   });
 });
 

@@ -8,7 +8,7 @@ export async function checkReviewPrompt({ simulator, worker, context, page }) {
     const [slot] = session.slots;
     await chrome.storage.local.set({
       mdvSimulatorSession: { ...session, slots: [slot], activeSlotId: slot.id },
-      mdvReviewPromptState: { installedAt: Date.now() - 7 * 86_400_000, qualifiedSessions: 4 },
+      mdvReviewPromptState: { installedAt: Date.now() - 3 * 86_400_000, qualifiedSessions: 2 },
     });
   });
 
@@ -29,9 +29,9 @@ export async function checkReviewPrompt({ simulator, worker, context, page }) {
   await simulator.clock.fastForward(120_000);
   await setHidden(false);
   await simulator.clock.fastForward(29_999);
-  expect((await reviewState()).qualifiedSessions).toBe(4);
+  expect((await reviewState()).qualifiedSessions).toBe(2);
   await simulator.clock.fastForward(1);
-  await expect.poll(async () => (await reviewState()).qualifiedSessions).toBe(5);
+  await expect.poll(async () => (await reviewState()).qualifiedSessions).toBe(3);
 
   const preview = simulator.frames().find(frame => frame !== simulator.mainFrame());
   const heardFromPreview = type => simulator.evaluate(type => new Promise(resolve => {

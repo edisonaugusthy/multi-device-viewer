@@ -16,7 +16,7 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const installedAt = Date.UTC(2026, 7, 1);
-const firstShownAt = installedAt + 7 * DAY_MS;
+const firstShownAt = installedAt + 3 * DAY_MS;
 
 function eligibleState() {
   return {
@@ -28,8 +28,8 @@ function eligibleState() {
 describe("review prompt policy", () => {
   it("qualifies ordinary multi-device use without special completed actions", () => {
     const ready = eligibleState();
-    expect(reviewEligibilityReason(ready, installedAt + 6 * DAY_MS)).toBe("age");
-    expect(reviewEligibilityReason({ ...ready, qualifiedSessions: 4 }, firstShownAt)).toBe("sessions");
+    expect(reviewEligibilityReason(ready, installedAt + 2 * DAY_MS)).toBe("age");
+    expect(reviewEligibilityReason({ ...ready, qualifiedSessions: 2 }, firstShownAt)).toBe("sessions");
     expect(ready.successfulActions).toBe(0);
     expect(isReviewPromptEligible(ready, firstShownAt)).toBe(true);
   });
@@ -38,7 +38,7 @@ describe("review prompt policy", () => {
     const first = recordPromptShown(eligibleState(), firstShownAt);
     const withSessions = { ...first, qualifiedSessions: first.qualifiedSessions + 3 };
     expect(reviewEligibilityReason(withSessions, firstShownAt + 13 * DAY_MS)).toBe("cooldown");
-    expect(reviewEligibilityReason({ ...withSessions, qualifiedSessions: 7 }, firstShownAt + 14 * DAY_MS)).toBe("return-sessions");
+    expect(reviewEligibilityReason({ ...withSessions, qualifiedSessions: 5 }, firstShownAt + 14 * DAY_MS)).toBe("return-sessions");
     expect(isReviewPromptEligible(withSessions, firstShownAt + 14 * DAY_MS)).toBe(true);
     const second = recordPromptShown(withSessions, firstShownAt + 14 * DAY_MS);
     expect(second.promptCount).toBe(2);
@@ -62,7 +62,7 @@ describe("review prompt policy", () => {
     expect(opened.promptCount).toBe(0);
     expect(reviewEligibilityReason(opened, firstShownAt)).toBe("cooldown");
     expect(reviewEligibilityReason(opened, firstShownAt + 14 * DAY_MS)).toBe("return-sessions");
-    expect(isReviewPromptEligible({ ...opened, qualifiedSessions: 8 }, firstShownAt + 14 * DAY_MS)).toBe(true);
+    expect(isReviewPromptEligible({ ...opened, qualifiedSessions: 6 }, firstShownAt + 14 * DAY_MS)).toBe(true);
   });
 
   it("counts postponement once and uses the latest dismissal for cooldown", () => {
@@ -90,9 +90,9 @@ describe("review prompt policy", () => {
       lastPromptAt: firstShownAt, sessionsAtLastPrompt: 4,
     };
     const migrated = normalizeReviewPromptState(legacy, firstShownAt + DAY_MS);
-    expect(migrated).toMatchObject({ version: 2, outcome: "pending", openedCount: 1, lastOpenedAt: firstShownAt, promptCount: 1, sessionsAtLastRequest: 5 });
+    expect(migrated).toMatchObject({ version: 2, outcome: "pending", openedCount: 1, lastOpenedAt: firstShownAt, promptCount: 1, sessionsAtLastRequest: 3 });
     expect(reviewEligibilityReason(migrated, firstShownAt + 14 * DAY_MS)).toBe("return-sessions");
-    expect(isReviewPromptEligible({ ...migrated, qualifiedSessions: 8 }, firstShownAt + 14 * DAY_MS)).toBe(true);
+    expect(isReviewPromptEligible({ ...migrated, qualifiedSessions: 6 }, firstShownAt + 14 * DAY_MS)).toBe(true);
     expect(normalizeReviewPromptState(migrated, firstShownAt + 2 * DAY_MS)).toEqual(migrated);
   });
 

@@ -124,7 +124,7 @@ Phones and tablets rotate where the real device does, and you can add custom vie
 
 - Both the review prompt and **Help and feedback** open the Chrome Web Store reviews page directly. Help also links to GitHub issues.
 - After a minute of foreground previewing and five quiet seconds, the workspace can ask once per installation what feature you’d like. If a review is due, it goes first. Overlapping viewers and reloads share one visit, so the other invitation waits until a later visit. The GitHub button opens the feature-request form in a new tab.
-- After seven days, five sessions with at least one continuous minute of foreground testing qualify for a review request. One device is enough. Multi-device workspaces, All devices and floating previews also count. Requests appear in the workspace during a quiet pause, outside other dialogs and ongoing captures or recordings.
+- After three days, three sessions with at least one continuous minute of foreground testing qualify for a review request. One device is enough. Multi-device workspaces, All devices and floating previews also count. Requests appear in the workspace during a quiet pause, outside other dialogs and ongoing captures or recordings.
 - At most two requests appear. A reminder requires 14 days and three more qualified sessions; **Don't ask again** permanently stops requests.
 - Request, postponement, and Store-opening counts are visible in Help and stay on the device. Opening the Store starts a cooldown and does not confirm a submitted review.
 

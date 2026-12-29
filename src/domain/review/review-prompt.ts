@@ -1,8 +1,8 @@
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 export const REVIEW_PROMPT_POLICY = {
-  minimumInstallAgeMs: 7 * DAY_MS,
-  minimumQualifiedSessions: 5,
+  minimumInstallAgeMs: 3 * DAY_MS,
+  minimumQualifiedSessions: 3,
   reminderDelayMs: 14 * DAY_MS,
   reminderAdditionalSessions: 3,
   maximumPrompts: 2,

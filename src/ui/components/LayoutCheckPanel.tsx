@@ -1,5 +1,6 @@
+import { getViewerRoot } from "../../app/viewer-context";
 import { copyText } from "../../app/copy-text";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useI18n } from "../../app/i18n";
 import { formatOverflow, type LayoutProblemGroup } from "../../domain/layout-check/layout-check";
 import { MAX_PROBLEMS } from "../../domain/layout-check/layout-check.types";
@@ -8,7 +9,7 @@ import { formatCause } from "../../domain/layout-check/layout-cause";
 import { AlertIcon, CheckIcon, CopyIcon, FixPromptIcon, ReloadIcon } from "../icons";
 import { shortName } from "./PreviewCard";
 import { ProblemsSwitch, type ProblemsSwitchProps } from "./ProblemsSwitch";
-import { cx, focusRing, PanelHeader, PanelSlotContext, popoverPanel, primaryButton, slotStyle, softButton, Switch } from "./ui";
+import { cx, focusRing, PanelHeader, popoverPanel, primaryButton, softButton, Switch, useSlotStyle } from "./ui";
 import { useFormatters } from "./VisualChecks";
 
 /** The docked list of elements that make the page scroll sideways, one culprit per row with the devices it fails on. */
@@ -24,7 +25,8 @@ export function LayoutCheckPanel({ view, kinds, marks, onClose, onCheckAgain, on
   onAfterReloadChange: (on: boolean) => void;
 }) {
   const { t } = useI18n();
-  const slot = useContext(PanelSlotContext);
+  const panelRef = useRef<HTMLElement>(null);
+  const style = useSlotStyle(panelRef, () => getViewerRoot().querySelector<HTMLElement>("[data-issues-toggle]"));
   const format = useFormatters();
   const [copied, setCopied] = useState<string | null>(null);
   useEffect(() => {
@@ -46,7 +48,7 @@ export function LayoutCheckPanel({ view, kinds, marks, onClose, onCheckAgain, on
         : t("layoutCleanSummary", { count: checkedDevices.length, when });
 
   return (
-    <aside data-layout-check-panel aria-label={t("layoutCheck")} className={cx(popoverPanel, "fixed z-40")} style={slot ? slotStyle(slot, true) : undefined}>
+    <aside ref={panelRef} data-layout-check-panel aria-label={t("layoutCheck")} className={cx(popoverPanel, "fixed z-40")} style={style}>
       <PanelHeader title={!checking && totals.problems > 0 ? problemsLabel : t("layoutCheck")} closeLabel={t("closeLayoutCheck")} onClose={onClose}>
         {!checking && groups.length > 1 && (
           <button type="button" data-layout-fix-all onClick={onFixAll} className={primaryButton}><FixPromptIcon size={17} />{t("problemsFixAll", { count: groups.length })}</button>

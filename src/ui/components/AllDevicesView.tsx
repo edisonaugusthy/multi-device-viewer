@@ -48,7 +48,7 @@ const GALLERY_GAP = 36;
 const GALLERY_ROW_GAP = 28;
 const GALLERY_ROW_MAX = 520;
 const GALLERY_SCROLL_PAUSE_MS = 250;
-const GALLERY_RAIL = 78;
+export const GALLERY_RAIL = 78;
 const TAB_ROOM = 26;
 const EDGE = 10;
 // Cards this far outside the viewport keep their page; further away they give
@@ -486,7 +486,7 @@ function GalleryPage({ url, onClose, onOpenDevice, onAddDevice, onCaptureDevice,
   const menuRow = cx("flex h-[38px] w-full items-center gap-2.5 rounded-xl px-2.5 text-start text-[15px] font-semibold hover:bg-press", focusRing);
   const run = (action: () => void) => () => { closeMenu(); action(); };
   const openMenu = menu && (
-    <div data-gallery-menu={menu} className={cx("mdv-panel absolute z-10 flex w-[290px] flex-col rounded-[20px] p-1.5", narrow ? "end-0 top-full mt-2" : "bottom-0 start-full ms-2")}>
+    <div data-gallery-menu={menu} className={cx("mdv-panel absolute z-10 flex w-[290px] flex-col rounded-[20px] p-1.5", narrow ? "end-0 top-full mt-2" : cx("start-full ms-2", menu === "sync" ? "top-[114px]" : "top-0"))}>
       {menu === "sync" ? <>
         <SyncRow icon={<ScrollSyncIcon size={17} />} label={t("syncTogether")} checked={sync.scroll} onChange={scroll => onSyncChange({ ...sync, scroll })} />
         <SyncRow icon={<NavigationSyncIcon size={17} />} label={t("syncPages")} checked={sync.navigation} onChange={navigation => onSyncChange({ ...sync, navigation })} />

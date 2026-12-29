@@ -34,7 +34,7 @@ export function CaptureMenu({ open, anchorRef, onClose, deviceName, onDevice, on
 }) {
   const { t } = useI18n();
   const panelRef = useRef<HTMLDivElement>(null);
-  const position = useAnchoredPosition(anchorRef, open, 300, "center");
+  const position = useAnchoredPosition(panelRef, anchorRef, open, 300, "center");
   const dismiss = useCallback(() => onClose(), [onClose]);
   useDismiss(open, [panelRef, anchorRef], dismiss);
   if (!open) return null;

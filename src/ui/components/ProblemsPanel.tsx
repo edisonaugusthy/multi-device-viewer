@@ -1,12 +1,13 @@
+import { getViewerRoot } from "../../app/viewer-context";
 import { copyText } from "../../app/copy-text";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { useI18n, type TranslationKey } from "../../app/i18n";
 import type { ProblemKind } from "../../domain/simulator/preview-diagnostics";
 import type { ProblemGroup } from "../hooks/useProblems";
 import { CheckIcon, CopyIcon, FixPromptIcon } from "../icons";
 import { shortName } from "./PreviewCard";
 import { ProblemsSwitch, type ProblemsSwitchProps } from "./ProblemsSwitch";
-import { cx, Dropdown, focusRing, PanelHeader, PanelSlotContext, popoverPanel, primaryButton, slotStyle, softButton } from "./ui";
+import { cx, Dropdown, focusRing, PanelHeader, popoverPanel, primaryButton, softButton, useSlotStyle } from "./ui";
 
 const KIND_FILTERS: Array<[ProblemKind, TranslationKey]> = [["error", "problemsErrors"], ["request", "problemsRequests"], ["warning", "problemsWarnings"]];
 
@@ -28,7 +29,8 @@ export function ProblemsPanel({ view, kinds, onClose, onFix, onFixAll }: {
   onFixAll: () => void;
 }) {
   const { t } = useI18n();
-  const slot = useContext(PanelSlotContext);
+  const panelRef = useRef<HTMLElement>(null);
+  const style = useSlotStyle(panelRef, () => getViewerRoot().querySelector<HTMLElement>("[data-issues-toggle]"));
   const [open, setOpen] = useState<string | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
   useEffect(() => {
@@ -40,7 +42,7 @@ export function ProblemsPanel({ view, kinds, onClose, onFix, onFixAll }: {
   const filtered = view.device !== null && !view.devices.some(device => device.slotId === view.device);
 
   return (
-    <aside data-problems-panel aria-label={t("problemsTitle")} className={cx(popoverPanel, "fixed z-40")} style={slot ? slotStyle(slot) : undefined}>
+    <aside ref={panelRef} data-problems-panel aria-label={t("problemsTitle")} className={cx(popoverPanel, "fixed z-40")} style={style}>
       <PanelHeader title={<>{t("problemsTitle")}{view.total > 0 && <span className="ms-2 font-condensed font-medium tabular-nums">{view.total}</span>}</>} closeLabel={t("problemsClose")} onClose={onClose}>
         {view.groups.length > 0 && (
           <button type="button" onClick={onFixAll} className={primaryButton}><FixPromptIcon size={17} />{t("problemsFixAll", { count: view.groups.length })}</button>

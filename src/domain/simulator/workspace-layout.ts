@@ -27,7 +27,6 @@ const GUTTER = 26;
 const LID_GUTTER = 7;
 const MIN_BESIDE = 90;
 const PANEL_MIN_WIDTH = 300;
-const PANEL_MIN_HEIGHT = 250;
 
 const aspect = (device: LayoutDevice) => device.width / device.height;
 const gutter = (device: LayoutDevice) => (device.inset ?? 0) >= 40 ? LID_GUTTER : GUTTER;
@@ -115,18 +114,19 @@ export function enlargeDevice(devices: LayoutDevice[], lead: number, area: Layou
   return result;
 }
 
-export function layoutWorkspace(devices: LayoutDevice[], area: LayoutArea, { lead = -1, panel = false }: { lead?: number; panel?: boolean } = {}): { devices: DeviceRect[]; panel: LayoutRect | null } {
-  const arrange = (within: LayoutArea) => lead >= 0 ? enlargeDevice(devices, lead, within) : shareWidth(devices, within);
-  const rects = arrange(area);
-  if (!panel) return { devices: rects, panel: null };
-  const above = rects
-    .filter(rect => !rect.hidden && !rect.stacked && rect.width >= PANEL_MIN_WIDTH && rect.y - area.top - EDGE >= PANEL_MIN_HEIGHT)
-    .sort((left, right) => right.y - left.y)[0];
-  if (above) return { devices: rects, panel: { x: above.x - 2, y: area.top, width: above.width + 2, height: above.y - area.top - EDGE } };
+export type PanelSide = "start" | "end";
+
+export function panelBox(area: LayoutArea, side: PanelSide): LayoutRect {
   const width = Math.min(area.width - area.start - EDGE, Math.max(PANEL_MIN_WIDTH, Math.min(380, area.width * 0.3)));
-  const beside = area.width - area.start - EDGE - width;
-  const box = { x: area.width - EDGE - width, y: area.top, width, height: area.height - area.top - EDGE };
-  return beside < 140 ? { devices: rects, panel: box } : { devices: arrange({ ...area, width: area.width - width - GAP }), panel: box };
+  return { x: side === "start" ? area.start : area.width - EDGE - width, y: area.top, width, height: area.height - area.top - EDGE };
+}
+
+export function layoutWorkspace(devices: LayoutDevice[], area: LayoutArea, { lead = -1, panel }: { lead?: number; panel?: PanelSide } = {}): { devices: DeviceRect[]; panel: LayoutRect | null } {
+  const arrange = (within: LayoutArea) => lead >= 0 ? enlargeDevice(devices, lead, within) : shareWidth(devices, within);
+  if (!panel) return { devices: arrange(area), panel: null };
+  const box = panelBox(area, panel);
+  if (area.width - area.start - EDGE - box.width < 140) return { devices: arrange(area), panel: box };
+  return { devices: arrange(panel === "start" ? { ...area, start: box.x + box.width + GAP } : { ...area, width: area.width - box.width - GAP }), panel: box };
 }
 
 export function layoutCompare(device: LayoutDevice, area: LayoutArea, pair: boolean): { page: LayoutRect; design: LayoutRect | null; panel: LayoutRect; beside: boolean } {

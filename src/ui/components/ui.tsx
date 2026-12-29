@@ -14,7 +14,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { getViewerEventTarget } from "../../app/viewer-context";
+import { getViewerEventTarget, getViewerRoot } from "../../app/viewer-context";
 import { CheckIcon, ChevronDownIcon, CloseIcon } from "../icons";
 
 export function cx(...classes: Array<string | false | null | undefined>) {
@@ -384,7 +384,7 @@ export interface PanelSlot { top: number; left: number; width: number; height: n
 
 export const PanelSlotContext = createContext<PanelSlot | null>(null);
 
-export const slotStyle = (slot: PanelSlot, fill = false): AnchoredPosition => ({ top: slot.top, left: slot.left, width: slot.width, maxHeight: slot.height, height: fill || slot.height <= 480 ? slot.height : undefined });
+const slotStyle = (slot: PanelSlot): AnchoredPosition => ({ top: slot.top, left: slot.left, width: slot.width, maxHeight: slot.height, height: slot.height <= 480 ? slot.height : undefined });
 
 export interface AnchoredPosition {
   top: number;
@@ -401,8 +401,30 @@ export interface AnchoredPosition {
 // Between a control and the menu it opens.
 const MENU_GAP = 12;
 
-export function useAnchoredPosition(anchorRef: RefObject<HTMLElement | null>, open: boolean, preferredWidth: number, align: "start" | "end" | "center" = "start", maxHeightLimit = 680) {
+export function useSlotStyle(panelRef: RefObject<HTMLElement | null>, getAnchor: () => HTMLElement | null | undefined, open = true): AnchoredPosition | undefined {
   const slot = useContext(PanelSlotContext);
+  const [top, setTop] = useState<number | null>(null);
+  const anchorOf = useRef(getAnchor);
+  anchorOf.current = getAnchor;
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!open || !slot || !panel) return;
+    const update = () => {
+      const anchor = anchorOf.current() ?? getViewerRoot().querySelector("[data-more-toggle]");
+      const wanted = anchor?.getClientRects().length ? anchor.getBoundingClientRect().top - 4 : slot.top;
+      setTop(Math.max(slot.top, Math.min(wanted, slot.top + slot.height - panel.offsetHeight)));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(panel);
+    return () => observer.disconnect();
+  }, [open, panelRef, slot]);
+  return slot ? { ...slotStyle(slot), top: top ?? slot.top } : undefined;
+}
+
+export function useAnchoredPosition(panelRef: RefObject<HTMLElement | null>, anchorRef: RefObject<HTMLElement | null>, open: boolean, preferredWidth: number, align: "start" | "end" | "center" = "start", maxHeightLimit = 680) {
+  const slot = useContext(PanelSlotContext);
+  const beside = useSlotStyle(panelRef, () => anchorRef.current, open);
   const [position, setPosition] = useState<AnchoredPosition>({ top: 56, left: 8, width: preferredWidth, maxHeight: maxHeightLimit });
   useLayoutEffect(() => {
     if (!open || slot) return;
@@ -439,7 +461,7 @@ export function useAnchoredPosition(anchorRef: RefObject<HTMLElement | null>, op
     void document.fonts?.ready.then(() => { if (live) update(); });
     return () => { live = false; window.removeEventListener("resize", update); observer?.disconnect(); };
   }, [anchorRef, open, preferredWidth, align, maxHeightLimit, slot]);
-  return slot ? slotStyle(slot) : position;
+  return beside ?? position;
 }
 
 export function positionStyle(position: AnchoredPosition) {

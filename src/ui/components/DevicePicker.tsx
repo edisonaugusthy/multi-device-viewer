@@ -67,7 +67,7 @@ export function DevicePicker({
   const listRef = useRef<HTMLDivElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   // Two columns, wide enough for every name on one line; the same width whether adding or replacing.
-  const position = useAnchoredPosition(anchorRef, open, 640, target.kind === "replace" ? "start" : "center", 560);
+  const position = useAnchoredPosition(panelRef, anchorRef, open, 640, target.kind === "replace" ? "start" : "center", 560);
   const floating = target.kind === "floating";
   // Opened upward from the dock, the picker is mirrored so its search, tabs and
   // presets sit next to the dock where the pointer comes from, and keeps one
